@@ -3,12 +3,13 @@ import { Router } from "express";
 import {
   createProduct,
   listProducts,
-  listProductsBulk, 
+  listProductsBulk,
   updateProduct,
-  updateProductsBulk, 
+  updateProductsBulk,
   deleteProduct,
   importProductsFromExcel,
-  confirmImportProducts, 
+  confirmImportProducts,
+  downloadProductTemplate,
 } from "../controllers/product.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { validateBody } from "../middlewares/validate.middleware.js";
@@ -55,7 +56,7 @@ const uploadExcelSecure = multer({
     files: 1, // Solo 1 archivo a la vez
   },
   
-  fileFilter: (req, file, cb) => {
+  fileFilter: (_req, file, cb) => {
     // ✅ SOLO aceptar .xlsx (el más seguro)
     const allowedMimes = [
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -75,7 +76,7 @@ const uploadExcelSecure = multer({
 });
 
 // ✅ Handler de errores de multer
-function handleUploadError(err, req, res, next) {
+function handleUploadError(err, _req, res, next) {
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({ 
@@ -95,6 +96,9 @@ function handleUploadError(err, req, res, next) {
   
   next();
 }
+
+// Plantilla Excel (público, sin auth)
+router.get("/products/template", downloadProductTemplate);
 
 // ✨ Rutas de importación CON SEGURIDAD
 router.post(

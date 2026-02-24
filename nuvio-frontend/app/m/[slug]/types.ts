@@ -10,10 +10,13 @@ export type MenuProduct = {
   imageUrl?: string | null;
   sortOrder?: number | null;
   categoryId?: number | null;
-  sectionId?: number | null; // ✨ NUEVO
-   // ✨ MÓDULO 5
+  sectionId?: number | null;
+  // ✨ MÓDULO 5
   isFeatured?: boolean;
   isAvailable?: boolean;
+  // ✨ MÓDULO 6
+  deliveryModes?: string[];
+  isOnSale?: boolean;
 };
 
 // ✨ NUEVO: Tipo Section

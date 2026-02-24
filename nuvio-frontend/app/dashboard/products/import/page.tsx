@@ -36,7 +36,7 @@ export default function ImportProductsPage() {
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<PreviewRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1); // 1: Upload, 2: Preview, 3: Result
+  const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const apiBase = useMemo(
     () => process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001",
@@ -53,27 +53,26 @@ export default function ImportProductsPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-
     setFile(f);
     setPreview([]);
     setSummary(null);
     setStep(1);
   };
 
-  const downloadTemplate = () => {
-    const csvContent = `categoria,seccion,producto,precio,descripcion
-Pizzas,Clásicas,Pizza Muzzarella,2500,Pizza con muzzarella y salsa de tomate
-Pizzas,Clásicas,Pizza Napolitana,2800,Pizza con tomate ajo y albahaca
-Pizzas,Especiales,Pizza Calabresa,3200,Pizza con salame picante
-Bebidas,,Coca Cola 500ml,800,Bebida gaseosa
-Bebidas,,Agua Mineral,500,Agua sin gas
-Postres,,Flan Casero,1200,Flan con dulce de leche`;
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "plantilla-productos-nuvio.csv";
-    link.click();
+  const downloadTemplate = async () => {
+    try {
+      const res = await fetch(`${apiBase}/api/products/template`);
+      if (!res.ok) throw new Error("Error descargando plantilla");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "plantilla-productos-nuvio.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      notify.error("Error descargando plantilla");
+    }
   };
 
   const handleUpload = async () => {
@@ -105,7 +104,6 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
       }
 
       const data = await response.json();
-
       setPreview(data.preview || []);
       setSummary(data.summary);
       setStep(2);
@@ -203,7 +201,7 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
               Importar productos
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Cargá múltiples productos en un solo paso con un archivo CSV/Excel.
+              Cargá múltiples productos en un solo paso con un archivo Excel.
             </p>
           </div>
 
@@ -231,50 +229,103 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
         {/* Step 1 */}
         {step === 1 && (
           <div className="space-y-6">
-            {/* Instrucciones: blanco, premium */}
+
+            {/* Instrucciones + descarga plantilla */}
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex flex-col gap-3 p-5 md:flex-row md:items-start md:justify-between">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 mb-3">
                     <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100">
-                      ℹ️
+                      📋
                     </span>
                     <h3 className="text-base font-semibold text-slate-900">
-                      Instrucciones
+                      Cargue su Excel de Productos
                     </h3>
                   </div>
 
-                  <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                    <li className="flex gap-2">
-                      <span className="mt-0.5 text-indigo-600">•</span>
-                      Descargá la plantilla y completala con tus productos.
+                  <p className="text-sm text-slate-600 mb-3">
+                    Su archivo Excel debe contener las siguientes columnas en orden. Los encabezados deben ser exactamente en <span className="font-semibold text-slate-800">minúsculas</span> tal como se indica (use el modelo de ejemplo):
+                  </p>
+
+                  <ol className="space-y-1.5 text-sm text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">1</span>
+                      <span><span className="font-semibold">Nombre de Categoría</span> <span className="text-red-500 font-medium">(Obligatorio)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">categoria</code></span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="mt-0.5 text-indigo-600">•</span>
-                      Guardá el archivo como CSV o Excel.
+                    <li className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">2</span>
+                      <span><span className="font-semibold">Nombre de Sección</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">seccion</code></span>
                     </li>
-                    <li className="flex gap-2">
-                      <span className="mt-0.5 text-indigo-600">•</span>
-                      Subilo, revisá el preview y confirmá la importación.
+                    <li className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">3</span>
+                      <span><span className="font-semibold">Nombre del Producto</span> <span className="text-red-500 font-medium">(Obligatorio)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">producto</code></span>
                     </li>
-                  </ul>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">4</span>
+                      <span><span className="font-semibold">Precio del Producto</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">precio</code></span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">5</span>
+                      <span><span className="font-semibold">Descripción del Producto</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">descripcion</code></span>
+                    </li>
+                  </ol>
                 </div>
 
-                <div className="shrink-0">
+                <div className="shrink-0 flex flex-col items-start md:items-end gap-2">
                   <button
                     onClick={downloadTemplate}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
                   >
-                    ⬇️ Descargar plantilla CSV
+                    ⬇️ Descargar Modelo Excel
                   </button>
-                  <p className="mt-2 text-xs text-slate-500">
-                    Tip: podés abrirla en Excel o Google Sheets.
+                  <p className="text-xs text-slate-500 text-right">
+                    Abrilo con Excel o Google Sheets
                   </p>
                 </div>
               </div>
+
+              {/* Aclaración */}
+              <div className="border-t border-slate-100 bg-amber-50/60 px-5 py-3 rounded-b-2xl">
+                <p className="text-xs text-amber-800">
+                  <span className="font-semibold">Aclaración:</span> Si ya tenés productos cargados, al importar el Excel los productos que coincidan en nombre actualizarán su precio y descripción (no se eliminarán). Solo se agregarán categorías, secciones y/o productos nuevos que aún no existan.
+                </p>
+              </div>
             </div>
 
-            {/* Upload: blanco, premium */}
+            {/* Glosario */}
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">🗂️</span>
+                  <h4 className="text-sm font-semibold text-slate-100">Categorías</h4>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Grupo contenedor de productos de una misma clase. Ejemplo: <span className="text-slate-300">Pizzas, Bebidas, Hamburguesas, Celulares.</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">📁</span>
+                  <h4 className="text-sm font-semibold text-slate-100">Secciones</h4>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Clasificador dentro de una categoría. Ejemplo: <span className="text-slate-300">Pizzas → Masa Integral, Masa Madre | Bebidas → Gaseosas, Alcohólicas.</span>
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">🛍️</span>
+                  <h4 className="text-sm font-semibold text-slate-100">Productos</h4>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Cada ítem individual dentro de su categoría. Ejemplo: <span className="text-slate-300">Pizzas → Pizza Muzzarella, Pizza Napolitana.</span>
+                </p>
+              </div>
+            </div>
+
+            {/* Upload */}
             <Card>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white/90 p-10 text-center shadow-sm">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 ring-1 ring-slate-200">
@@ -283,11 +334,11 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
 
                 <label className="inline-flex cursor-pointer">
                   <span className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
-                    Seleccionar archivo
+                    Seleccionar archivo Excel
                   </span>
                   <input
                     type="file"
-                    accept=".xlsx,.xls,.csv"
+                    accept=".xlsx"
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -302,13 +353,9 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
                   </div>
                 ) : (
                   <p className="mt-4 text-sm text-slate-600">
-                    Excel (.xlsx, .xls) o CSV — tamaño recomendado hasta 5MB
+                    Solo se aceptan archivos <span className="font-semibold text-slate-800">.xlsx</span> — tamaño máximo 5MB
                   </p>
                 )}
-
-                <p className="mt-2 text-xs text-slate-500">
-                  Tamaño recomendado: hasta 5MB
-                </p>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -335,7 +382,6 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
         {/* Step 2 */}
         {step === 2 && summary && (
           <div className="space-y-6">
-            {/* Summary cards */}
             <div className="grid gap-4 md:grid-cols-4">
               <Card>
                 <div className="text-xs text-slate-400">Total filas</div>
@@ -366,7 +412,6 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
               </Card>
             </div>
 
-            {/* Errors */}
             {summary.errors.length > 0 && (
               <Card>
                 <div className="rounded-xl border border-red-900/60 bg-red-950/20 p-4">
@@ -382,20 +427,16 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
               </Card>
             )}
 
-            {/* Preview table */}
             <Card>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-100">
-                    Vista previa
-                  </h3>
+                  <h3 className="text-sm font-semibold text-slate-100">Vista previa</h3>
                   <p className="mt-1 text-xs text-slate-400">
                     {preview.length} productos (revisá antes de confirmar).
                   </p>
                 </div>
-
                 <div className="text-xs text-slate-500">
-                  Tip: corregí el CSV si hace falta y volvé a subir.
+                  Tip: corregí el Excel si hace falta y volvé a subir.
                 </div>
               </div>
 
@@ -404,37 +445,26 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
                   <table className="min-w-full">
                     <thead className="bg-slate-900/60">
                       <tr>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">
-                          Categoría
-                        </th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">
-                          Producto
-                        </th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">
-                          Precio
-                        </th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">
-                          Descripción
-                        </th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Categoría</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Sección</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Producto</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Precio</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Descripción</th>
                       </tr>
                     </thead>
-
                     <tbody className="divide-y divide-slate-800 bg-slate-950/30">
                       {preview.map((row, idx) => (
                         <tr key={idx} className="hover:bg-slate-900/30">
-                          <td className="px-5 py-3 text-sm text-slate-200">
-                            {row.categoryName}
+                          <td className="px-5 py-3 text-sm text-slate-200">{row.categoryName}</td>
+                          <td className="px-5 py-3 text-sm text-slate-400">
+                            {row.sectionName || <span className="italic text-slate-600">—</span>}
                           </td>
-                          <td className="px-5 py-3 text-sm font-medium text-slate-100">
-                            {row.productName}
-                          </td>
+                          <td className="px-5 py-3 text-sm font-medium text-slate-100">{row.productName}</td>
                           <td className="px-5 py-3 text-sm text-slate-200">
-                            {row.price !== null
-                              ? `$${Number(row.price).toLocaleString()}`
-                              : "-"}
+                            {row.price !== null ? `$${Number(row.price).toLocaleString()}` : <span className="italic text-slate-600">—</span>}
                           </td>
                           <td className="px-5 py-3 text-sm text-slate-400">
-                            {row.description || "-"}
+                            {row.description || <span className="italic text-slate-600">—</span>}
                           </td>
                         </tr>
                       ))}
@@ -443,7 +473,6 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
                 </div>
               </div>
 
-              {/* Actions */}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   onClick={resetAll}
@@ -457,7 +486,7 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
                   disabled={loading || summary.validRows === 0}
                   className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-sm font-medium text-white"
                 >
-                  {loading ? "Importando..." : `Confirmar (${summary.validRows})`}
+                  {loading ? "Importando..." : `Confirmar importación (${summary.validRows} productos)`}
                 </button>
               </div>
             </Card>
@@ -470,18 +499,8 @@ Postres,,Flan Casero,1200,Flan con dulce de leche`;
             <Card>
               <div className="py-10 text-center">
                 <div className="mx-auto flex items-center justify-center h-14 w-14 rounded-2xl border border-emerald-800 bg-emerald-950/40">
-                  <svg
-                    className="h-7 w-7 text-emerald-200"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
+                  <svg className="h-7 w-7 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
 

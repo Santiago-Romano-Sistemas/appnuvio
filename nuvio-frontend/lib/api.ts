@@ -80,6 +80,17 @@ export async function loginRequest(email: string, password: string) {
   return data;
 }
 
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  confirmPassword: string
+) {
+  return apiFetch<{ message: string }>("/api/auth/change-password", {
+    method: "PATCH",
+    body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
+  });
+}
+
 /* =========================
   BUSINESS / MENU
 ========================= */
@@ -235,13 +246,15 @@ export type Product = {
   id: number;
   name: string;
   price: number | string | null;
-  cost?: number | string | null;  
-  stock?: number | null;           
+  cost?: number | string | null;
+  stock?: number | null;
   status: "ACTIVE" | "INACTIVE";
   categoryId: number | null;
   description?: string | null;
   imageUrl?: string | null;
   sortOrder?: number | null;
+  deliveryModes?: string[];
+  isOnSale?: boolean;
 };
 
 /** Normalizadores (aguantan respuestas distintas) */

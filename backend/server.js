@@ -54,9 +54,9 @@ app.use("/api", productRoutes);
 // ✅ uploads: POST /api/uploads
 app.use("/api", uploadRoutes);
 
+app.use("/api/analytics", analyticsRoutes);
+
 app.listen(PORT, () => {
   console.log(`API en http://localhost:${PORT}`);
   console.log("uploads dir:", uploadDir);
 });
-
-app.use("/api/analytics", analyticsRoutes);

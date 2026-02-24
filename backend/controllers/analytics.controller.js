@@ -158,16 +158,21 @@ export async function getAnalyticsSummary(req, res) {
     });
 
     // Vistas por día (últimos 30 días)
-    const viewsByDay = await prisma.$queryRaw`
-      SELECT 
-        DATE(viewedAt) as date,
-        COUNT(*) as count
+    const viewsByDayRaw = await prisma.$queryRaw`
+      SELECT
+        "viewedAt"::date as date,
+        COUNT(*)::int as count
       FROM menu_views
-      WHERE businessId = ${businessId}
-        AND viewedAt >= ${last30Days}
-      GROUP BY DATE(viewedAt)
+      WHERE "businessId" = ${businessId}
+        AND "viewedAt" >= ${last30Days}
+      GROUP BY "viewedAt"::date
       ORDER BY date ASC
     `;
+
+    const viewsByDay = viewsByDayRaw.map((row) => ({
+      date: row.date instanceof Date ? row.date.toISOString().split("T")[0] : String(row.date),
+      count: Number(row.count),
+    }));
 
     return res.json({
       summary: {

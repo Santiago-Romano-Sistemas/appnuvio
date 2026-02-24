@@ -46,7 +46,17 @@ export default function BulkEditorPage() {
   // Modales de acciones masivas
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
+  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [modalValue, setModalValue] = useState("");
+  const [roundPrices, setRoundPrices] = useState(false);
+  const [roundTo, setRoundTo] = useState<10 | 50 | 100>(10);
+  const [modalDeliveryModes, setModalDeliveryModes] = useState<string[]>([]);
+
+  const DELIVERY_MODES = [
+    { value: "DELIVERY", label: "🚗 Envío a domicilio" },
+    { value: "PICKUP", label: "🏃 Retiro en el local" },
+    { value: "DINE_IN", label: "🍽️ Consumir en el local" },
+  ];
 
   // Panel lateral (edición individual)
   const [editingProduct, setEditingProduct] = useState<ProductWithCategory | null>(null);
@@ -60,9 +70,11 @@ export default function BulkEditorPage() {
     description: "",
     imageUrl: "",
     sortOrder: "",
-    // ✨ NUEVO MÓDULO 5
     isFeatured: false,
     isAvailable: true,
+    // ✨ MÓDULO 6
+    deliveryModes: [] as string[],
+    isOnSale: false,
   });
 
   // Auth check
@@ -162,9 +174,11 @@ export default function BulkEditorPage() {
       description: product.description || "",
       imageUrl: product.imageUrl || "",
       sortOrder: String(product.sortOrder ?? ""),
-        // ✨ NUEVO MÓDULO 5
       isFeatured: (product as any).isFeatured ?? false,
       isAvailable: (product as any).isAvailable ?? true,
+      // ✨ MÓDULO 6
+      deliveryModes: (product as any).deliveryModes ?? [],
+      isOnSale: (product as any).isOnSale ?? false,
     });
   };
 
@@ -186,9 +200,11 @@ export default function BulkEditorPage() {
           description: editForm.description.trim() || null,
           imageUrl: editForm.imageUrl.trim() || null,
           sortOrder: editForm.sortOrder ? Number(editForm.sortOrder) : 0,
-           // ✨ NUEVO MÓDULO 5
           isFeatured: editForm.isFeatured,
           isAvailable: editForm.isAvailable,
+          // ✨ MÓDULO 6
+          deliveryModes: editForm.deliveryModes,
+          isOnSale: editForm.isOnSale,
         },
       ];
 
@@ -448,6 +464,16 @@ export default function BulkEditorPage() {
                   Eliminar
                 </button>
 
+                <button
+                  onClick={() => {
+                    setModalDeliveryModes([]);
+                    setShowDeliveryModal(true);
+                  }}
+                  className={btn}
+                >
+                  🚗 Modalidad de entrega
+                </button>
+
                 <button onClick={() => setSelectedIds(new Set())} className={btn}>
                   Deseleccionar
                 </button>
@@ -695,20 +721,50 @@ export default function BulkEditorPage() {
               </div>
             </div>
 
+            {/* Redondeo */}
+            <div className="mb-5">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={roundPrices}
+                  onChange={(e) => setRoundPrices(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-600 bg-slate-800 accent-indigo-500 cursor-pointer"
+                />
+                <span className="text-sm text-slate-300">Redondear precios resultantes</span>
+              </label>
+
+              {roundPrices && (
+                <div className="mt-3 ml-6">
+                  <select
+                    value={roundTo}
+                    onChange={(e) => setRoundTo(Number(e.target.value) as 10 | 50 | 100)}
+                    className={inputBase}
+                  >
+                    <option value={10}>Al $10 más cercano — ej: $1267 → $1270</option>
+                    <option value={50}>Al $50 más cercano — ej: $1267 → $1250</option>
+                    <option value={100}>Al $100 más cercano — ej: $1267 → $1300</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
             <div className="flex gap-2">
               <button
                 onClick={async () => {
                   if (!modalValue) return notify.error("Ingresá un porcentaje");
-                  
+
                   try {
                     const percentage = Number(modalValue);
                     const updates = Array.from(selectedIds).map((id) => {
                       const product = products.find((p) => p.id === id);
                       if (!product || !product.price) return null;
-                      
+
                       const currentPrice = Number(product.price);
-                      const newPrice = Math.round(currentPrice * (1 + percentage / 100));
-                      
+                      const rawPrice = currentPrice * (1 + percentage / 100);
+                      const newPrice = roundPrices
+                        ? Math.round(rawPrice / roundTo) * roundTo
+                        : Math.round(rawPrice);
+
                       return { id, price: Math.max(0, newPrice) };
                     }).filter(Boolean);
 
@@ -718,6 +774,8 @@ export default function BulkEditorPage() {
                     setSelectedIds(new Set());
                     setShowPriceModal(false);
                     setModalValue("");
+                    setRoundPrices(false);
+                    setRoundTo(10);
                   } catch (err: any) {
                     notify.error(err.message || "Error ajustando precios");
                   }
@@ -726,7 +784,72 @@ export default function BulkEditorPage() {
               >
                 Aplicar
               </button>
-              <button onClick={() => setShowPriceModal(false)} className={btn}>
+              <button
+                onClick={() => {
+                  setShowPriceModal(false);
+                  setModalValue("");
+                  setRoundPrices(false);
+                  setRoundTo(10);
+                }}
+                className={btn}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Cambiar modalidad de entrega */}
+      {showDeliveryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeliveryModal(false)} />
+
+          <div className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-semibold text-slate-100 mb-1">Modalidad de entrega</h3>
+            <p className="text-sm text-slate-400 mb-4">Se aplicará a los {selectedIds.size} producto(s) seleccionados.</p>
+
+            <div className="mb-6 space-y-3">
+              {DELIVERY_MODES.map(({ value, label }) => (
+                <label key={value} className="flex items-center gap-3 cursor-pointer group">
+                  <input
+                    type="checkbox"
+                    checked={modalDeliveryModes.includes(value)}
+                    onChange={(e) => {
+                      if (e.target.checked) setModalDeliveryModes([...modalDeliveryModes, value]);
+                      else setModalDeliveryModes(modalDeliveryModes.filter((m) => m !== value));
+                    }}
+                    className="h-5 w-5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-sm text-slate-200 group-hover:text-indigo-300 transition-colors">{label}</span>
+                </label>
+              ))}
+              <p className="text-xs text-slate-500 pt-1">Sin selección = disponible en todas las modalidades.</p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={async () => {
+                  try {
+                    const updates = Array.from(selectedIds).map((id) => ({
+                      id,
+                      deliveryModes: modalDeliveryModes,
+                    }));
+                    const result = await updateProductsBulk(updates as any);
+                    notify.success(result.message);
+                    await loadData();
+                    setSelectedIds(new Set());
+                    setShowDeliveryModal(false);
+                    setModalDeliveryModes([]);
+                  } catch (err: any) {
+                    notify.error(err.message || "Error cambiando modalidad");
+                  }
+                }}
+                className={btnPrimary}
+              >
+                Aplicar
+              </button>
+              <button onClick={() => setShowDeliveryModal(false)} className={btn}>
                 Cancelar
               </button>
             </div>
@@ -884,7 +1007,7 @@ export default function BulkEditorPage() {
                       />
                     </div>
 
-                      {/* ✨ MÓDULO 5: Destacado y disponibilidad */}
+                    {/* ✨ MÓDULO 5+6: Toggles */}
                     <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
                       <div className="space-y-3">
                         <label className="flex items-center gap-3 cursor-pointer group">
@@ -898,9 +1021,7 @@ export default function BulkEditorPage() {
                             <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
                               ⭐ Producto destacado
                             </div>
-                            <div className="text-xs text-slate-500">
-                              Aparecerá en la sección especial del menú
-                            </div>
+                            <div className="text-xs text-slate-500">Aparecerá en la sección especial del menú</div>
                           </div>
                         </label>
 
@@ -915,12 +1036,51 @@ export default function BulkEditorPage() {
                             <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
                               ✅ Producto disponible
                             </div>
-                            <div className="text-xs text-slate-500">
-                              Si está desactivado, no se mostrará en el menú público
+                            <div className="text-xs text-slate-500">Si está desactivado, no se mostrará en el menú público</div>
+                          </div>
+                        </label>
+
+                        <label className="flex items-center gap-3 cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            checked={editForm.isOnSale}
+                            onChange={(e) => setEditForm({ ...editForm, isOnSale: e.target.checked })}
+                            className="h-5 w-5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                          />
+                          <div>
+                            <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
+                              🔥 En oferta
                             </div>
+                            <div className="text-xs text-slate-500">Muestra badge de oferta en el menú público</div>
                           </div>
                         </label>
                       </div>
+                    </div>
+
+                    {/* ✨ MÓDULO 6: Modalidad de entrega */}
+                    <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
+                      <div className={`${label} mb-3`}>Modalidad de entrega</div>
+                      <div className="space-y-3">
+                        {DELIVERY_MODES.map(({ value, label: modeLabel }) => (
+                          <label key={value} className="flex items-center gap-3 cursor-pointer group">
+                            <input
+                              type="checkbox"
+                              checked={editForm.deliveryModes.includes(value)}
+                              onChange={(e) => {
+                                const next = e.target.checked
+                                  ? [...editForm.deliveryModes, value]
+                                  : editForm.deliveryModes.filter((m) => m !== value);
+                                setEditForm({ ...editForm, deliveryModes: next });
+                              }}
+                              className="h-5 w-5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            <span className="text-sm text-slate-200 group-hover:text-indigo-300 transition-colors">
+                              {modeLabel}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
                     </div>
                   </div>
                 </div>

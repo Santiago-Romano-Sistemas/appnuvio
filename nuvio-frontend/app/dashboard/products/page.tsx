@@ -89,6 +89,13 @@ export default function ProductsPage() {
   const [editIsFeatured, setEditIsFeatured] = useState(false);
   const [editIsAvailable, setEditIsAvailable] = useState(true);
 
+  // ✨ MÓDULO 6: Modalidad de entrega y oferta
+  const [newDeliveryModes, setNewDeliveryModes] = useState<string[]>([]);
+  const [newIsOnSale, setNewIsOnSale] = useState(false);
+
+  const [editDeliveryModes, setEditDeliveryModes] = useState<string[]>([]);
+  const [editIsOnSale, setEditIsOnSale] = useState(false);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
 
@@ -248,24 +255,27 @@ export default function ProductsPage() {
         name,
         price: priceNum,
         categoryId: catId,
-        sectionId: secId, // ✨ NUEVO
+        sectionId: secId,
         description: newDescription.trim() ? newDescription.trim() : null,
         sortOrder: sortOrderNum,
         imageUrl: newImageUrl.trim() ? newImageUrl.trim() : null,
-              // ✨ NUEVO MÓDULO 5
         isFeatured: newIsFeatured,
         isAvailable: newIsAvailable,
+        deliveryModes: newDeliveryModes,
+        isOnSale: newIsOnSale,
       } as any);
 
       setNewName("");
       setNewPrice("");
       setNewCategoryId("");
-      setNewSectionId(""); // ✨ NUEVO
+      setNewSectionId("");
       setNewDescription("");
       setNewSortOrder("0");
       setNewImageUrl("");
-      setNewIsFeatured(false);  // ✨ NUEVO
-      setNewIsAvailable(true);  // ✨ NUEVO
+      setNewIsFeatured(false);
+      setNewIsAvailable(true);
+      setNewDeliveryModes([]);
+      setNewIsOnSale(false);
 
       notify.success("Producto creado ✅");
       await refresh();
@@ -289,9 +299,10 @@ export default function ProductsPage() {
     setEditSortOrder(p.sortOrder == null ? "0" : String(p.sortOrder));
     setEditImageUrl((p.imageUrl as any) ?? "");
 
-      // ✨ NUEVO MÓDULO 5
     setEditIsFeatured((p as any).isFeatured ?? false);
     setEditIsAvailable((p as any).isAvailable ?? true);
+    setEditDeliveryModes((p as any).deliveryModes ?? []);
+    setEditIsOnSale((p as any).isOnSale ?? false);
   }
 
   function cancelEdit() {
@@ -304,9 +315,10 @@ export default function ProductsPage() {
     setEditSortOrder("0");
     setEditImageUrl("");
 
-      // ✨ NUEVO MÓDULO 5
     setEditIsFeatured(false);
     setEditIsAvailable(true);
+    setEditDeliveryModes([]);
+    setEditIsOnSale(false);
   }
 
   async function saveEdit(productId: number) {
@@ -334,13 +346,14 @@ export default function ProductsPage() {
         name,
         price: priceNum,
         categoryId: catId,
-        sectionId: secId, // ✨ NUEVO
+        sectionId: secId,
         description: editDescription.trim() ? editDescription.trim() : null,
         sortOrder: sortOrderNum,
         imageUrl: editImageUrl.trim() ? editImageUrl.trim() : null,
-        // ✨ NUEVO MÓDULO 5
         isFeatured: editIsFeatured,
         isAvailable: editIsAvailable,
+        deliveryModes: editDeliveryModes,
+        isOnSale: editIsOnSale,
       } as any);
 
       notify.success("Producto actualizado ✅");
@@ -624,7 +637,43 @@ export default function ProductsPage() {
                   />
                   <span className="text-sm text-slate-300">✅ Disponible</span>
                 </label>
+
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newIsOnSale}
+                    onChange={(e) => setNewIsOnSale(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-sm text-slate-300">🔥 En oferta</span>
+                </label>
               </div>
+            </div>
+
+            {/* ✨ MÓDULO 6: Modalidad de entrega */}
+            <div className="md:col-span-12">
+              <label className="block text-sm text-slate-300 mb-2">Modalidad de entrega</label>
+              <div className="flex flex-wrap gap-4">
+                {[
+                  { value: "DELIVERY", label: "🚗 Envío a domicilio" },
+                  { value: "PICKUP", label: "🏃 Retiro en el local" },
+                  { value: "DINE_IN", label: "🍽️ Consumir en el local" },
+                ].map(({ value, label }) => (
+                  <label key={value} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newDeliveryModes.includes(value)}
+                      onChange={(e) => {
+                        if (e.target.checked) setNewDeliveryModes([...newDeliveryModes, value]);
+                        else setNewDeliveryModes(newDeliveryModes.filter((m) => m !== value));
+                      }}
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="text-sm text-slate-300">{label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">Sin selección = disponible en todas las modalidades.</p>
             </div>
 
             <div className="md:col-span-12 flex gap-2">
@@ -690,19 +739,22 @@ export default function ProductsPage() {
                       setEditPrice,
                       editCategoryId,
                       setEditCategoryId,
-                      editSectionId, // ✨ NUEVO
-                      setEditSectionId, // ✨ NUEVO
+                      editSectionId,
+                      setEditSectionId,
                       editDescription,
                       setEditDescription,
                       editSortOrder,
                       setEditSortOrder,
                       editImageUrl,
                       setEditImageUrl,
-                       // ✨ MÓDULO 5
                       editIsFeatured,
                       setEditIsFeatured,
                       editIsAvailable,
                       setEditIsAvailable,
+                      editDeliveryModes,
+                      setEditDeliveryModes,
+                      editIsOnSale,
+                      setEditIsOnSale,
                     }}
                     draggableProps={draggableProps}
                     handleProps={handleProps}
@@ -753,19 +805,22 @@ export default function ProductsPage() {
                       setEditPrice,
                       editCategoryId,
                       setEditCategoryId,
-                      editSectionId, // ✨ NUEVO
-                      setEditSectionId, // ✨ NUEVO
+                      editSectionId,
+                      setEditSectionId,
                       editDescription,
                       setEditDescription,
                       editSortOrder,
                       setEditSortOrder,
                       editImageUrl,
                       setEditImageUrl,
-                       // ✨ MÓDULO 5
                       editIsFeatured,
                       setEditIsFeatured,
                       editIsAvailable,
                       setEditIsAvailable,
+                      editDeliveryModes,
+                      setEditDeliveryModes,
+                      editIsOnSale,
+                      setEditIsOnSale,
                     }}
                     draggableProps={draggableProps}
                     handleProps={handleProps}
@@ -824,11 +879,15 @@ function ProductRow({
     setEditSortOrder: (v: string) => void;
     editImageUrl: string;
     setEditImageUrl: (v: string) => void;
-      // ✨ MÓDULO 5
     editIsFeatured: boolean;
     setEditIsFeatured: (v: boolean) => void;
     editIsAvailable: boolean;
     setEditIsAvailable: (v: boolean) => void;
+    // ✨ MÓDULO 6
+    editDeliveryModes: string[];
+    setEditDeliveryModes: (v: string[]) => void;
+    editIsOnSale: boolean;
+    setEditIsOnSale: (v: boolean) => void;
   };
   draggableProps: React.HTMLAttributes<HTMLElement>;
   handleProps: React.HTMLAttributes<HTMLElement>;
@@ -855,12 +914,21 @@ function ProductRow({
     setEditSortOrder,
     editImageUrl,
     setEditImageUrl,
-     // ✨ MÓDULO 5
     editIsFeatured,
     setEditIsFeatured,
     editIsAvailable,
     setEditIsAvailable,
+    editDeliveryModes,
+    setEditDeliveryModes,
+    editIsOnSale,
+    setEditIsOnSale,
   } = editState;
+
+  const DELIVERY_MODES = [
+    { value: "DELIVERY", label: "🚗 Envío a domicilio" },
+    { value: "PICKUP", label: "🏃 Retiro en el local" },
+    { value: "DINE_IN", label: "🍽️ Consumir en el local" },
+  ];
 
   return (
     <div {...draggableProps} className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
@@ -1015,9 +1083,9 @@ function ProductRow({
             </div>
           </div>
                       
-                      {/* ✨ MÓDULO 5: Destacado y disponibilidad */}
+          {/* ✨ MÓDULO 5+6: Toggles */}
           <div className="md:col-span-12">
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1025,7 +1093,7 @@ function ProductRow({
                   onChange={(e) => setEditIsFeatured(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                 />
-                <span className="text-sm text-slate-300">⭐ Producto destacado</span>
+                <span className="text-sm text-slate-300">⭐ Destacado</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -1037,8 +1105,40 @@ function ProductRow({
                 />
                 <span className="text-sm text-slate-300">✅ Disponible</span>
               </label>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editIsOnSale}
+                  onChange={(e) => setEditIsOnSale(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="text-sm text-slate-300">🔥 En oferta</span>
+              </label>
             </div>
-</div>
+          </div>
+
+          {/* ✨ MÓDULO 6: Modalidad de entrega */}
+          <div className="md:col-span-12">
+            <label className="block text-xs text-slate-400 mb-2">Modalidad de entrega</label>
+            <div className="flex flex-wrap gap-4">
+              {DELIVERY_MODES.map(({ value, label }) => (
+                <label key={value} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editDeliveryModes.includes(value)}
+                    onChange={(e) => {
+                      if (e.target.checked) setEditDeliveryModes([...editDeliveryModes, value]);
+                      else setEditDeliveryModes(editDeliveryModes.filter((m) => m !== value));
+                    }}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-sm text-slate-300">{label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
+          </div>
 
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs text-slate-500">

@@ -24,6 +24,10 @@ export const numberField = (min, max) =>
     return n;
   }, withMinMax(z.number(), min, max));
 
+const deliveryModesField = z
+  .array(z.enum(["DELIVERY", "PICKUP", "DINE_IN"]))
+  .optional();
+
 export const productCreateSchema = z.object({
   name: z.string().trim().min(1, "name es obligatorio").max(120),
   price: numberField(0, 1_000_000_000).nullable(), // permite null
@@ -33,6 +37,8 @@ export const productCreateSchema = z.object({
   description: z.string().trim().max(1000).nullable().optional(),
   imageUrl: z.string().trim().url("imageUrl debe ser URL válida").nullable().optional(),
   sortOrder: intField(0, 10000).optional(),
+  deliveryModes: deliveryModesField,
+  isOnSale: z.boolean().optional(),
 });
 
 export const productUpdateSchema = z.object({
@@ -46,6 +52,8 @@ export const productUpdateSchema = z.object({
   sortOrder: intField(0, 10000).optional(),
   isFeatured: z.boolean().optional(),
   isAvailable: z.boolean().optional(),
+  deliveryModes: deliveryModesField,
+  isOnSale: z.boolean().optional(),
 });
 
 // ✨ NUEVO: Schema para bulk update
@@ -62,6 +70,10 @@ export const productBulkUpdateSchema = z.object({
       imageUrl: z.string().trim().url().nullable().optional(),
       stock: intField(0, 1_000_000).nullable().optional(),
       sortOrder: intField(0, 10000).optional(),
+      isFeatured: z.boolean().optional(),
+      isAvailable: z.boolean().optional(),
+      deliveryModes: deliveryModesField,
+      isOnSale: z.boolean().optional(),
     })
   ).min(1, "Debe incluir al menos un producto para actualizar"),
 });

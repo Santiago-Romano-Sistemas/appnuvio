@@ -51,6 +51,8 @@ export async function createProduct(req, res) {
       categoryId,
       sectionId,
       imageUrl,
+      deliveryModes,
+      isOnSale,
     } = req.body;
 
     if (!businessId) return res.status(400).json({ message: "businessId inválido" });
@@ -74,6 +76,8 @@ export async function createProduct(req, res) {
         categoryId: categoryId ? Number(categoryId) : null,
         sectionId: sectionId ? Number(sectionId) : null,
         imageUrl: imageUrl ?? null,
+        deliveryModes: Array.isArray(deliveryModes) ? deliveryModes : [],
+        isOnSale: isOnSale ?? false,
       },
     });
 
@@ -129,6 +133,8 @@ export async function updateProduct(req, res) {
       imageUrl,
       isFeatured,
       isAvailable,
+      deliveryModes,
+      isOnSale,
     } = req.body;
 
     if (Number.isNaN(id)) return res.status(400).json({ message: "ID inválido" });
@@ -193,6 +199,9 @@ export async function updateProduct(req, res) {
 
         isFeatured: isFeatured === undefined ? undefined : isFeatured,
         isAvailable: isAvailable === undefined ? undefined : isAvailable,
+
+        deliveryModes: deliveryModes === undefined ? undefined : (Array.isArray(deliveryModes) ? deliveryModes : []),
+        isOnSale: isOnSale === undefined ? undefined : isOnSale,
       },
     });
 
@@ -554,7 +563,6 @@ export async function confirmImportProducts(req, res) {
 
     // Agrupar por categoría
     const categoriesMap = new Map();
-
     for (const row of rows) {
       if (!categoriesMap.has(row.categoryName)) {
         categoriesMap.set(row.categoryName, []);
@@ -562,14 +570,22 @@ export async function confirmImportProducts(req, res) {
       categoriesMap.get(row.categoryName).push(row);
     }
 
-    // Obtener categorías existentes
-    const existingCategories = await prisma.category.findMany({
-      where: { businessId },
-      select: { id: true, name: true },
-    });
+    // Pre-cargar datos existentes FUERA de la transacción (evita timeout)
+    const [existingCategories, existingSections, existingProducts] = await Promise.all([
+      prisma.category.findMany({ where: { businessId }, select: { id: true, name: true } }),
+      prisma.section.findMany({ where: { businessId }, select: { id: true, name: true, categoryId: true } }),
+      prisma.product.findMany({ where: { businessId }, select: { id: true, name: true, categoryId: true, description: true } }),
+    ]);
 
+    // Mapas para lookup O(1)
     const categoryNameToId = new Map(
-      existingCategories.map((cat) => [cat.name.toLowerCase(), cat.id])
+      existingCategories.map((c) => [c.name.toLowerCase(), c.id])
+    );
+    const sectionKeyToId = new Map(
+      existingSections.map((s) => [`${s.categoryId}-${s.name.toLowerCase()}`, s.id])
+    );
+    const productKeyToData = new Map(
+      existingProducts.map((p) => [`${p.categoryId}-${p.name.toLowerCase()}`, { id: p.id, description: p.description }])
     );
 
     const results = {
@@ -579,104 +595,50 @@ export async function confirmImportProducts(req, res) {
       productsUpdated: 0,
     };
 
-    // Procesar en transacción
+    // Solo writes adentro de la transacción (sin findFirst → no timeout)
     await prisma.$transaction(async (tx) => {
-      // Por cada categoría
       for (const [categoryName, products] of categoriesMap) {
         const categoryNameLower = categoryName.toLowerCase();
         let categoryId = categoryNameToId.get(categoryNameLower);
 
-        // Crear categoría si no existe
         if (!categoryId) {
-          const newCategory = await tx.category.create({
-            data: {
-              businessId,
-              name: categoryName,
-              sortOrder: 0,
-              isActive: true,
-            },
+          const newCat = await tx.category.create({
+            data: { businessId, name: categoryName, sortOrder: 0, isActive: true },
           });
-          categoryId = newCategory.id;
+          categoryId = newCat.id;
           categoryNameToId.set(categoryNameLower, categoryId);
           results.categoriesCreated++;
         }
 
-        // Cache de secciones por categoría
-        const sectionCache = new Map();
-
-        // Por cada producto de esta categoría
         for (const prod of products) {
-          // Buscar o crear sección si viene
           let sectionId = null;
           if (prod.sectionName && prod.sectionName.trim() !== "") {
-            const sectionNameLower = prod.sectionName.toLowerCase();
-            const cacheKey = `${categoryId}-${sectionNameLower}`;
+            const sectionKey = `${categoryId}-${prod.sectionName.toLowerCase()}`;
+            sectionId = sectionKeyToId.get(sectionKey) ?? null;
 
-            // Verificar cache
-            if (sectionCache.has(cacheKey)) {
-              sectionId = sectionCache.get(cacheKey);
-            } else {
-              // Buscar sección existente
-              let section = await tx.section.findFirst({
-                where: {
-                  businessId,
-                  categoryId,
-                  name: {
-                    equals: prod.sectionName,
-                    mode: "insensitive",
-                  },
-                },
+            if (!sectionId) {
+              const newSection = await tx.section.create({
+                data: { businessId, categoryId, name: prod.sectionName, sortOrder: 0, isActive: true },
               });
-
-              // Si no existe, crearla
-              if (!section) {
-                section = await tx.section.create({
-                  data: {
-                    businessId,
-                    categoryId,
-                    name: prod.sectionName,
-                    sortOrder: 0,
-                    isActive: true,
-                  },
-                });
-                results.sectionsCreated++;
-              }
-
-              sectionId = section.id;
-              sectionCache.set(cacheKey, sectionId);
+              sectionId = newSection.id;
+              sectionKeyToId.set(sectionKey, sectionId);
+              results.sectionsCreated++;
             }
           }
 
-          // Verificar si el producto ya existe (por nombre y categoría)
-          const existing = await tx.product.findFirst({
-            where: {
-              businessId,
-              categoryId,
-              name: prod.productName,
-            },
-          });
+          const productKey = `${categoryId}-${prod.productName.toLowerCase()}`;
+          const existingProd = productKeyToData.get(productKey);
 
-          if (existing) {
-            // Actualizar precio y sección si viene
+          if (existingProd) {
             const updateData = {
-              description: prod.description || existing.description,
+              description: prod.description || existingProd.description,
             };
-            
-            if (prod.price !== null) {
-              updateData.price = toDecimal(prod.price);
-            }
-            
-            if (sectionId !== null) {
-              updateData.sectionId = sectionId;
-            }
+            if (prod.price !== null) updateData.price = toDecimal(prod.price);
+            if (sectionId !== null) updateData.sectionId = sectionId;
 
-            await tx.product.update({
-              where: { id: existing.id },
-              data: updateData,
-            });
+            await tx.product.update({ where: { id: existingProd.id }, data: updateData });
             results.productsUpdated++;
           } else {
-            // Crear producto nuevo con sección
             await tx.product.create({
               data: {
                 businessId,
@@ -689,11 +651,12 @@ export async function confirmImportProducts(req, res) {
                 sortOrder: 0,
               },
             });
+            productKeyToData.set(productKey, { id: null, description: prod.description });
             results.productsCreated++;
           }
         }
       }
-    });
+    }, { timeout: 30000, maxWait: 10000 });
 
     return res.json({
       message: "Importación completada exitosamente",
@@ -701,8 +664,50 @@ export async function confirmImportProducts(req, res) {
     });
   } catch (e) {
     console.error("confirmImportProducts:", e);
-    return res.status(500).json({ 
-      message: e.message || "Error confirmando importación" 
+    return res.status(500).json({
+      message: e.message || "Error confirmando importación"
     });
   }
+}
+
+// GET /api/products/template (público)
+export function downloadProductTemplate(_req, res) {
+  const wb = xlsx.utils.book_new();
+
+  const data = [
+    ["categoria", "seccion", "producto", "precio", "descripcion"],
+    ["Pizzas", "Clásicas", "Pizza Muzzarella", 2500, "Pizza con muzzarella y salsa de tomate"],
+    ["Pizzas", "Clásicas", "Pizza Napolitana", 2800, "Pizza con tomate ajo y albahaca"],
+    ["Pizzas", "Especiales", "Pizza Calabresa", 3200, "Pizza con salame picante"],
+    ["Bebidas", "", "Coca Cola 500ml", 800, "Bebida gaseosa"],
+    ["Bebidas", "", "Agua Mineral", 500, "Agua sin gas 500ml"],
+    ["Postres", "", "Flan Casero", 1200, "Flan con dulce de leche"],
+    ["Hamburguesas", "Clásicas", "Hamburguesa Simple", 3500, "Pan, carne y lechuga"],
+    ["Hamburguesas", "Especiales", "Hamburguesa Doble", 4800, "Doble carne con queso cheddar"],
+  ];
+
+  const ws = xlsx.utils.aoa_to_sheet(data);
+
+  // Ancho de columnas
+  ws["!cols"] = [
+    { wch: 20 }, // Categoria
+    { wch: 18 }, // Seccion
+    { wch: 30 }, // Producto
+    { wch: 12 }, // Precio
+    { wch: 45 }, // Descripcion
+  ];
+
+  xlsx.utils.book_append_sheet(wb, ws, "Productos");
+
+  const buffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    'attachment; filename="plantilla-productos-nuvio.xlsx"'
+  );
+  res.send(buffer);
 }

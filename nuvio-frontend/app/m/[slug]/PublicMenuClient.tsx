@@ -114,8 +114,33 @@ function ProductRow({
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="font-medium truncate">{p.name}</div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="font-medium truncate">{p.name}</div>
+                {p.isOnSale && (
+                  <span className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold bg-red-500/20 border border-red-500/40 text-red-400 shrink-0">
+                    🔥 Oferta
+                  </span>
+                )}
+              </div>
               {p.description ? <div className="mt-1 text-sm opacity-70">{p.description}</div> : null}
+              {(p.deliveryModes?.length ?? 0) > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {p.deliveryModes!.map((mode) => (
+                    <span
+                      key={mode}
+                      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] border ${
+                        theme === "dark"
+                          ? "border-slate-700 bg-slate-900/60 text-slate-400"
+                          : theme === "light"
+                          ? "border-gray-300 bg-gray-100 text-gray-500"
+                          : "border-amber-700/40 bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {mode === "DELIVERY" ? "🚗 Envío" : mode === "PICKUP" ? "🏃 Retiro" : "🍽️ Local"}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {priceLabel ? (
@@ -565,38 +590,39 @@ export default function PublicMenuClient({
             </div>
 
             {(filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
-              <div className="flex flex-wrap gap-2">
-                {filteredCategories.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      document.getElementById(`cat-${c.id}`)?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className={`border w-10 h-10 text-sm flex items-center justify-center rounded-md ${t.button} transition-colors duration-200`}
-                    title={c.name}
-                  >
-                    {c.name}
-                  </button>
-                ))}
+              <div className="relative">
+                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+                  {filteredCategories.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        document.getElementById(`cat-${c.id}`)?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }}
+                      className={`shrink-0 border px-4 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
 
-                {filteredUngrouped.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById("cat-ungrouped")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className={`rounded-full border px-3 py-1 text-xs ${t.button}`}
-                  >
-                    Otros
-                  </button>
-                )}
+                  {filteredUngrouped.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        document.getElementById("cat-ungrouped")?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }}
+                      className={`shrink-0 border px-4 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                    >
+                      Otros
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

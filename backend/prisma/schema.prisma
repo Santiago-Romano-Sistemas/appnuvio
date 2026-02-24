@@ -134,10 +134,16 @@ model Product {
   sortOrder   Int           @default(0)
   
   // ✨ MÓDULO 5: Destacado
-  isFeatured  Boolean       @default(false)
-  
+  isFeatured    Boolean       @default(false)
+
   // ✨ MÓDULO 5: Disponibilidad
-  isAvailable Boolean       @default(true)
+  isAvailable   Boolean       @default(true)
+
+  // ✨ MÓDULO 6: Modalidad de entrega (DELIVERY, PICKUP, DINE_IN)
+  deliveryModes String[]      @default([])
+
+  // ✨ MÓDULO 6: En oferta
+  isOnSale      Boolean       @default(false)
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @updatedAt
