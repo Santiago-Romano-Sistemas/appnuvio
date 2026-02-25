@@ -70,8 +70,16 @@ export const getMyBusiness = async (req, res) => {
         instagram: true,
         facebook: true,
         website: true,
+        telegram: true,
+        twitterX: true,
+        contactEmail: true,
         hours: true,
         menuConfig: true,
+        // Datos de transferencia bancaria
+        cbu: true,
+        alias: true,
+        // Mapa
+        mapEmbed: true,
       },
     });
 
@@ -112,8 +120,16 @@ export const updateMyBusiness = async (req, res) => {
       instagram,
       facebook,
       website,
+      telegram,
+      twitterX,
+      contactEmail,
       hours,
       menuConfig,
+      // Datos de transferencia bancaria
+      cbu,
+      alias,
+      // Mapa
+      mapEmbed,
     } = req.body;
 
     const business = await prisma.business.findFirst({
@@ -172,6 +188,18 @@ export const updateMyBusiness = async (req, res) => {
       updateData.website = website;
     }
 
+    if (telegram !== undefined) {
+      updateData.telegram = telegram;
+    }
+
+    if (twitterX !== undefined) {
+      updateData.twitterX = twitterX;
+    }
+
+    if (contactEmail !== undefined) {
+      updateData.contactEmail = contactEmail;
+    }
+
     if (hours !== undefined) {
       // Validar que sea un objeto válido
       if (typeof hours === "object" && hours !== null) {
@@ -184,6 +212,18 @@ export const updateMyBusiness = async (req, res) => {
       if (typeof menuConfig === "object" && menuConfig !== null) {
         updateData.menuConfig = menuConfig;
       }
+    }
+
+    if (cbu !== undefined) {
+      updateData.cbu = cbu;
+    }
+
+    if (alias !== undefined) {
+      updateData.alias = alias;
+    }
+
+    if (mapEmbed !== undefined) {
+      updateData.mapEmbed = mapEmbed;
     }
 
     const updated = await prisma.business.update({
@@ -202,8 +242,14 @@ export const updateMyBusiness = async (req, res) => {
         instagram: true,
         facebook: true,
         website: true,
+        telegram: true,
+        twitterX: true,
+        contactEmail: true,
         hours: true,
         menuConfig: true,
+        cbu: true,
+        alias: true,
+        mapEmbed: true,
       },
     });
 

@@ -7,14 +7,17 @@ import { FeaturedProducts } from "@/components/FeaturedProducts";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
-function moneyArs(value: Money) {
+/** Extrae el símbolo de una etiqueta como "PESOS ARGENTINOS ($)" → "$" */
+function symbolFromCurrencyLabel(label: string | null | undefined): string {
+  if (!label) return "$";
+  return label.match(/\(([^)]+)\)/)?.[1] ?? "$";
+}
+
+function formatMoney(value: Money, symbol: string = "$") {
   const n = typeof value === "string" ? Number(value) : value;
   if (!Number.isFinite(n)) return "";
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    maximumFractionDigits: 0,
-  }).format(n);
+  const formatted = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(n);
+  return `${symbol} ${formatted}`;
 }
 
 function buildWaLink(waBase: string, text: string) {
@@ -50,6 +53,7 @@ function ProductRow({
   useSecondary,
   secondaryColor,
   secondaryTextColor,
+  currencySymbol = "$",
 }: {
   p: MenuProduct;
   waBase: string | null;
@@ -60,8 +64,9 @@ function ProductRow({
   useSecondary?: boolean;
   secondaryColor?: string;
   secondaryTextColor?: string;
+  currencySymbol?: string;
 }) {
-  const priceLabel = p.price != null ? moneyArs(p.price) : null;
+  const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
 
   const waText = useMemo(() => {
@@ -192,7 +197,7 @@ export default function PublicMenuClient({
   ungroupedProducts,
 }: {
   slug: string;
-  business: MenuBusiness;
+  business: MenuBusiness & { [key: string]: any };
   waBase: string | null;
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
@@ -299,10 +304,17 @@ export default function PublicMenuClient({
       instagram: info.instagram || null,
       facebook: info.facebook || null,
       website: info.website || null,
+      telegram: info.telegram || null,
+      twitterX: info.twitterX || null,
+      contactEmail: info.contactEmail || null,
       hours: info.hours || null,
+      cbu: info.cbu || null,
+      alias: info.alias || null,
+      mapEmbed: info.mapEmbed || null,
       primaryColor: info.menuConfig?.primaryColor || info.primaryColor || null,
       cardColor: info.menuConfig?.cardColor || null,
       secondaryColor: info.menuConfig?.secondaryColor || null,
+      currencySymbol: symbolFromCurrencyLabel(info.menuConfig?.currency),
     };
   }, [business]);
 
@@ -471,39 +483,78 @@ export default function PublicMenuClient({
               <p className="text-sm opacity-50">Menú digital</p>
             )}
 
-            {(businessInfo.instagram || businessInfo.facebook || businessInfo.website) && (
-              <div className="flex flex-wrap gap-3 mt-3">
+            {(businessInfo.instagram || businessInfo.facebook || businessInfo.website ||
+              businessInfo.telegram || businessInfo.twitterX || businessInfo.contactEmail) && (
+              <div className="flex flex-wrap gap-2 mt-3">
                 {businessInfo.instagram && (
                   <a
-                    href={businessInfo.instagram.startsWith('http') ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace('@', '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-base px-2 py-1 rounded-md opacity-90 hover:opacity-100 flex items-center gap-2"
+                    href={businessInfo.instagram.startsWith("http") ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace("@", "")}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
                   >
-                    <span className="text-lg">📷</span>
-                    <span>Instagram</span>
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                    </svg>
+                    Instagram
                   </a>
                 )}
                 {businessInfo.facebook && (
                   <a
-                    href={businessInfo.facebook.startsWith('http') ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-base px-2 py-1 rounded-md opacity-90 hover:opacity-100 flex items-center gap-2"
+                    href={businessInfo.facebook.startsWith("http") ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
                   >
-                    <span className="text-lg">👍</span>
-                    <span>Facebook</span>
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                    Facebook
+                  </a>
+                )}
+                {businessInfo.twitterX && (
+                  <a
+                    href={businessInfo.twitterX.startsWith("http") ? businessInfo.twitterX : `https://x.com/${businessInfo.twitterX.replace("@", "")}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    Twitter / X
+                  </a>
+                )}
+                {businessInfo.telegram && (
+                  <a
+                    href={businessInfo.telegram.startsWith("http") ? businessInfo.telegram : `https://t.me/${businessInfo.telegram.replace("@", "")}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                    </svg>
+                    Telegram
+                  </a>
+                )}
+                {businessInfo.contactEmail && (
+                  <a
+                    href={`mailto:${businessInfo.contactEmail}`}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                    </svg>
+                    Email
                   </a>
                 )}
                 {businessInfo.website && (
                   <a
-                    href={businessInfo.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-base px-2 py-1 rounded-md opacity-90 hover:opacity-100 flex items-center gap-2"
+                    href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
                   >
-                    <span className="text-lg">🌐</span>
-                    <span>Sitio web</span>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                    </svg>
+                    Sitio web
                   </a>
                 )}
               </div>
@@ -529,7 +580,7 @@ export default function PublicMenuClient({
                 {allOpen ? "Contraer todo" : "Expandir todo"}
               </button>
 
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <button
                   onClick={() => {
                     setTheme("dark");
@@ -537,14 +588,14 @@ export default function PublicMenuClient({
                     setCustomCard(false);
                     setCustomSecondary(false);
                   }}
-                  className={`px-3 py-2 rounded-lg border ${
+                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
                     theme === "dark" ? "bg-slate-700 border-slate-600" : t.button
-                  } transition-colors duration-200`}
+                  }`}
                   title="Modo oscuro"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <span>🌙</span>
-                    <span className="text-sm">Modo oscuro</span>
+                    <span className="text-lg">🌙</span>
+                    <span className="text-base">Modo oscuro</span>
                   </span>
                 </button>
                 <button
@@ -554,26 +605,26 @@ export default function PublicMenuClient({
                     setCustomCard(false);
                     setCustomSecondary(false);
                   }}
-                  className={`px-3 py-2 rounded-lg border ${
+                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
                     theme === "light" ? "bg-gray-200 border-gray-400" : t.button
-                  } transition-colors duration-200`}
+                  }`}
                   title="Modo claro"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <span>☀️</span>
-                    <span className="text-sm">Modo claro</span>
+                    <span className="text-lg">☀️</span>
+                    <span className="text-base">Modo claro</span>
                   </span>
                 </button>
                 <button
                   onClick={() => setCustomAll((s) => !s)}
-                  className={`px-3 py-2 rounded-lg border ${
+                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
                     customAll ? "ring-2 ring-offset-1" : t.button
-                  } transition-colors duration-200`}
+                  }`}
                   title="Personalizado"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <span>🎨</span>
-                    <span className="text-sm">Personalizado</span>
+                    <span className="text-lg">🎨</span>
+                    <span className="text-base">Personalizado</span>
                   </span>
                 </button>
               </div>
@@ -669,6 +720,7 @@ export default function PublicMenuClient({
                       useSecondary={customSecondary}
                       secondaryColor={secondaryColor}
                       secondaryTextColor={secondaryTextColor}
+                      currencySymbol={businessInfo.currencySymbol}
                     />
                   ))}
                 </ul>
@@ -809,42 +861,88 @@ export default function PublicMenuClient({
             <div className="mb-6 text-base">
               <div className="font-medium mb-3 text-lg">Horarios de atención:</div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-base opacity-85">
-                {Object.entries(businessInfo.hours).map(([day, hours]) => {
-                  const label =
-                    day === "monday"
-                      ? "Lunes"
-                      : day === "tuesday"
-                      ? "Martes"
-                      : day === "wednesday"
-                      ? "Miércoles"
-                      : day === "thursday"
-                      ? "Jueves"
-                      : day === "friday"
-                      ? "Viernes"
-                      : day === "saturday"
-                      ? "Sábado"
-                      : "Domingo";
+                {[
+                  { key: "monday",    label: "Lunes" },
+                  { key: "tuesday",   label: "Martes" },
+                  { key: "wednesday", label: "Miércoles" },
+                  { key: "thursday",  label: "Jueves" },
+                  { key: "friday",    label: "Viernes" },
+                  { key: "saturday",  label: "Sábado" },
+                  { key: "sunday",    label: "Domingo" },
+                ].map(({ key, label }) => {
+                  const hours = (businessInfo.hours as any)[key];
 
                   let hoursLabel: string;
                   if (typeof hours === "string") {
                     hoursLabel = hours || "Cerrado";
+                  } else if (hours && typeof hours === "object" && "open" in hours) {
+                    // Nuevo formato: { open: boolean, ranges: [{from, to}] }
+                    if (!(hours as any).open) {
+                      hoursLabel = "Cerrado";
+                    } else {
+                      const ranges = (hours as any).ranges as Array<{ from: string; to: string }>;
+                      hoursLabel =
+                        ranges?.length
+                          ? ranges.map((r) => `${r.from} - ${r.to}`).join(" / ")
+                          : "Abierto";
+                    }
                   } else if (Array.isArray(hours)) {
                     hoursLabel = hours.length ? hours.join(" - ") : "Cerrado";
-                  } else if (hours && typeof hours === "object") {
-                    const open = (hours as any).open || "";
-                    const close = (hours as any).close || "";
-                    hoursLabel = open || close ? `${open}${open && close ? " - " : ""}${close}` : "Cerrado";
                   } else {
                     hoursLabel = "Cerrado";
                   }
 
                   return (
-                    <div key={day}>
-                      <div className="capitalize font-medium">{label}</div>
+                    <div key={key}>
+                      <div className="font-medium">{label}</div>
                       <div className="opacity-80">{hoursLabel}</div>
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {(() => {
+            if (!businessInfo.mapEmbed) return null;
+            const srcMatch = businessInfo.mapEmbed.match(
+              /src="(https:\/\/www\.google\.com\/maps\/embed[^"]+)"/
+            );
+            if (!srcMatch) return null;
+            return (
+              <div className="mb-6">
+                <div className="font-medium mb-3 text-lg">Ubicación:</div>
+                <div className="rounded-xl overflow-hidden border border-white/10">
+                  <iframe
+                    src={srcMatch[1]}
+                    width="100%"
+                    height="260"
+                    style={{ border: 0 }}
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+              </div>
+            );
+          })()}
+
+          {(businessInfo.cbu || businessInfo.alias) && (
+            <div className="mb-6">
+              <div className="font-medium mb-3 text-lg">Datos para transferencia:</div>
+              <div className="space-y-2 text-base opacity-85">
+                {businessInfo.cbu && (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs opacity-60 uppercase tracking-wide">CBU</span>
+                    <span className="font-mono text-base tracking-wider">{businessInfo.cbu}</span>
+                  </div>
+                )}
+                {businessInfo.alias && (
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs opacity-60 uppercase tracking-wide">Alias</span>
+                    <span className="font-mono text-base">{businessInfo.alias}</span>
+                  </div>
+                )}
               </div>
             </div>
           )}

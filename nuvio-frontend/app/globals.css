@@ -24,3 +24,73 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ── Dashboard light mode overrides ────────────────────────────────────────
+   Scoped to .theme-light (PageShell wrapper). The public menu at /m/[slug]
+   doesn't use PageShell, so it's completely unaffected.
+──────────────────────────────────────────────────────────────────────────── */
+
+/* Backgrounds */
+.theme-light .bg-slate-950          { background-color: #f8fafc; }
+.theme-light .bg-slate-900          { background-color: #ffffff; }
+.theme-light .bg-slate-900\/40      { background-color: rgba(248,250,252,0.95); }
+.theme-light .bg-slate-900\/60      { background-color: rgba(248,250,252,0.98); }
+.theme-light .bg-slate-900\/80      { background-color: rgba(248,250,252,0.99); }
+.theme-light .bg-slate-800          { background-color: #f1f5f9; }
+.theme-light .bg-slate-800\/40      { background-color: rgba(241,245,249,0.7); }
+.theme-light .bg-slate-800\/50      { background-color: rgba(241,245,249,0.8); }
+.theme-light .bg-slate-800\/60      { background-color: rgba(241,245,249,0.9); }
+.theme-light .bg-slate-700          { background-color: #e2e8f0; }
+.theme-light .bg-slate-950\/80      { background-color: rgba(248,250,252,0.9); }
+
+/* Hover backgrounds */
+.theme-light .hover\:bg-slate-800:hover { background-color: #e2e8f0; }
+.theme-light .hover\:bg-slate-700:hover { background-color: #cbd5e1; }
+.theme-light .hover\:bg-slate-900:hover { background-color: #f1f5f9; }
+
+/* Borders */
+.theme-light .border-slate-800      { border-color: #e2e8f0; }
+.theme-light .border-slate-700      { border-color: #cbd5e1; }
+.theme-light .border-slate-600      { border-color: #94a3b8; }
+.theme-light .divide-slate-800 > * + * { border-color: #e2e8f0; }
+.theme-light .divide-slate-700 > * + * { border-color: #cbd5e1; }
+
+/* Text */
+.theme-light .text-slate-100        { color: #0f172a; }
+.theme-light .text-slate-200        { color: #1e293b; }
+.theme-light .text-slate-300        { color: #334155; }
+.theme-light .text-slate-400        { color: #475569; }
+.theme-light .text-slate-500        { color: #64748b; }
+.theme-light .text-white            { color: #0f172a; }
+.theme-light .placeholder-slate-600::placeholder { color: #94a3b8; }
+
+/* Indigo accent: slightly darker for light bg readability */
+.theme-light .text-indigo-400       { color: #4f46e5; }
+.theme-light .border-indigo-500     { border-color: #4f46e5; }
+.theme-light .bg-indigo-600         { background-color: #4f46e5; }
+.theme-light .hover\:bg-indigo-500:hover { background-color: #6366f1; }
+
+/* Emerald accent */
+.theme-light .text-emerald-400      { color: #059669; }
+.theme-light .text-emerald-300      { color: #10b981; }
+.theme-light .border-emerald-800\/50 { border-color: rgba(16,185,129,0.3); }
+.theme-light .bg-emerald-950\/30    { background-color: rgba(236,253,245,0.8); }
+
+/* Red accent */
+.theme-light .text-red-400          { color: #dc2626; }
+.theme-light .text-red-300          { color: #ef4444; }
+.theme-light .border-red-800\/50    { border-color: rgba(239,68,68,0.3); }
+.theme-light .bg-red-950\/30        { background-color: rgba(254,242,242,0.8); }
+
+/* Form controls */
+.theme-light input:not([type="color"]),
+.theme-light textarea,
+.theme-light select {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+.theme-light input::placeholder,
+.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}

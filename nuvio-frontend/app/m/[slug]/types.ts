@@ -42,16 +42,23 @@ export type MenuBusiness = {
   address: string | null;
   whatsapp?: string | null;
   slug?: string | null;
+  description?: string | null;
+  logo?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  website?: string | null;
+  telegram?: string | null;
+  twitterX?: string | null;
+  contactEmail?: string | null;
+  hours?: Record<string, string> | null;
+  menuConfig?: Record<string, any> | null;
+  cbu?: string | null;
+  alias?: string | null;
+  mapEmbed?: string | null;
 };
 
 export type MenuResponse = {
-  business: {
-    id: number;
-    name: string;
-    address: string | null;
-    whatsapp?: string | null;
-    slug?: string | null;
-  };
+  business: MenuBusiness;
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
 };

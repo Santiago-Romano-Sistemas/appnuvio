@@ -63,6 +63,7 @@ export default function ProductsPage() {
   // crear
   const [newName, setNewName] = useState("");
   const [newPrice, setNewPrice] = useState<string>("");
+  const [newCost, setNewCost] = useState<string>("");
   const [newCategoryId, setNewCategoryId] = useState<string>("");
   const [newSectionId, setNewSectionId] = useState<string>(""); // ✨ NUEVO
   const [newDescription, setNewDescription] = useState<string>("");
@@ -76,6 +77,7 @@ export default function ProductsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState<string>("");
+  const [editCost, setEditCost] = useState<string>("");
   const [editCategoryId, setEditCategoryId] = useState<string>("");
   const [editSectionId, setEditSectionId] = useState<string>(""); // ✨ NUEVO
   const [editDescription, setEditDescription] = useState<string>("");
@@ -254,6 +256,7 @@ export default function ProductsPage() {
       await createProduct({
         name,
         price: priceNum,
+        cost: newCost.trim() ? Number(newCost) : null,
         categoryId: catId,
         sectionId: secId,
         description: newDescription.trim() ? newDescription.trim() : null,
@@ -267,6 +270,7 @@ export default function ProductsPage() {
 
       setNewName("");
       setNewPrice("");
+      setNewCost("");
       setNewCategoryId("");
       setNewSectionId("");
       setNewDescription("");
@@ -293,6 +297,7 @@ export default function ProductsPage() {
     setEditingId(p.id);
     setEditName(p.name);
     setEditPrice(p.price == null ? "" : String(p.price));
+    setEditCost((p as any).cost == null ? "" : String((p as any).cost));
     setEditCategoryId(p.categoryId == null ? "" : String(p.categoryId));
     setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId)); // ✨ NUEVO
     setEditDescription(p.description ?? "");
@@ -309,6 +314,7 @@ export default function ProductsPage() {
     setEditingId(null);
     setEditName("");
     setEditPrice("");
+    setEditCost("");
     setEditCategoryId("");
     setEditSectionId(""); // ✨ NUEVO
     setEditDescription("");
@@ -345,6 +351,7 @@ export default function ProductsPage() {
       await updateProduct(productId, {
         name,
         price: priceNum,
+        cost: editCost.trim() ? Number(editCost) : null,
         categoryId: catId,
         sectionId: secId,
         description: editDescription.trim() ? editDescription.trim() : null,
@@ -542,13 +549,42 @@ export default function ProductsPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm text-slate-300 mb-1">Precio</label>
+              <label className="block text-sm text-slate-300 mb-1">Precio de venta</label>
               <input
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
               />
             </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-sm text-slate-300 mb-1">Costo</label>
+              <input
+                value={newCost}
+                onChange={(e) => setNewCost(e.target.value)}
+                placeholder="Opcional"
+                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            {(() => {
+              const p = Number(newPrice);
+              const c = Number(newCost);
+              if (!newPrice.trim() || !newCost.trim() || isNaN(p) || isNaN(c) || c <= 0 || p <= 0) return null;
+              const profit = p - c;
+              const pct = (profit / c) * 100;
+              const color = profit >= 0 ? "text-emerald-400" : "text-red-400";
+              return (
+                <div className="md:col-span-12">
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
+                    <span className="text-slate-400">Ganancia:</span>
+                    <span className={`font-mono font-semibold ${color}`}>
+                      ${profit.toFixed(2)} ({pct.toFixed(1)}%)
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="md:col-span-3">
               <label className="block text-sm text-slate-300 mb-1">Categoría</label>
@@ -737,6 +773,8 @@ export default function ProductsPage() {
                       setEditName,
                       editPrice,
                       setEditPrice,
+                      editCost,
+                      setEditCost,
                       editCategoryId,
                       setEditCategoryId,
                       editSectionId,
@@ -803,6 +841,8 @@ export default function ProductsPage() {
                       setEditName,
                       editPrice,
                       setEditPrice,
+                      editCost,
+                      setEditCost,
                       editCategoryId,
                       setEditCategoryId,
                       editSectionId,
@@ -869,6 +909,8 @@ function ProductRow({
     setEditName: (v: string) => void;
     editPrice: string;
     setEditPrice: (v: string) => void;
+    editCost: string;
+    setEditCost: (v: string) => void;
     editCategoryId: string;
     setEditCategoryId: (v: string) => void;
     editSectionId: string; // ✨ NUEVO
@@ -904,6 +946,8 @@ function ProductRow({
     setEditName,
     editPrice,
     setEditPrice,
+    editCost,
+    setEditCost,
     editCategoryId,
     setEditCategoryId,
     editSectionId,
@@ -960,6 +1004,21 @@ function ProductRow({
                   Precio:{" "}
                   <span className="font-mono text-slate-300">{p.price == null ? "-" : `$${p.price}`}</span>
                 </span>
+                {(p as any).cost != null && (
+                  <span>
+                    Costo:{" "}
+                    <span className="font-mono text-slate-300">${(p as any).cost}</span>
+                  </span>
+                )}
+                {p.price != null && (p as any).cost != null && (p as any).cost > 0 && (
+                  <span>
+                    Ganancia:{" "}
+                    <span className={`font-mono font-semibold ${Number(p.price) - Number((p as any).cost) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      ${(Number(p.price) - Number((p as any).cost)).toFixed(2)}{" "}
+                      ({(((Number(p.price) - Number((p as any).cost)) / Number((p as any).cost)) * 100).toFixed(1)}%)
+                    </span>
+                  </span>
+                )}
                 <span>
                   Categoría: <span className="font-mono text-slate-300">{categoryLabel}</span>
                 </span>
@@ -1009,13 +1068,42 @@ function ProductRow({
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Precio</label>
+              <label className="block text-xs text-slate-400 mb-1">Precio de venta</label>
               <input
                 value={editPrice}
                 onChange={(e) => setEditPrice(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
               />
             </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs text-slate-400 mb-1">Costo</label>
+              <input
+                value={editCost}
+                onChange={(e) => setEditCost(e.target.value)}
+                placeholder="Opcional"
+                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            {(() => {
+              const pv = Number(editPrice);
+              const c = Number(editCost);
+              if (!editPrice.trim() || !editCost.trim() || isNaN(pv) || isNaN(c) || c <= 0 || pv <= 0) return null;
+              const profit = pv - c;
+              const pct = (profit / c) * 100;
+              const color = profit >= 0 ? "text-emerald-400" : "text-red-400";
+              return (
+                <div className="md:col-span-12">
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
+                    <span className="text-slate-400">Ganancia:</span>
+                    <span className={`font-mono font-semibold ${color}`}>
+                      ${profit.toFixed(2)} ({pct.toFixed(1)}%)
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="md:col-span-3">
               <label className="block text-xs text-slate-400 mb-1">Categoría</label>

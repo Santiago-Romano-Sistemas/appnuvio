@@ -608,9 +608,20 @@ export default function BulkEditorPage() {
                       </td>
 
                       <td className={tdBase}>
-                        <span className="font-mono text-base text-slate-100 font-semibold">
+                        <div className="font-mono text-base text-slate-100 font-semibold">
                           ${Number(product.price || 0).toLocaleString()}
-                        </span>
+                        </div>
+                        {(product as any).cost != null && (
+                          <div className="font-mono text-xs text-slate-500 mt-0.5">
+                            Costo: ${Number((product as any).cost).toLocaleString()}
+                          </div>
+                        )}
+                        {product.price != null && (product as any).cost != null && Number((product as any).cost) > 0 && (
+                          <div className={`font-mono text-xs mt-0.5 ${Number(product.price) - Number((product as any).cost) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                            +${(Number(product.price) - Number((product as any).cost)).toFixed(0)}{" "}
+                            ({(((Number(product.price) - Number((product as any).cost)) / Number((product as any).cost)) * 100).toFixed(0)}%)
+                          </div>
+                        )}
                       </td>
 
                       <td className={tdBase}>
@@ -925,7 +936,7 @@ export default function BulkEditorPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className={label}>Precio *</label>
+                        <label className={label}>Precio de venta *</label>
                         <input
                           type="number"
                           value={editForm.price}
@@ -943,6 +954,26 @@ export default function BulkEditorPage() {
                         />
                       </div>
                     </div>
+
+                    {(() => {
+                      const pv = Number(editForm.price);
+                      const c = Number(editForm.cost);
+                      if (!editForm.price || !editForm.cost || isNaN(pv) || isNaN(c) || c <= 0 || pv <= 0) return null;
+                      const profit = pv - c;
+                      const pct = (profit / c) * 100;
+                      const isPositive = profit >= 0;
+                      return (
+                        <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm ${isPositive ? "border-emerald-800/50 bg-emerald-950/30" : "border-red-800/50 bg-red-950/30"}`}>
+                          <span className="text-slate-400 text-xs">Ganancia:</span>
+                          <span className={`font-mono font-semibold ${isPositive ? "text-emerald-300" : "text-red-300"}`}>
+                            ${profit.toFixed(2)}
+                          </span>
+                          <span className={`font-mono text-xs ${isPositive ? "text-emerald-400" : "text-red-400"}`}>
+                            ({pct.toFixed(1)}%)
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>

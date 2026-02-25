@@ -51,10 +51,20 @@ model Business {
   description String?  @db.Text
   logo        String?  @db.Text
   
-  // ✨ MÓDULO 4: Redes sociales
-  instagram   String?  @db.VarChar(255)
-  facebook    String?  @db.VarChar(255)
-  website     String?  @db.VarChar(255)
+  // ✨ MÓDULO 4: Redes sociales y contacto
+  instagram    String?  @db.VarChar(255)
+  facebook     String?  @db.VarChar(255)
+  website      String?  @db.VarChar(255)
+  telegram     String?  @db.VarChar(255)
+  twitterX     String?  @db.VarChar(255)
+  contactEmail String?  @db.VarChar(255)
+
+  // Datos de transferencia bancaria
+  cbu         String?  @db.VarChar(22)
+  alias       String?  @db.VarChar(100)
+
+  // Mapa de Google Maps (código iframe embed)
+  mapEmbed    String?  @db.Text
   
   // ✨ MÓDULO 4: Horarios
   hours       Json?

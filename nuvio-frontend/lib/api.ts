@@ -126,6 +126,9 @@ export async function updateMyBusiness(input: {
   whatsapp?: string | null;
   address?: string | null;
   isActive?: boolean;
+  cbu?: string | null;
+  alias?: string | null;
+  [key: string]: any;
 }) {
   const updated = await apiFetch<{
     id: number;
