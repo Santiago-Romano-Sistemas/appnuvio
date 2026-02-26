@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import type { MenuBusiness, MenuCategory, MenuProduct, Money } from "./types";
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
+import ReviewsSection from "./ReviewsSection";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
@@ -947,8 +948,24 @@ export default function PublicMenuClient({
             </div>
           )}
 
-          <p>
-            Hecho con <span className="opacity-100">Nuvio</span> · <span className="font-mono">/m/{slug}</span>
+          <ReviewsSection
+            slug={slug}
+            theme={theme}
+            primaryColor={businessInfo.primaryColor}
+            cardColor={businessInfo.cardColor}
+          />
+
+          <p className="mt-6 text-xs text-center opacity-40">
+            Hecho con{" "}
+            <a
+              href="https://nuviostudio.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:opacity-70"
+            >
+              Nuvio
+            </a>
+            {" "}· <span className="font-mono">/m/{slug}</span>
           </p>
         </footer>
       </div>

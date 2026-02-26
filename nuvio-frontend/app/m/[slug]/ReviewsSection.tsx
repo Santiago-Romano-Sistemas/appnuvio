@@ -1,0 +1,512 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import type { CSSProperties } from "react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+type Review = {
+  id: number;
+  author: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+};
+
+// ── SVG Star con clipPath pixel-perfect ──────────────────────────────────────
+const STAR_PATH =
+  "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+
+function SvgStar({
+  fill,
+  uid,
+  starColor = "#FBBF24",
+  emptyColor = "#1E293B",
+}: {
+  fill: "full" | "half" | "empty";
+  uid: string;
+  starColor?: string;
+  emptyColor?: string;
+}) {
+  const clipW = fill === "full" ? 24 : fill === "half" ? 12 : 0;
+  return (
+    <svg viewBox="0 0 24 24" style={{ width: "1em", height: "1em", display: "block", flexShrink: 0 }}>
+      <defs>
+        <clipPath id={uid}>
+          <rect x="0" y="0" width={clipW} height="24" />
+        </clipPath>
+      </defs>
+      <path fill={emptyColor} d={STAR_PATH} />
+      <path fill={starColor} d={STAR_PATH} clipPath={`url(#${uid})`} />
+    </svg>
+  );
+}
+
+function StarRow({
+  rating,
+  size = 14,
+  uid,
+  starColor,
+  emptyColor,
+}: {
+  rating: number;
+  size?: number;
+  uid: string;
+  starColor?: string;
+  emptyColor?: string;
+}) {
+  return (
+    <span style={{ display: "inline-flex", gap: 2, fontSize: size }}>
+      {[1, 2, 3, 4, 5].map((s) => (
+        <SvgStar
+          key={s}
+          uid={`${uid}x${s}`}
+          fill={rating >= s ? "full" : rating >= s - 0.5 ? "half" : "empty"}
+          starColor={starColor}
+          emptyColor={emptyColor}
+        />
+      ))}
+    </span>
+  );
+}
+
+// ── StarPicker interactivo ────────────────────────────────────────────────────
+const LABELS: Record<number, string> = {
+  0.5: "Muy malo",      1: "Malo",         1.5: "Regular−",
+  2: "Regular",         2.5: "Aceptable",  3: "Bueno",
+  3.5: "Muy bueno",     4: "Excelente",    4.5: "Sobresaliente",
+  5: "Perfecto ✨",
+};
+
+function StarPicker({
+  value,
+  onChange,
+  uid,
+  starColor,
+  emptyColor,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  uid: string;
+  starColor?: string;
+  emptyColor?: string;
+}) {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const display = hovered ?? value;
+
+  return (
+    <div>
+      <div style={{ display: "flex", gap: 6 }} onMouseLeave={() => setHovered(null)}>
+        {[1, 2, 3, 4, 5].map((s) => (
+          <span
+            key={s}
+            style={{
+              position: "relative", cursor: "pointer",
+              fontSize: 34, lineHeight: "1",
+              display: "inline-block", width: "1em", height: "1em",
+            }}
+          >
+            <SvgStar
+              uid={`${uid}x${s}`}
+              fill={display >= s ? "full" : display >= s - 0.5 ? "half" : "empty"}
+              starColor={starColor}
+              emptyColor={emptyColor}
+            />
+            <span
+              style={{ position: "absolute", top: 0, left: 0, bottom: 0, width: "50%", zIndex: 10 }}
+              onMouseEnter={() => setHovered(s - 0.5)}
+              onClick={() => onChange(s - 0.5)}
+            />
+            <span
+              style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "50%", zIndex: 10 }}
+              onMouseEnter={() => setHovered(s)}
+              onClick={() => onChange(s)}
+            />
+          </span>
+        ))}
+      </div>
+      {display > 0 && (
+        <p style={{ fontSize: 12, color: starColor, fontWeight: 600, marginTop: 5, opacity: 0.9 }}>
+          {LABELS[display]}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function getInitials(name: string) {
+  return name.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+export default function ReviewsSection({
+  slug,
+  primaryColor,
+  cardColor,
+  theme = "dark",
+}: {
+  slug: string;
+  primaryColor?: string | null;
+  cardColor?: string | null;
+  theme?: "dark" | "light" | "warm";
+}) {
+  const [reviews, setReviews]     = useState<Review[]>([]);
+  const [average, setAverage]     = useState<number | null>(null);
+  const [count, setCount]         = useState(0);
+  const [loading, setLoading]     = useState(true);
+  const [showForm, setShowForm]   = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [author, setAuthor] = useState("");
+  const [rating, setRating] = useState(0);
+  const [text, setText]     = useState("");
+
+  const isDark = theme === "dark" || (theme === "warm" && !cardColor);
+
+  // El color del botón/accent: usa el color del negocio, fallback azul premium
+  const accent = primaryColor || (isDark ? "#3B82F6" : "#2563EB");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/reviews/${slug}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setReviews(data.reviews ?? []);
+      setAverage(data.average);
+      setCount(data.count ?? 0);
+    } catch {
+      // silently fail
+    } finally {
+      setLoading(false);
+    }
+  }, [slug]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function handleSubmit() {
+    if (!author.trim()) { setFormError("Ingresá tu nombre"); return; }
+    if (rating === 0)   { setFormError("Elegí una calificación"); return; }
+    if (!text.trim())   { setFormError("Escribí tu reseña"); return; }
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/reviews/${slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ author: author.trim(), rating, text: text.trim() }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || "Error al publicar");
+      }
+      setSubmitted(true);
+      setShowForm(false);
+      load();
+    } catch (e: any) {
+      setFormError(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // ── Design tokens ────────────────────────────────────────────────────────────
+  const D = isDark
+    ? {
+        sectionBg:     "linear-gradient(180deg, #020617 0%, #0B1220 50%, #020617 100%)",
+        sectionBorder: "#162032",
+        cardBg:        "#0C1A30",   // azul medianoche — sin carácter gris
+        surfaceBg:     "#091525",   // azul más profundo para el formulario
+        textPrimary:   "#E0E7FF",
+        textSecondary: "#A5B4FC",
+        starColor:     "#FBBF24",
+        emptyStarColor:"#1E3A5F",
+        border:        "#162032",
+        inputBg:       "#091525",
+        inputBorder:   "#1E3A5F",
+        divider:       "#162032",
+        reviewText:    "#CBD5E1",
+        cardShadow:    "0 2px 12px rgba(0,0,0,0.4)",
+        avatarBg:      `${accent}1A`,
+        avatarBorder:  `${accent}33`,
+      }
+    : {
+        sectionBg:     "linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%)",
+        sectionBorder: "#DDE3FF",
+        cardBg:        "#F5F7FF",   // blanco con tinte índigo — sin carácter gris
+        surfaceBg:     "#EAEEFF",   // índigo claro para el formulario
+        textPrimary:   "#0B1220",
+        textSecondary: "#475569",
+        starColor:     "#D97706",
+        emptyStarColor:"#C7D2FE",
+        border:        "#DDE3FF",
+        inputBg:       "#EAEEFF",
+        inputBorder:   "#C7D2FE",
+        divider:       "#DDE3FF",
+        reviewText:    "#374151",
+        cardShadow:    "0 1px 3px rgba(11,18,32,0.04), 0 6px 20px rgba(79,70,229,0.06)",
+        avatarBg:      `${accent}12`,
+        avatarBorder:  `${accent}28`,
+      };
+
+  const cardStyle: CSSProperties = {
+    borderRadius: 14,
+    background: D.cardBg,
+    border: `1px solid ${D.border}`,
+    boxShadow: D.cardShadow,
+  };
+
+  return (
+    <section
+      style={{
+        marginTop: 32,
+        borderRadius: 20,
+        overflow: "hidden",
+        background: D.sectionBg,
+        color: D.textPrimary,
+        border: `1px solid ${D.sectionBorder}`,
+      }}
+    >
+      {/* ── Header ── */}
+      <div style={{ padding: "22px 20px 18px", borderBottom: `1px solid ${D.divider}` }}>
+        <p
+          style={{
+            fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
+            color: D.textSecondary, marginBottom: 14, fontWeight: 700,
+          }}
+        >
+          Experiencias de clientes
+        </p>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: D.textPrimary }}>
+              {count}
+            </span>
+            <span style={{ fontSize: 13, color: D.textSecondary, fontWeight: 500 }}>
+              {count === 1 ? "reseña publicada" : "reseñas publicadas"}
+            </span>
+          </div>
+          {average !== null && count > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+              <span style={{ fontSize: 46, fontWeight: 900, color: D.starColor, lineHeight: 1, letterSpacing: "-0.02em" }}>
+                {average % 1 === 0 ? average : average.toFixed(1)}
+              </span>
+              <StarRow rating={average} size={17} uid="ravg" starColor={D.starColor} emptyColor={D.emptyStarColor} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Lista de reseñas ── */}
+      <div style={{ padding: "14px 12px 6px", display: "flex", flexDirection: "column", gap: 10 }}>
+        {loading ? (
+          <p style={{ textAlign: "center", padding: "28px 0", fontSize: 14, color: D.textSecondary }}>
+            Cargando reseñas...
+          </p>
+        ) : reviews.length === 0 ? (
+          <p style={{ textAlign: "center", padding: "36px 0", fontSize: 14, color: D.textSecondary }}>
+            Aún no hay reseñas. ¡Sé el primero!
+          </p>
+        ) : (
+          reviews.map((r) => (
+            <div key={r.id} style={{ ...cardStyle, padding: "14px 16px" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                {/* Avatar iniciales */}
+                <div
+                  style={{
+                    width: 38, height: 38, borderRadius: "50%", flexShrink: 0,
+                    background: D.avatarBg,
+                    border: `1.5px solid ${D.avatarBorder}`,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 12, fontWeight: 800, color: accent,
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  {getInitials(r.author)}
+                </div>
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div
+                    style={{
+                      display: "flex", alignItems: "flex-start",
+                      justifyContent: "space-between", gap: 8, marginBottom: 7,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: D.textPrimary }}>
+                        {r.author}
+                      </div>
+                      <div style={{ fontSize: 11, color: D.textSecondary, marginTop: 2 }}>
+                        {new Date(r.createdAt).toLocaleDateString("es-AR", {
+                          year: "numeric", month: "short", day: "numeric",
+                        })}
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        display: "inline-flex", alignItems: "center", gap: 4,
+                        fontSize: 11, fontWeight: 700, flexShrink: 0,
+                        padding: "3px 10px", borderRadius: 20,
+                        background: isDark ? "rgba(251,191,36,0.1)" : "rgba(217,119,6,0.1)",
+                        color: D.starColor,
+                        border: `1px solid ${isDark ? "rgba(251,191,36,0.2)" : "rgba(217,119,6,0.2)"}`,
+                      }}
+                    >
+                      ★ {r.rating % 1 === 0 ? r.rating : r.rating.toFixed(1)}/5
+                    </span>
+                  </div>
+
+                  <StarRow rating={r.rating} size={12} uid={`rr${r.id}`} starColor={D.starColor} emptyColor={D.emptyStarColor} />
+
+                  <p style={{ fontSize: 13, lineHeight: 1.7, color: D.reviewText, marginTop: 9 }}>
+                    {r.text}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* ── CTA / Formulario ── */}
+      <div style={{ padding: "10px 12px 16px" }}>
+        {submitted ? (
+          <div
+            style={{
+              borderRadius: 14, padding: "18px", textAlign: "center",
+              background: isDark ? "rgba(16,185,129,0.08)" : "rgba(16,185,129,0.06)",
+              border: "1px solid rgba(16,185,129,0.2)",
+            }}
+          >
+            <p style={{ color: "#10B981", fontWeight: 700, fontSize: 15, marginBottom: 5 }}>
+              ¡Gracias por tu reseña!
+            </p>
+            <p style={{ fontSize: 12, color: D.textSecondary }}>
+              Tu opinión ayuda a otros clientes
+            </p>
+          </div>
+        ) : !showForm ? (
+          <button
+            onClick={() => setShowForm(true)}
+            onMouseOver={(e) => (e.currentTarget.style.filter = "brightness(0.88)")}
+            onMouseOut={(e)  => (e.currentTarget.style.filter = "brightness(1)")}
+            style={{
+              width: "100%", padding: "13px 0", borderRadius: 14,
+              fontWeight: 700, fontSize: 14, cursor: "pointer",
+              background: accent, color: "#fff", border: "none",
+              letterSpacing: "0.03em",
+              boxShadow: isDark
+                ? `0 4px 20px ${accent}33`
+                : `0 4px 16px ${accent}28`,
+            }}
+          >
+            + Escribir una reseña
+          </button>
+        ) : (
+          <div
+            style={{
+              ...cardStyle,
+              background: D.surfaceBg,
+              padding: 20,
+              display: "flex", flexDirection: "column", gap: 14,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <p style={{ fontWeight: 700, fontSize: 15, color: D.textPrimary }}>Nueva reseña</p>
+              <button
+                onClick={() => setShowForm(false)}
+                style={{
+                  fontSize: 12, color: D.textSecondary,
+                  background: "none", border: "none", cursor: "pointer", padding: 0,
+                }}
+              >
+                ✕ cancelar
+              </button>
+            </div>
+
+            <StarPicker
+              value={rating}
+              onChange={setRating}
+              uid="rpick"
+              starColor={D.starColor}
+              emptyColor={D.emptyStarColor}
+            />
+
+            <input
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="Tu nombre"
+              maxLength={100}
+              style={{
+                width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
+                background: D.inputBg,
+                border: `1px solid ${D.inputBorder}`,
+                color: D.textPrimary, outline: "none", boxSizing: "border-box",
+              }}
+            />
+
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Contá tu experiencia..."
+              maxLength={1000}
+              rows={3}
+              style={{
+                width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
+                background: D.inputBg,
+                border: `1px solid ${D.inputBorder}`,
+                color: D.textPrimary, outline: "none", resize: "none",
+                boxSizing: "border-box", fontFamily: "inherit",
+              }}
+            />
+
+            {formError && (
+              <p style={{ fontSize: 12, color: "#F87171", fontWeight: 500 }}>{formError}</p>
+            )}
+
+            <button
+              onClick={handleSubmit}
+              disabled={submitting}
+              onMouseOver={(e) => !submitting && (e.currentTarget.style.filter = "brightness(0.88)")}
+              onMouseOut={(e)  => (e.currentTarget.style.filter = "brightness(1)")}
+              style={{
+                width: "100%", padding: "12px 0", borderRadius: 12,
+                fontWeight: 700, fontSize: 14,
+                cursor: submitting ? "not-allowed" : "pointer",
+                background: accent, color: "#fff", border: "none",
+                opacity: submitting ? 0.55 : 1,
+                boxShadow: submitting ? "none" : (isDark ? `0 4px 16px ${accent}33` : `0 4px 12px ${accent}28`),
+              }}
+            >
+              {submitting ? "Publicando..." : "Publicar reseña"}
+            </button>
+
+            <p style={{ fontSize: 11, textAlign: "center", color: D.textSecondary }}>
+              Solo podés publicar una reseña por dispositivo
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Powered by Nuvio ── */}
+      <div
+        style={{
+          padding: "10px 16px 13px", textAlign: "center",
+          fontSize: 11, color: D.textSecondary,
+          borderTop: `1px solid ${D.divider}`,
+          letterSpacing: "0.02em",
+        }}
+      >
+        Reseñas impulsadas por{" "}
+        <a
+          href="https://nuviostudio.com/"
+          target="_blank"
+          rel="noreferrer"
+          style={{ color: accent, textDecoration: "underline", fontWeight: 700 }}
+        >
+          Nuvio
+        </a>
+      </div>
+    </section>
+  );
+}

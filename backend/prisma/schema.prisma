@@ -84,6 +84,7 @@ model Business {
   // Relaciones de analytics
   menuViews     MenuView[]
   productClicks ProductClick[]
+  reviews       Review[]
   
   // ✨ MÓDULO 5: Promociones
   promotions    Promotion[]
@@ -266,4 +267,22 @@ model Promotion {
   @@index([isActive])
   @@index([startDate, endDate])
   @@map("promotions")
+}
+
+// Reseñas de clientes en el menú público
+model Review {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  author     String   @db.VarChar(100)
+  rating     Float    // 0.5 a 5, incrementos de 0.5
+  text       String   @db.Text
+  ipAddress  String?  @db.VarChar(45)
+
+  createdAt  DateTime @default(now())
+
+  @@index([businessId])
+  @@index([createdAt])
+  @@map("reviews")
 }

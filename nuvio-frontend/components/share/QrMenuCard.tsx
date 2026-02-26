@@ -1,29 +1,141 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/Card";
+import QRCode from "qrcode";
 
 type Props = {
   slug: string;
   businessName: string;
 };
 
+async function buildQrWithLogo(url: string): Promise<string> {
+  const size = 512;
+  const raw = await QRCode.toDataURL(url, {
+    errorCorrectionLevel: "H",
+    margin: 2,
+    width: size,
+    color: { dark: "#000000", light: "#FFFFFF" },
+  });
+
+  return new Promise((resolve) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d")!;
+
+    const qrImg = new Image();
+    qrImg.onload = () => {
+      ctx.drawImage(qrImg, 0, 0, size, size);
+
+      const logo = new Image();
+      logo.onload = () => {
+        const logoSize = size * 0.13;
+        const pad      = logoSize * 0.35;
+        const r        = logoSize / 2 + pad;
+        const cx = size / 2;
+        const cy = size / 2;
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      logo.onerror = () => resolve(raw);
+      logo.src = "/nuvio-icon-100.png";
+    };
+    qrImg.src = raw;
+  });
+}
+
 export function QrMenuCard({ slug, businessName }: Props) {
-  const qrPngUrl = `/api/menu/${slug}/qr.png`;
+  const [qrUrl, setQrUrl] = useState("");
+
+  useEffect(() => {
+    if (!slug || typeof window === "undefined") return;
+    const publicUrl = `${window.location.origin}/m/${slug}`;
+    buildQrWithLogo(publicUrl).then(setQrUrl).catch(console.error);
+  }, [slug]);
 
   const handlePrint = () => {
+    if (!qrUrl) return;
     const w = window.open("", "_blank");
     if (!w) return;
 
-    w.document.write(`
-      <html>
-        <head><title>QR - ${businessName}</title></head>
-        <body style="display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-          <img src="${qrPngUrl}" style="width:320px;height:320px" />
-          <script>window.onload = () => window.print();</script>
-        </body>
-      </html>
-    `);
+    const publicUrl = `${window.location.origin}/m/${slug}`;
+
+    w.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>QR - ${businessName}</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display:flex; align-items:center; justify-content:center;
+      min-height:100vh; background:#f0ece4;
+    }
+    .card {
+      background:#000; color:#fff;
+      padding:2.75rem 2.25rem 2.5rem;
+      border-radius:1.5rem; text-align:center;
+      max-width:420px; width:100%;
+      box-shadow:0 24px 64px rgba(0,0,0,0.3);
+    }
+    .biz-name {
+      font-size:1.875rem; font-weight:900;
+      letter-spacing:0.05em; text-transform:uppercase;
+      line-height:1.15; margin-bottom:0.3rem;
+    }
+    .scan-label {
+      font-size:0.7rem; letter-spacing:0.22em;
+      text-transform:uppercase; opacity:0.5;
+      margin-bottom:1.875rem;
+    }
+    .qr-wrap {
+      background:#fff; padding:1.125rem;
+      border-radius:1rem; display:inline-block; margin-bottom:1.875rem;
+    }
+    .qr-wrap img { display:block; width:260px; height:260px; }
+    .divider {
+      width:2.5rem; height:1.5px;
+      background:rgba(255,255,255,0.2);
+      margin:0 auto 1.25rem; border-radius:2px;
+    }
+    .info { font-size:0.8125rem; line-height:1.8; opacity:0.75; }
+    .url  { font-weight:800; font-size:0.875rem; opacity:1; word-break:break-all; }
+    @media print { body { background:white; } .card { box-shadow:none; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="biz-name">${businessName}</div>
+    <div class="scan-label">Escaneá el código QR</div>
+    <div class="qr-wrap"><img src="${qrUrl}" alt="QR" /></div>
+    <div class="divider"></div>
+    <div class="info">
+      Ingresá a nuestro Menú Digital<br/>
+      visitando<br/>
+      <span class="url">${publicUrl}</span><br/>
+      o escaneando el código desde tu celular
+    </div>
+  </div>
+  <script>window.onload = () => setTimeout(() => window.print(), 500);</script>
+</body>
+</html>`);
     w.document.close();
+  };
+
+  const handleDownload = () => {
+    if (!qrUrl) return;
+    const a = document.createElement("a");
+    a.href = qrUrl;
+    a.download = `qr-${slug}.png`;
+    a.click();
   };
 
   return (
@@ -35,30 +147,44 @@ export function QrMenuCard({ slug, businessName }: Props) {
             Escaneando este QR se abre <span className="font-mono">/m/{slug}</span>.
           </p>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
               onClick={handlePrint}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+              disabled={!qrUrl}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
             >
               Imprimir QR
             </button>
 
-            <a
-              href={qrPngUrl}
-              download={`qr-${slug}.png`}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+            <button
+              onClick={handleDownload}
+              disabled={!qrUrl}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
             >
               Descargar PNG
-            </a>
+            </button>
+
+            <Link
+              href="/dashboard/qr"
+              className="rounded-lg border border-indigo-700/60 bg-indigo-900/30 px-3 py-2 text-sm text-indigo-300 hover:text-indigo-200 hover:bg-indigo-800/40"
+            >
+              Personalizar QR →
+            </Link>
           </div>
         </div>
 
-        <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-950 p-3">
-          <img
-            src={qrPngUrl}
-            alt={`QR menú ${businessName}`}
-            className="h-44 w-44 rounded-md"
-          />
+        <div className="shrink-0 rounded-xl border border-slate-800 bg-white p-2">
+          {qrUrl ? (
+            <img
+              src={qrUrl}
+              alt={`QR menú ${businessName}`}
+              className="h-44 w-44 rounded-md"
+            />
+          ) : (
+            <div className="h-44 w-44 rounded-md bg-slate-100 flex items-center justify-center">
+              <span className="text-xs text-slate-400">Generando…</span>
+            </div>
+          )}
         </div>
       </div>
     </Card>
