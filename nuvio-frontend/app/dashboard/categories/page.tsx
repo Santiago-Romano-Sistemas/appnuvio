@@ -265,17 +265,17 @@ export default function CategoriesPage() {
       />
 
       <main className="space-y-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
             ← Volver al dashboard
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar..."
-              className="w-56 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              className="w-full sm:w-48 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             />
 
             <select

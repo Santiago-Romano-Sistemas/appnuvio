@@ -334,8 +334,8 @@ export default function QRPage() {
               {/* Tarjeta estilo competencia */}
               <div className="flex justify-center">
                 <div
-                  className="rounded-2xl text-white text-center shadow-2xl"
-                  style={{ background: color, padding: "2.5rem 2.25rem 2.25rem", width: 340 }}
+                  className="rounded-2xl text-white text-center shadow-2xl w-full max-w-85"
+                  style={{ background: color, padding: "2.5rem 2.25rem 2.25rem" }}
                 >
                   <p
                     className="font-black uppercase tracking-wide leading-tight"

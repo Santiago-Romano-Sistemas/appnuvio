@@ -477,23 +477,23 @@ export default function ProductsPage() {
 
       <main className="space-y-6">
         {/* top bar */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
             ← Volver al dashboard
           </Link>
 
           <Link href="/dashboard/products/import">
             <button className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">
-              📥 Importar desde Excel
+              📥 <span className="hidden sm:inline">Importar desde </span>Excel
             </button>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar..."
-              className="w-56 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              className="w-full sm:w-48 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             />
 
             <select
@@ -521,7 +521,7 @@ export default function ProductsPage() {
         )}
 
         {/* stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 grid-cols-3">
           <Card>
             <div className="text-xs text-slate-400">Total</div>
             <div className="text-2xl font-semibold text-slate-100">{products.length}</div>
@@ -712,7 +712,7 @@ export default function ProductsPage() {
               <p className="mt-1 text-xs text-slate-500">Sin selección = disponible en todas las modalidades.</p>
             </div>
 
-            <div className="md:col-span-12 flex gap-2">
+            <div className="md:col-span-12 flex flex-wrap gap-2">
               <button
                 onClick={onCreate}
                 disabled={loading || !newName.trim()}

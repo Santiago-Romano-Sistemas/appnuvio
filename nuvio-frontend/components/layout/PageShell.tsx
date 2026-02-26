@@ -21,7 +21,9 @@ export function PageShell({ children }: PageShellProps) {
           : "theme-dark min-h-screen bg-slate-950 text-slate-100"
       }
     >
-      {children}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5 sm:space-y-6">
+        {children}
+      </div>
     </div>
   );
 }

@@ -150,12 +150,17 @@ export default function ReviewsSection({
   cardColor?: string | null;
   theme?: "dark" | "light" | "warm";
 }) {
+  const storageKey = `nuvio_reviewed_${slug}`;
+
   const [reviews, setReviews]     = useState<Review[]>([]);
   const [average, setAverage]     = useState<number | null>(null);
   const [count, setCount]         = useState(0);
   const [loading, setLoading]     = useState(true);
   const [showForm, setShowForm]   = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return !!localStorage.getItem(`nuvio_reviewed_${slug}`);
+  });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [author, setAuthor] = useState("");
@@ -201,6 +206,7 @@ export default function ReviewsSection({
         throw new Error(d.message || "Error al publicar");
       }
       setSubmitted(true);
+      localStorage.setItem(storageKey, "1");
       setShowForm(false);
       load();
     } catch (e: any) {

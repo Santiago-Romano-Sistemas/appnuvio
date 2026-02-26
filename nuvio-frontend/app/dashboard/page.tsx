@@ -326,7 +326,7 @@ export default function DashboardPage() {
                       href={publicUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-indigo-400 underline hover:text-indigo-300"
+                      className="text-indigo-400 underline hover:text-indigo-300 break-all"
                     >
                       {publicUrl}
                     </a>

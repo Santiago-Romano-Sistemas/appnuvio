@@ -137,7 +137,7 @@ export default function AnalyticsPage() {
         ) : (
           <>
             {/* Resumen principal */}
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
               <Card>
                 <div className="text-xs text-slate-400">Visitas Totales</div>
                 <div className="text-2xl font-semibold text-slate-100 mt-1">{summary.totalViews}</div>
