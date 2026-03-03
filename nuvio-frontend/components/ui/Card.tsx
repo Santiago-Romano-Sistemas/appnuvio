@@ -11,7 +11,7 @@ interface CardProps {
  */
 export function Card({ title, right, children }: CardProps) {
   return (
-    <section className="border border-slate-800 rounded-xl bg-slate-900/40 px-4 py-3">
+    <section className="border border-slate-800 rounded-xl bg-slate-900/40 px-5 py-4">
       {(title || right) && (
         <header className="mb-2 flex items-center justify-between gap-2">
           {title && (

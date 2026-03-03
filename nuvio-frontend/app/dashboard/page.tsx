@@ -329,98 +329,105 @@ export default function DashboardPage() {
 
         {/* ── Info del negocio ── */}
         <Card>
-          <div className="flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm text-slate-200">
-                  <span className="text-slate-400">Negocio:</span>{" "}
-                  <span className="font-medium">{business?.name ?? "(sin negocio)"}</span>
-                </div>
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start justify-between gap-4 flex-wrap">
 
-                <div className="mt-1 text-xs text-slate-400">
-                  Slug:{" "}
-                  <span className="font-mono bg-slate-900 px-1 py-0.5 rounded">
-                    {business?.slug ?? "-"}
-                  </span>
+              {/* Izquierda: icono + info */}
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="h-11 w-11 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-xl shrink-0">
+                  🏪
                 </div>
-
-                <div className="mt-2">
-                  <span className={`inline-flex text-xs px-2 py-0.5 rounded-full border ${activeBadge}`}>
-                    {business?.isActive ?? true ? "ACTIVO" : "INACTIVO"}
-                  </span>
-                </div>
-
-                {publicUrl && (
-                  <div className="mt-2 text-xs text-slate-400">
-                    Link público:{" "}
-                    <a
-                      href={publicUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-indigo-400 underline hover:text-indigo-300 break-all"
-                    >
-                      {publicUrl}
-                    </a>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base font-bold text-white truncate">
+                      {business?.name ?? "(sin negocio)"}
+                    </h2>
+                    <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full border font-medium ${activeBadge}`}>
+                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" />
+                      {business?.isActive ?? true ? "Activo" : "Inactivo"}
+                    </span>
                   </div>
-                )}
+
+                  <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-400 flex-wrap">
+                    <span className="text-slate-600">Slug:</span>
+                    <span className="font-mono bg-slate-800 border border-slate-700/50 px-1.5 py-0.5 rounded-md text-slate-300">
+                      {business?.slug ?? "-"}
+                    </span>
+                  </div>
+
+                  {publicUrl && (
+                    <div className="mt-1.5 flex items-center gap-1.5 text-xs">
+                      <span className="text-slate-600">🔗</span>
+                      <a
+                        href={publicUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-indigo-400 hover:text-indigo-300 hover:underline truncate max-w-55"
+                      >
+                        {publicUrl}
+                      </a>
+                    </div>
+                  )}
+                </div>
               </div>
 
+              {/* Derecha: acciones */}
               <div className="flex flex-wrap gap-2">
-                {publicUrl ? (
+                {publicUrl && (
                   <>
                     <button
                       onClick={() => copy(publicUrl)}
-                      className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-2 text-sm font-medium text-white"
+                      className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition-colors inline-flex items-center gap-1.5"
                     >
-                      Copiar link
+                      📋 Copiar link
                     </button>
                     <a
                       href={publicUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+                      className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 transition-colors inline-flex items-center gap-1.5"
                     >
-                      Ver menú
+                      👁 Ver menú
                     </a>
                   </>
-                ) : null}
+                )}
 
-                {canToggleBusiness ? (
+                {canToggleBusiness && (
                   <button
                     onClick={toggleBusinessActive}
                     disabled={saving}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                    className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 disabled:opacity-60 transition-colors"
                   >
-                    {saving ? "..." : (business?.isActive ?? true) ? "Desactivar negocio" : "Activar negocio"}
+                    {saving ? "…" : (business?.isActive ?? true) ? "Desactivar" : "Activar"}
                   </button>
-                ) : null}
+                )}
 
                 <button
                   onClick={() => setEditMode((v) => !v)}
                   disabled={saving}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                  className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 disabled:opacity-60 transition-colors inline-flex items-center gap-1.5"
                 >
-                  {editMode ? "Cerrar edición" : "Editar negocio"}
+                  ✏️ {editMode ? "Cerrar edición" : "Editar negocio"}
                 </button>
 
                 <button
                   onClick={loadAll}
                   disabled={loading || saving}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
+                  className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-500 hover:text-slate-300 disabled:opacity-60 transition-colors inline-flex items-center gap-1.5"
                 >
-                  Refrescar
+                  🔄 Refrescar
                 </button>
               </div>
             </div>
 
-            {editMode ? (
-              <div className="grid gap-3 md:grid-cols-12 pt-2">
+            {editMode && (
+              <div className="grid gap-3 md:grid-cols-12 pt-1 border-t border-slate-800">
                 <div className="md:col-span-4">
                   <label className="block text-xs text-slate-400 mb-1">Nombre</label>
                   <input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -429,7 +436,7 @@ export default function DashboardPage() {
                   <input
                     value={editSlug}
                     onChange={(e) => setEditSlug(e.target.value)}
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -439,7 +446,7 @@ export default function DashboardPage() {
                     value={editWhatsapp}
                     onChange={(e) => setEditWhatsapp(e.target.value)}
                     placeholder="Ej: 54911..."
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -448,7 +455,7 @@ export default function DashboardPage() {
                   <input
                     value={editAddress}
                     onChange={(e) => setEditAddress(e.target.value)}
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
@@ -475,13 +482,13 @@ export default function DashboardPage() {
                   <button
                     onClick={onSaveBusiness}
                     disabled={saving}
-                    className="ml-auto rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white"
+                    className="ml-auto rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white"
                   >
                     {saving ? "Guardando..." : "Guardar"}
                   </button>
                 </div>
               </div>
-            ) : null}
+            )}
           </div>
         </Card>
 
@@ -489,18 +496,23 @@ export default function DashboardPage() {
 
         {/* ── Estado del menú ── */}
         <Card>
-          <h2 className="text-sm font-semibold text-slate-100">Estado del menú</h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Resumen rápido para chequear que todo está trayendo bien.
-          </p>
-          <div className="mt-3 text-sm text-slate-200 space-y-1">
-            <div>
-              Categorías:{" "}
-              <span className="text-slate-300 font-mono">{menu?.categories?.length ?? 0}</span>
+          <div className="flex items-center gap-2.5 mb-4">
+            <div className="h-9 w-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-lg shrink-0">
+              📊
             </div>
             <div>
-              Productos sin categoría:{" "}
-              <span className="text-slate-300 font-mono">{menu?.ungroupedProducts?.length ?? 0}</span>
+              <h2 className="text-base font-semibold text-slate-100">Estado del menú</h2>
+              <p className="text-sm text-slate-500">Resumen de contenido publicado</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
+              <div className="text-4xl font-bold text-white mb-1">{menu?.categories?.length ?? 0}</div>
+              <div className="text-sm text-slate-400">🏷️ Categorías</div>
+            </div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
+              <div className="text-4xl font-bold text-white mb-1">{menu?.ungroupedProducts?.length ?? 0}</div>
+              <div className="text-sm text-slate-400">📦 Sin categoría</div>
             </div>
           </div>
         </Card>

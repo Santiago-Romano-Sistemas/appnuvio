@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dark, setDark] = useState(true);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -19,25 +20,19 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 1) Login
       const data = await loginRequest(email, password);
 
-      // (opcional) si tu backend devuelve status
       if (data.user.status === "INACTIVE") {
         throw new Error("Tu usuario está inactivo. Pedile al admin que lo active.");
       }
 
-      // 2) SUPERADMIN -> panel admin (NO pedir negocio)
       if (data.user.role === "SUPERADMIN") {
-        // opcional: limpiar datos de negocio viejos
         localStorage.removeItem("nuvio_business_slug");
         localStorage.removeItem("nuvio_business_id");
-
         router.push("/admin");
         return;
       }
 
-      // 3) CLIENT_OWNER -> pedir negocio y seguir dashboard
       const business = await getMyBusiness();
       localStorage.setItem("nuvio_business_slug", business.slug);
       localStorage.setItem("nuvio_business_id", String(business.id));
@@ -51,77 +46,171 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
-        <h1 className="text-2xl font-semibold text-white mb-1 text-center">
-          Nuvio Studio
-        </h1>
-        <p className="text-slate-400 text-sm mb-6 text-center">
-          Iniciá sesión para administrar tu negocio
-        </p>
+    <div className={`min-h-screen flex items-center justify-center relative overflow-hidden transition-colors duration-300 ${
+      dark ? "bg-slate-950" : "bg-slate-100"
+    }`}>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+      {/* Blobs de fondo */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className={`absolute -top-48 -right-48 w-125 h-125 rounded-full blur-3xl transition-opacity duration-300 ${
+          dark ? "bg-indigo-600/25" : "bg-indigo-300/40"
+        }`} />
+        <div className={`absolute -bottom-48 -left-48 w-125 h-125 rounded-full blur-3xl transition-opacity duration-300 ${
+          dark ? "bg-violet-600/20" : "bg-violet-300/30"
+        }`} />
+        <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-3xl transition-opacity duration-300 ${
+          dark ? "bg-indigo-500/10" : "bg-indigo-200/30"
+        }`} />
+      </div>
+
+      {/* Toggle dark/light */}
+      <button
+        onClick={() => setDark(!dark)}
+        aria-label="Cambiar tema"
+        className={`absolute top-5 right-5 p-2.5 rounded-xl border transition-all duration-200 ${
+          dark
+            ? "border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-slate-500"
+            : "border-slate-300 bg-white/80 text-slate-500 hover:text-slate-800 hover:border-slate-400"
+        }`}
+      >
+        {dark ? (
+          /* Sol */
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        ) : (
+          /* Luna */
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        )}
+      </button>
+
+      {/* Card */}
+      <div className={`relative w-full max-w-100 mx-4 rounded-2xl border shadow-2xl p-8 transition-all duration-300 ${
+        dark
+          ? "bg-slate-900/80 border-slate-700/60 backdrop-blur-xl shadow-black/50"
+          : "bg-white/90 border-slate-200/80 backdrop-blur-xl shadow-slate-300/40"
+      }`}>
+
+        {/* Logo + Brand */}
+        <div className="flex items-center gap-3 mb-8">
+          <div className="h-10 w-10 rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+            <span className="text-white font-bold text-sm">N</span>
+          </div>
           <div>
-            <label className="block text-sm text-slate-300 mb-1">Email</label>
+            <p className={`font-bold tracking-tight leading-none ${dark ? "text-white" : "text-slate-900"}`}>
+              Nuvio Studio
+            </p>
+            <p className={`text-xs mt-0.5 ${dark ? "text-slate-400" : "text-slate-500"}`}>
+              Panel de administración
+            </p>
+          </div>
+        </div>
+
+        {/* Heading */}
+        <div className="mb-6">
+          <h1 className={`text-2xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
+            Bienvenido de vuelta
+          </h1>
+          <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-500"}`}>
+            Iniciá sesión para administrar tu negocio
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+
+          {/* Email */}
+          <div>
+            <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
+              Email
+            </label>
             <input
               type="email"
-              className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              autoComplete="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              required
+              placeholder="tu@email.com"
+              className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all duration-150 ${
+                dark
+                  ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20"
+              }`}
             />
           </div>
 
+          {/* Contraseña */}
           <div>
-            <label className="block text-sm text-slate-300 mb-1">
+            <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
               Contraseña
             </label>
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 pr-10 text-sm text-white outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                autoComplete="current-password"
+                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                required
+                placeholder="••••••••"
+                className={`w-full rounded-xl border px-4 py-2.5 pr-11 text-sm outline-none transition-all duration-150 ${
+                  dark
+                    ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20"
+                }`}
               />
               <button
                 type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-200"
                 tabIndex={-1}
+                onClick={() => setShowPassword((v) => !v)}
+                className={`absolute inset-y-0 right-0 flex items-center px-3 transition-colors ${
+                  dark ? "text-slate-500 hover:text-slate-300" : "text-slate-400 hover:text-slate-600"
+                }`}
               >
                 {showPassword ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
                   </svg>
                 ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                 )}
               </button>
             </div>
           </div>
 
+          {/* Error */}
           {error && (
-            <p className="text-sm text-red-400 bg-red-950/40 border border-red-800 rounded-lg px-3 py-2">
+            <div className="flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-3 text-sm text-red-400">
+              <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
               {error}
-            </p>
+            </div>
           )}
 
+          {/* Botón submit */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors px-3 py-2 text-sm font-medium text-white"
+            className="w-full mt-2 rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25"
           >
-            {loading ? "Ingresando..." : "Iniciar sesión"}
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Ingresando...
+              </span>
+            ) : "Iniciar sesión"}
           </button>
+
         </form>
 
-        <p className="mt-4 text-xs text-slate-500 text-center">
-          Ingresá con tu email y contraseña. Si es tu primer ingreso, la clave inicial es <span className="text-slate-400 font-mono">123456</span>.
-        </p>
+
       </div>
     </div>
   );

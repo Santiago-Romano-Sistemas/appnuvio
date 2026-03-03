@@ -33,20 +33,22 @@ function LogoutIcon() {
 export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps) {
   const { theme, toggle } = useTheme();
 
+  const initial = user?.name?.charAt(0)?.toUpperCase() ?? "U";
+
   return (
     <header className="border-b border-slate-800 pb-4">
       <div className="flex items-center justify-between gap-3">
 
         {/* Título */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg md:text-xl font-semibold text-slate-100 truncate">{title}</h1>
+          <h1 className="text-xl font-bold text-white tracking-tight truncate">{title}</h1>
           {subtitle && (
-            <p className="mt-0.5 text-xs text-slate-400 truncate">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitle}</p>
           )}
         </div>
 
-        {/* Acciones — iconos compactos en mobile/tablet, texto completo en desktop */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Acciones */}
+        <div className="flex items-center gap-2 shrink-0">
 
           {/* WhatsApp soporte */}
           <a
@@ -54,7 +56,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             target="_blank"
             rel="noreferrer"
             title="Contactar soporte"
-            className="h-9 w-9 md:w-auto md:px-3 rounded-lg border border-emerald-700/60 bg-emerald-900/30 hover:bg-emerald-800/40 text-emerald-400 hover:text-emerald-300 transition-colors inline-flex items-center justify-center md:gap-2"
+            className="h-10 px-4 rounded-xl border border-emerald-800/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-400 hover:text-emerald-300 transition-all duration-150 inline-flex items-center gap-2"
           >
             <WhatsAppIcon />
             <span className="hidden md:inline text-sm font-medium">Soporte</span>
@@ -64,7 +66,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
           <button
             onClick={toggle}
             title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            className="h-9 w-9 md:w-auto md:px-3 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100 transition-colors inline-flex items-center justify-center md:gap-2"
+            className="h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2"
           >
             <span className="text-base leading-none">{theme === "dark" ? "☀️" : "🌙"}</span>
             <span className="hidden md:inline text-sm font-medium">
@@ -74,10 +76,20 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
 
           {user && (
             <>
-              {/* Nombre solo en md+ */}
-              <div className="hidden md:block text-sm text-right ml-1">
-                <div className="font-medium text-slate-100 leading-tight">{user.name}</div>
-                <div className="text-slate-400 text-xs">{user.email}</div>
+              {/* Divider */}
+              <div className="hidden md:block w-px h-7 bg-slate-700/60 mx-1" />
+
+              {/* User pill */}
+              <div className="flex items-center gap-3 rounded-xl border border-slate-700/50 bg-slate-900/80 px-3 h-10">
+                {/* Avatar */}
+                <div className="h-6 w-6 rounded-lg bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/40">
+                  <span className="text-white font-bold text-[10px] leading-none">{initial}</span>
+                </div>
+                {/* Info */}
+                <div className="hidden md:block leading-tight">
+                  <div className="text-sm font-semibold text-slate-100">{user.name}</div>
+                  <div className="text-xs text-slate-500 truncate max-w-35">{user.email}</div>
+                </div>
               </div>
 
               {/* Logout */}
@@ -85,10 +97,10 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
                 <button
                   onClick={onLogout}
                   title="Cerrar sesión"
-                  className="h-9 w-9 md:w-auto md:px-3 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-slate-100 transition-colors inline-flex items-center justify-center md:gap-2"
+                  className="h-10 w-10 md:w-auto md:px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-red-950/50 hover:border-red-900/60 text-slate-400 hover:text-red-400 transition-all duration-150 inline-flex items-center justify-center md:gap-2"
                 >
                   <LogoutIcon />
-                  <span className="hidden md:inline text-sm">Cerrar sesión</span>
+                  <span className="hidden md:inline text-sm font-medium">Salir</span>
                 </button>
               )}
             </>

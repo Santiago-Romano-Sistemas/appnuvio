@@ -8,7 +8,6 @@ import ReviewsSection from "./ReviewsSection";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
-/** Extrae el símbolo de una etiqueta como "PESOS ARGENTINOS ($)" → "$" */
 function symbolFromCurrencyLabel(label: string | null | undefined): string {
   if (!label) return "$";
   return label.match(/\(([^)]+)\)/)?.[1] ?? "$";
@@ -34,161 +33,304 @@ function buildWaLink(waBase: string, text: string) {
 
 function trackProductClick(businessId: number, productId?: number) {
   if (!businessId) return;
-
   fetch(`${API_BASE}/api/analytics/product-click`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ businessId, productId }),
-  }).catch((err) => console.error("Error tracking click:", err));
+  }).catch(() => {});
 }
 
 type Theme = "dark" | "light" | "warm";
 
-function ProductRow({
-  p,
+type CartItem = {
+  id: number;
+  name: string;
+  price: number | null;
+  qty: number;
+  categoryName?: string;
+};
+
+// ── Cart Drawer ──────────────────────────────────────────────────────────────
+
+function CartDrawer({
+  cart,
+  onAdd,
+  onRemove,
+  onClose,
   waBase,
   businessName,
-  businessId,
-  categoryName,
+  currencySymbol,
   theme,
-  useSecondary,
-  secondaryColor,
-  secondaryTextColor,
-  currencySymbol = "$",
 }: {
-  p: MenuProduct;
+  cart: CartItem[];
+  onAdd: (id: number) => void;
+  onRemove: (id: number) => void;
+  onClose: () => void;
   waBase: string | null;
   businessName: string;
-  businessId: number;
-  categoryName?: string;
+  currencySymbol: string;
   theme: Theme;
-  useSecondary?: boolean;
-  secondaryColor?: string;
-  secondaryTextColor?: string;
-  currencySymbol?: string;
+}) {
+  const cartTotal = cart.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
+  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+
+  const cardBg = theme === "dark" ? "bg-slate-900 border-slate-700" : theme === "light" ? "bg-white border-gray-200" : "bg-amber-50 border-amber-200";
+  const textMain = theme === "dark" ? "text-slate-100" : theme === "light" ? "text-gray-900" : "text-amber-950";
+  const textSub = theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-500" : "text-amber-700";
+  const itemBg = theme === "dark" ? "bg-slate-800/60 border-slate-700/60" : theme === "light" ? "bg-gray-50 border-gray-200" : "bg-amber-100/60 border-amber-200";
+  const btnCtrl = theme === "dark" ? "bg-slate-700 hover:bg-slate-600 text-slate-200" : theme === "light" ? "bg-gray-200 hover:bg-gray-300 text-gray-700" : "bg-amber-200 hover:bg-amber-300 text-amber-900";
+
+  function handleCheckout() {
+    if (!waBase && typeof window === "undefined") return;
+    const lines = cart.map(
+      (item) =>
+        `• ${item.qty}x ${item.name}${item.price ? ` - ${formatMoney(item.price * item.qty, currencySymbol)}` : ""}`
+    );
+    const totalLine = cartTotal > 0 ? `\nTotal: ${formatMoney(cartTotal, currencySymbol)}` : "";
+    const menuUrl = typeof window !== "undefined" ? window.location.href : "";
+    const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:\n\n${lines.join("\n")}${totalLine}\n\nMenú: ${menuUrl}`;
+
+    const base = waBase ?? "https://wa.me/";
+    window.open(buildWaLink(base, msg), "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full md:max-w-md max-h-[85vh] flex flex-col rounded-t-2xl md:rounded-2xl border-t md:border ${cardBg} ${textMain} shadow-2xl`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className={`flex items-center justify-between px-5 py-4 border-b ${theme === "dark" ? "border-slate-700" : theme === "light" ? "border-gray-200" : "border-amber-200"}`}>
+          <div>
+            <h2 className="text-lg font-bold">Tu pedido</h2>
+            <p className={`text-xs ${textSub}`}>
+              {cartCount === 0 ? "Sin productos" : `${cartCount} ${cartCount === 1 ? "producto" : "productos"}`}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${btnCtrl}`}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Items */}
+        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
+          {cart.length === 0 ? (
+            <div className="py-10 text-center">
+              <div className="text-4xl mb-3">🛒</div>
+              <p className={`text-sm ${textSub}`}>Todavía no agregaste productos</p>
+            </div>
+          ) : (
+            cart.map((item) => (
+              <div key={item.id} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${itemBg}`}>
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold truncate">{item.name}</div>
+                  {item.price != null && (
+                    <div className={`text-xs mt-0.5 ${textSub}`}>
+                      {formatMoney(item.price, currencySymbol)} c/u
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => onRemove(item.id)}
+                    className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}
+                  >
+                    −
+                  </button>
+                  <span className="w-5 text-center text-sm font-semibold">{item.qty}</span>
+                  <button
+                    onClick={() => onAdd(item.id)}
+                    className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+                  >
+                    +
+                  </button>
+                  {item.price != null && (
+                    <div className="w-20 text-right text-sm font-semibold">
+                      {formatMoney(item.price * item.qty, currencySymbol)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Footer */}
+        {cart.length > 0 && (
+          <div className={`px-5 py-4 border-t space-y-3 ${theme === "dark" ? "border-slate-700" : theme === "light" ? "border-gray-200" : "border-amber-200"}`}>
+            {cartTotal > 0 && (
+              <div className="flex items-center justify-between">
+                <span className={`text-sm font-medium ${textSub}`}>Total estimado</span>
+                <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
+              </div>
+            )}
+            <button
+              onClick={handleCheckout}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-3.5 text-sm font-semibold text-white transition-colors shadow-lg shadow-emerald-500/20"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+              </svg>
+              Enviar pedido por WhatsApp
+            </button>
+            <p className={`text-center text-xs ${textSub}`}>
+              Se abrirá WhatsApp con tu pedido listo para enviar
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── ProductRow ───────────────────────────────────────────────────────────────
+
+function ProductRow({
+  p,
+  qty,
+  onAdd,
+  onRemove,
+  businessId,
+  theme,
+  currencySymbol,
+}: {
+  p: MenuProduct;
+  qty: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  businessId: number;
+  theme: Theme;
+  currencySymbol: string;
 }) {
   const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
 
-  const waText = useMemo(() => {
-    const parts = [
-      `Hola! Quiero pedir en ${businessName}:`,
-      `• ${p.name}${priceLabel ? ` (${priceLabel})` : ""}`,
-    ];
-    if (categoryName) parts.push(`Categoría: ${categoryName}`);
-    if (typeof window !== "undefined") parts.push(`Menú: ${window.location.href}`);
-    return parts.join("\n");
-  }, [businessName, p.name, priceLabel, categoryName]);
+  const cardBg =
+    theme === "dark"
+      ? "bg-slate-800/60 border-slate-700/50 hover:bg-slate-800/90"
+      : theme === "light"
+      ? "bg-white border-gray-200 hover:bg-gray-50/80 shadow-sm"
+      : "bg-amber-50/60 border-amber-200 hover:bg-amber-50";
 
-  const waHref = waBase ? buildWaLink(waBase, waText) : null;
+  const textSub =
+    theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-400" : "text-amber-700";
 
-  const handleWhatsAppClick = () => {
-    if (!waHref) return;
+  const btnMinus =
+    theme === "dark"
+      ? "bg-slate-600 hover:bg-slate-500 text-white"
+      : theme === "light"
+      ? "bg-gray-200 hover:bg-gray-300 text-gray-700"
+      : "bg-amber-200 hover:bg-amber-300 text-amber-900";
+
+  const imgPlaceholder =
+    theme === "dark" ? "bg-slate-700/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100";
+
+  function handleAdd() {
     trackProductClick(businessId, p.id);
-    window.open(waHref, "_blank", "noopener,noreferrer");
-  };
+    onAdd();
+  }
 
   return (
-    <li className="px-4 py-4">
-      <div className="flex items-start gap-3">
-        {imgSrc ? (
-          <img
-            src={imgSrc}
-            alt={p.name}
-            loading="lazy"
-            decoding="async"
-            className={`h-16 w-16 rounded-lg object-cover border shrink-0 ${
-              theme === "dark"
-                ? "border-slate-800"
-                : theme === "light"
-                ? "border-gray-300"
-                : "border-amber-700"
-            }`}
-          />
-        ) : (
-          <div
-            className={`h-16 w-16 rounded-lg border shrink-0 ${
-              theme === "dark"
-                ? "border-slate-800 bg-slate-900/40"
-                : theme === "light"
-                ? "border-gray-300 bg-gray-100"
-                : "border-amber-700 bg-amber-100"
-            }`}
-          />
-        )}
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <div className="font-medium truncate">{p.name}</div>
-                {p.isOnSale && (
-                  <span className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold bg-red-500/20 border border-red-500/40 text-red-400 shrink-0">
-                    🔥 Oferta
-                  </span>
-                )}
-              </div>
-              {p.description ? <div className="mt-1 text-sm opacity-70">{p.description}</div> : null}
-              {(p.deliveryModes?.length ?? 0) > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {p.deliveryModes!.map((mode) => (
-                    <span
-                      key={mode}
-                      className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] border ${
-                        theme === "dark"
-                          ? "border-slate-700 bg-slate-900/60 text-slate-400"
-                          : theme === "light"
-                          ? "border-gray-300 bg-gray-100 text-gray-500"
-                          : "border-amber-700/40 bg-amber-50 text-amber-700"
-                      }`}
-                    >
-                      {mode === "DELIVERY" ? "🚗 Envío" : mode === "PICKUP" ? "🏃 Retiro" : "🍽️ Local"}
-                    </span>
-                  ))}
-                </div>
+    <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
+      <div className="flex min-h-36">
+        {/* Left: text content */}
+        <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+          <div className="space-y-1">
+            <div className="flex items-start flex-wrap gap-1">
+              <span className="font-bold text-base leading-snug">{p.name}</span>
+              {p.isOnSale && (
+                <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-red-500 text-white shrink-0 shadow-sm">
+                  🔥 Oferta
+                </span>
               )}
             </div>
-
-            {priceLabel ? (
-              <div
-                className={`shrink-0 rounded-lg border px-2 py-1 text-sm ${
-                  theme === "dark"
-                    ? "border-slate-700 bg-slate-950/50 text-slate-200"
-                    : theme === "light"
-                    ? "border-gray-300 bg-white text-gray-800"
-                    : "border-amber-700 bg-amber-50 text-amber-900"
-                }`}
-              >
-                {priceLabel}
+            {p.description && (
+              <p className={`text-sm leading-snug line-clamp-2 ${textSub}`}>{p.description}</p>
+            )}
+            {(p.deliveryModes?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1 mt-0.5">
+                {p.deliveryModes!.map((mode) => (
+                  <span key={mode} className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs border ${
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-900/50 text-slate-400"
+                      : theme === "light"
+                      ? "border-gray-200 bg-gray-50 text-gray-400"
+                      : "border-amber-200 bg-amber-50 text-amber-600"
+                  }`}>
+                    {mode === "DELIVERY" ? "🚗 Envío" : mode === "PICKUP" ? "🏃 Retiro" : "🍽️ Local"}
+                  </span>
+                ))}
               </div>
-            ) : null}
+            )}
           </div>
 
-          {waHref ? (
-            <div className="mt-3">
-              {useSecondary ? (
+          {/* Bottom: price + cart controls */}
+          <div className="flex items-center justify-between gap-2 mt-3">
+            {priceLabel ? (
+              <span className="font-bold text-xl">{priceLabel}</span>
+            ) : (
+              <span />
+            )}
+            {qty === 0 ? (
+              <button
+                onClick={handleAdd}
+                className="h-10 w-10 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/40 transition-all active:scale-90 shrink-0"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
-                  onClick={handleWhatsAppClick}
-                  className="inline-flex items-center justify-center rounded-xl px-3 py-2 text-xs font-medium transition-colors duration-200 hover:opacity-95"
-                  style={{ backgroundColor: secondaryColor, color: secondaryTextColor, borderColor: secondaryColor }}
+                  onClick={onRemove}
+                  className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnMinus}`}
                 >
-                  Pedir este producto
+                  −
                 </button>
-              ) : (
+                <span className="w-6 text-center text-base font-bold">{qty}</span>
                 <button
-                  onClick={handleWhatsAppClick}
-                  className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:opacity-95"
+                  onClick={handleAdd}
+                  className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
                 >
-                  Pedir este producto
+                  +
                 </button>
-              )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: image — fills full card height */}
+        <div className="w-36 shrink-0">
+          {imgSrc ? (
+            <img
+              src={imgSrc}
+              alt={p.name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className={`h-full w-full flex items-center justify-center ${imgPlaceholder}`}>
+              <span className="text-3xl opacity-20">🍽️</span>
             </div>
-          ) : null}
+          )}
         </div>
       </div>
     </li>
   );
 }
+
+// ── Main component ───────────────────────────────────────────────────────────
 
 export default function PublicMenuClient({
   slug,
@@ -208,12 +350,46 @@ export default function PublicMenuClient({
   useEffect(() => {
     if (tracked.current || !slug) return;
     tracked.current = true;
-
-    fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, {
-      method: "POST",
-    }).catch((err) => console.error("Error tracking view:", err));
+    fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, { method: "POST" }).catch(() => {});
   }, [slug]);
 
+  // ── Cart state ──
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+
+  const cartCount = cart.reduce((s, i) => s + i.qty, 0);
+
+  function addToCart(p: MenuProduct, categoryName?: string) {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === p.id);
+      if (existing) {
+        return prev.map((item) => item.id === p.id ? { ...item, qty: item.qty + 1 } : item);
+      }
+      return [...prev, {
+        id: p.id,
+        name: p.name,
+        price: p.price != null ? Number(p.price) : null,
+        qty: 1,
+        categoryName,
+      }];
+    });
+  }
+
+  function removeFromCart(id: number) {
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === id);
+      if (existing && existing.qty > 1) {
+        return prev.map((item) => item.id === id ? { ...item, qty: item.qty - 1 } : item);
+      }
+      return prev.filter((item) => item.id !== id);
+    });
+  }
+
+  function getQty(id: number): number {
+    return cart.find((item) => item.id === id)?.qty ?? 0;
+  }
+
+  // ── Theme & UI state ──
   const [open, setOpen] = useState<Record<number, boolean>>(() => {
     const initial: Record<number, boolean> = {};
     categories.forEach((c, idx) => (initial[c.id] = idx === 0));
@@ -222,18 +398,18 @@ export default function PublicMenuClient({
   });
 
   const [searchQuery, setSearchQuery] = useState("");
-  
+
   const defaultTheme = useMemo(() => {
     const config = (business as any).menuConfig;
-    if (config && typeof config === "object" && config.theme) {
-      return config.theme as Theme;
-    }
+    if (config && typeof config === "object" && config.theme) return config.theme as Theme;
     return "dark";
   }, [business]);
 
   const [theme, setTheme] = useState<Theme>(defaultTheme);
   const [customBg, setCustomBg] = useState(false);
   const [customAll, setCustomAll] = useState(false);
+  const [customCard, setCustomCard] = useState(false);
+  const [customSecondary, setCustomSecondary] = useState(false);
 
   const allOpen = useMemo(() => {
     const catAll = categories.length ? categories.every((c) => open[c.id] === true) : true;
@@ -241,42 +417,15 @@ export default function PublicMenuClient({
     return catAll && otherAll;
   }, [categories, open, ungroupedProducts.length]);
 
-  const waTop = useMemo(() => {
-    if (!waBase) return null;
-    const text = `Hola! Quiero hacer un pedido en ${business.name}.\nMenú: ${
-      typeof window !== "undefined" ? window.location.href : ""
-    }`;
-    return buildWaLink(waBase, text);
-  }, [waBase, business.name]);
-
-  const handleTopWhatsAppClick = () => {
-    if (!waTop) return;
-    trackProductClick(business.id);
-    window.open(waTop, "_blank", "noopener,noreferrer");
-  };
-
   const filteredCategories = useMemo(() => {
     if (!searchQuery.trim()) return categories;
-
     const query = searchQuery.toLowerCase();
-
     return categories
-      .map((cat) => {
-        const filteredSections = cat.sections
-          ?.map((section) => ({
-            ...section,
-            products: section.products.filter((p) => p.name.toLowerCase().includes(query)),
-          }))
-          .filter((s) => s.products.length > 0);
-
-        const filteredProducts = cat.products.filter((p) => p.name.toLowerCase().includes(query));
-
-        return {
-          ...cat,
-          sections: filteredSections,
-          products: filteredProducts,
-        };
-      })
+      .map((cat) => ({
+        ...cat,
+        sections: cat.sections?.map((s) => ({ ...s, products: s.products.filter((p) => p.name.toLowerCase().includes(query)) })).filter((s) => s.products.length > 0),
+        products: cat.products.filter((p) => p.name.toLowerCase().includes(query)),
+      }))
       .filter((c) => (c.sections && c.sections.length > 0) || c.products.length > 0);
   }, [categories, searchQuery]);
 
@@ -320,36 +469,14 @@ export default function PublicMenuClient({
     };
   }, [business]);
 
-  // ✨ NUEVO: Filtrar productos destacados de TODAS las fuentes
   const featuredProducts = useMemo(() => {
-    const allProducts: MenuProduct[] = [];
-    
-    // Productos de categorías con secciones
+    const all: MenuProduct[] = [];
     categories.forEach((cat) => {
-      cat.sections?.forEach((section) => {
-        section.products.forEach((p) => {
-          if ((p as any).isFeatured && (p as any).isAvailable !== false) {
-            allProducts.push(p);
-          }
-        });
-      });
-      
-      // Productos sin sección
-      cat.products.forEach((p) => {
-        if ((p as any).isFeatured && (p as any).isAvailable !== false) {
-          allProducts.push(p);
-        }
-      });
+      cat.sections?.forEach((s) => s.products.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); }));
+      cat.products.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); });
     });
-    
-    // Productos sin categoría
-    ungroupedProducts.forEach((p) => {
-      if ((p as any).isFeatured && (p as any).isAvailable !== false) {
-        allProducts.push(p);
-      }
-    });
-    
-    return allProducts;
+    ungroupedProducts.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); });
+    return all;
   }, [categories, ungroupedProducts]);
 
   function getContrastColor(hex?: string) {
@@ -359,41 +486,13 @@ export default function PublicMenuClient({
     const r = (bigint >> 16) & 255;
     const g = (bigint >> 8) & 255;
     const b = bigint & 255;
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 128 ? "#000000" : "#ffffff";
+    return (r * 299 + g * 587 + b * 114) / 1000 >= 128 ? "#000000" : "#ffffff";
   }
 
   const themeClasses = {
-    dark: {
-      bg: "bg-slate-950",
-      text: "text-slate-100",
-      card: "bg-slate-900/40 border-slate-800",
-      button: "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800",
-      input: "bg-slate-800 border-slate-700 text-white",
-      divider: "divide-slate-800",
-      sectionHeader: "bg-slate-800/50 border-slate-700",
-      footer: "border-slate-800",
-    },
-    light: {
-      bg: "bg-gray-50",
-      text: "text-gray-900",
-      card: "bg-white border-gray-200",
-      button: "bg-white border-gray-300 text-gray-700 hover:bg-gray-50",
-      input: "bg-white border-gray-300 text-gray-900",
-      divider: "divide-gray-200",
-      sectionHeader: "bg-gray-100 border-gray-300",
-      footer: "border-gray-200",
-    },
-    warm: {
-      bg: "bg-amber-50",
-      text: "text-amber-950",
-      card: "bg-white border-amber-200",
-      button: "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200",
-      input: "bg-white border-amber-300 text-amber-900",
-      divider: "divide-amber-200",
-      sectionHeader: "bg-amber-100 border-amber-300",
-      footer: "border-amber-200",
-    },
+    dark: { bg: "bg-slate-950", text: "text-slate-100", card: "bg-slate-900/50 border-slate-800", button: "bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800", input: "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500", divider: "divide-slate-800", sectionHeader: "bg-slate-800/40 border-slate-700", footer: "border-slate-800" },
+    light: { bg: "bg-gray-50", text: "text-gray-900", card: "bg-white border-gray-200", button: "bg-white border-gray-300 text-gray-700 hover:bg-gray-50", input: "bg-white border-gray-300 text-gray-900 placeholder-gray-400", divider: "divide-gray-100", sectionHeader: "bg-gray-50 border-gray-200", footer: "border-gray-200" },
+    warm: { bg: "bg-amber-50", text: "text-amber-950", card: "bg-white border-amber-200", button: "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200", input: "bg-white border-amber-300 text-amber-900 placeholder-amber-400", divider: "divide-amber-100", sectionHeader: "bg-amber-50 border-amber-200", footer: "border-amber-200" },
   };
 
   const primaryColor = businessInfo.primaryColor || "#16a34a";
@@ -403,18 +502,7 @@ export default function PublicMenuClient({
   const secondaryColor = businessInfo.secondaryColor || "#10b981";
   const secondaryTextColor = getContrastColor(secondaryColor);
 
-  const [customCard, setCustomCard] = useState(false);
-  const [customSecondary, setCustomSecondary] = useState(false);
-
-  const t = themeClasses[theme];
-
-  const menuConfigVersion = useMemo(() => {
-    try {
-      return JSON.stringify((business as any).menuConfig || {});
-    } catch {
-      return "";
-    }
-  }, [business]);
+  const menuConfigVersion = useMemo(() => { try { return JSON.stringify((business as any).menuConfig || {}); } catch { return ""; } }, [business]);
 
   useEffect(() => {
     setCustomBg(customAll);
@@ -433,297 +521,221 @@ export default function PublicMenuClient({
         if (typeof parsed.customAll === "boolean") setCustomAll(parsed.customAll);
         if (parsed.theme) setTheme(parsed.theme as Theme);
       }
-    } catch (e) {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
   }, [business.id, menuConfigVersion]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const key = `nuvio_menu_toggles_${business.id}`;
     try {
-      localStorage.setItem(
-        key,
-        JSON.stringify({ menuConfigVersion, customAll, theme, updatedAt: Date.now() })
-      );
-    } catch (e) {
-      /* ignore */
-    }
+      localStorage.setItem(key, JSON.stringify({ menuConfigVersion, customAll, theme, updatedAt: Date.now() }));
+    } catch { /* ignore */ }
   }, [business.id, menuConfigVersion, customAll, theme]);
+
+  const t = themeClasses[theme];
+
+  const waTop = useMemo(() => {
+    if (!waBase) return null;
+    const text = `Hola! Quiero hacer un pedido en ${business.name}.\nMenú: ${typeof window !== "undefined" ? window.location.href : ""}`;
+    return buildWaLink(waBase, text);
+  }, [waBase, business.name]);
+
+  // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <div
       className={`min-h-screen ${t.bg} ${t.text}`}
-      style={
-        customBg
-          ? { backgroundColor: primaryColor, color: primaryTextColor }
-          : undefined
-      }
+      style={customBg ? { backgroundColor: primaryColor, color: primaryTextColor } : undefined}
     >
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <header className="space-y-3">
+      {/* Cart drawer */}
+      {cartOpen && (
+        <CartDrawer
+          cart={cart}
+          onAdd={(id) => {
+            const item = cart.find((i) => i.id === id);
+            if (item) addToCart({ id: item.id, name: item.name, price: item.price, status: "ACTIVE" }, item.categoryName);
+          }}
+          onRemove={removeFromCart}
+          onClose={() => setCartOpen(false)}
+          waBase={waBase}
+          businessName={business.name}
+          currencySymbol={businessInfo.currencySymbol}
+          theme={theme}
+        />
+      )}
+
+      {/* Sticky category tabs */}
+      {(filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
+        <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
+          <div className="mx-auto max-w-5xl px-4">
+            <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+              {filteredCategories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-3.5 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  {c.name}
+                </button>
+              ))}
+              {filteredUngrouped.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-3.5 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  Otros
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-5xl px-4 py-8">
+
+        {/* ── Header ── */}
+        <header className="space-y-4 mb-8">
           {businessInfo.logo && (
-            <div className="flex justify-center mb-4">
-              <img
-                src={businessInfo.logo}
-                alt={business.name}
-                className="h-20 w-auto object-contain"
-              />
+            <div className="flex justify-center">
+              <img src={businessInfo.logo} alt={business.name} className="h-24 w-auto object-contain rounded-2xl" />
             </div>
           )}
 
           <div className="space-y-1">
-            <h1 className="text-3xl font-semibold tracking-tight">{business.name}</h1>
-            
-            {businessInfo.description && (
-              <p className="text-sm opacity-70 mt-2">{businessInfo.description}</p>
-            )}
-            
+            <h1 className="text-3xl font-bold tracking-tight">{business.name}</h1>
+            {businessInfo.description && <p className="text-sm opacity-70 leading-relaxed">{businessInfo.description}</p>}
             {business.address ? (
-              <p className="text-sm opacity-70">{business.address}</p>
-            ) : (
-              <p className="text-sm opacity-50">Menú digital</p>
-            )}
-
-            {(businessInfo.instagram || businessInfo.facebook || businessInfo.website ||
-              businessInfo.telegram || businessInfo.twitterX || businessInfo.contactEmail) && (
-              <div className="flex flex-wrap gap-2 mt-3">
-                {businessInfo.instagram && (
-                  <a
-                    href={businessInfo.instagram.startsWith("http") ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace("@", "")}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                    </svg>
-                    Instagram
-                  </a>
-                )}
-                {businessInfo.facebook && (
-                  <a
-                    href={businessInfo.facebook.startsWith("http") ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                    </svg>
-                    Facebook
-                  </a>
-                )}
-                {businessInfo.twitterX && (
-                  <a
-                    href={businessInfo.twitterX.startsWith("http") ? businessInfo.twitterX : `https://x.com/${businessInfo.twitterX.replace("@", "")}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                    </svg>
-                    Twitter / X
-                  </a>
-                )}
-                {businessInfo.telegram && (
-                  <a
-                    href={businessInfo.telegram.startsWith("http") ? businessInfo.telegram : `https://t.me/${businessInfo.telegram.replace("@", "")}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                    </svg>
-                    Telegram
-                  </a>
-                )}
-                {businessInfo.contactEmail && (
-                  <a
-                    href={`mailto:${businessInfo.contactEmail}`}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                    </svg>
-                    Email
-                  </a>
-                )}
-                {businessInfo.website && (
-                  <a
-                    href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`}
-                    target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                    </svg>
-                    Sitio web
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              {waTop ? (
-                <button
-                  onClick={handleTopWhatsAppClick}
-                  className={customSecondary ? "inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200" : "inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-medium text-white transition-colors duration-200"}
-                  style={customSecondary ? { backgroundColor: secondaryColor, color: secondaryTextColor, borderColor: secondaryColor } : undefined}
-                >
-                  Pedir por WhatsApp
-                </button>
-              ) : null}
-
-              <button
-                onClick={() => setAll(!allOpen)}
-                className={`inline-flex items-center justify-center rounded-xl border px-4 py-2 text-sm ${t.button} transition-colors duration-200`}
-              >
-                {allOpen ? "Contraer todo" : "Expandir todo"}
-              </button>
-
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setTheme("dark");
-                    setCustomBg(false);
-                    setCustomCard(false);
-                    setCustomSecondary(false);
-                  }}
-                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
-                    theme === "dark" ? "bg-slate-700 border-slate-600" : t.button
-                  }`}
-                  title="Modo oscuro"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <span className="text-lg">🌙</span>
-                    <span className="text-base">Modo oscuro</span>
-                  </span>
-                </button>
-                <button
-                  onClick={() => {
-                    setTheme("light");
-                    setCustomBg(false);
-                    setCustomCard(false);
-                    setCustomSecondary(false);
-                  }}
-                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
-                    theme === "light" ? "bg-gray-200 border-gray-400" : t.button
-                  }`}
-                  title="Modo claro"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <span className="text-lg">☀️</span>
-                    <span className="text-base">Modo claro</span>
-                  </span>
-                </button>
-                <button
-                  onClick={() => setCustomAll((s) => !s)}
-                  className={`px-4 py-2.5 rounded-lg border font-medium transition-colors duration-200 ${
-                    customAll ? "ring-2 ring-offset-1" : t.button
-                  }`}
-                  title="Personalizado"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <span className="text-lg">🎨</span>
-                    <span className="text-base">Personalizado</span>
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar productos..."
-                className={`w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${t.input}`}
-              />
-            </div>
-
-            {(filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
-              <div className="relative">
-                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-                  {filteredCategories.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        document.getElementById(`cat-${c.id}`)?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        });
-                      }}
-                      className={`shrink-0 border px-4 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-
-                  {filteredUngrouped.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        document.getElementById("cat-ungrouped")?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        });
-                      }}
-                      className={`shrink-0 border px-4 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                    >
-                      Otros
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </header>
-
-        {searchQuery &&
-          filteredCategories.length === 0 &&
-          filteredUngrouped.length === 0 && (
-            <div className={`mt-6 rounded-2xl border p-8 text-center ${t.card}`}>
-              <p className="text-sm opacity-70">
-                No se encontraron productos con "{searchQuery}"
+              <p className="text-sm opacity-60 flex items-center gap-1.5">
+                <span>📍</span>{business.address}
               </p>
+            ) : (
+              <p className="text-sm opacity-40">Menú digital</p>
+            )}
+          </div>
+
+          {/* Social links */}
+          {(businessInfo.instagram || businessInfo.facebook || businessInfo.website || businessInfo.telegram || businessInfo.twitterX || businessInfo.contactEmail) && (
+            <div className="flex flex-wrap gap-2">
+              {businessInfo.instagram && (
+                <a href={businessInfo.instagram.startsWith("http") ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                  Instagram
+                </a>
+              )}
+              {businessInfo.facebook && (
+                <a href={businessInfo.facebook.startsWith("http") ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  Facebook
+                </a>
+              )}
+              {businessInfo.twitterX && (
+                <a href={businessInfo.twitterX.startsWith("http") ? businessInfo.twitterX : `https://x.com/${businessInfo.twitterX.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                  Twitter / X
+                </a>
+              )}
+              {businessInfo.telegram && (
+                <a href={businessInfo.telegram.startsWith("http") ? businessInfo.telegram : `https://t.me/${businessInfo.telegram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                  Telegram
+                </a>
+              )}
+              {businessInfo.contactEmail && (
+                <a href={`mailto:${businessInfo.contactEmail}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                  Email
+                </a>
+              )}
+              {businessInfo.website && (
+                <a href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+                  Sitio web
+                </a>
+              )}
             </div>
           )}
 
-        <div className="mt-6 space-y-6">
-          {/* ✨ PRODUCTOS DESTACADOS */}
+          {/* Controls row */}
+          <div className="flex flex-wrap items-center gap-2">
+            {waTop && (
+              <a
+                href={waTop}
+                target="_blank"
+                rel="noreferrer"
+                className={customSecondary
+                  ? "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors"
+                  : "inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-medium text-white transition-colors"}
+                style={customSecondary ? { backgroundColor: secondaryColor, color: secondaryTextColor } : undefined}
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                Pedir por WhatsApp
+              </a>
+            )}
+
+            <button onClick={() => setAll(!allOpen)} className={`inline-flex items-center justify-center rounded-xl border px-4 py-2 text-sm ${t.button} transition-colors`}>
+              {allOpen ? "Contraer todo" : "Expandir todo"}
+            </button>
+
+            <div className="flex gap-1">
+              {([
+                { th: "dark" as const, icon: "🌙", label: "Oscuro" },
+                { th: "light" as const, icon: "☀️", label: "Claro" },
+              ]).map(({ th, icon, label }) => (
+                <button
+                  key={th}
+                  onClick={() => { setTheme(th); setCustomBg(false); setCustomCard(false); setCustomSecondary(false); }}
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${theme === th && !customAll ? (th === "dark" ? "bg-slate-700 border-slate-600 text-slate-100" : "bg-gray-200 border-gray-400 text-gray-900") : t.button}`}
+                >
+                  {icon} {label}
+                </button>
+              ))}
+              <button
+                onClick={() => setCustomAll((s) => !s)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${customAll ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-400" : t.button}`}
+              >
+                🎨 Custom
+              </button>
+            </div>
+          </div>
+
+          {/* Search */}
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar productos..."
+            className={`w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/50 ${t.input}`}
+          />
+        </header>
+
+        {/* No results */}
+        {searchQuery && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
+          <div className={`rounded-2xl border p-8 text-center ${t.card}`}>
+            <p className="text-sm opacity-70">No se encontraron productos con "{searchQuery}"</p>
+          </div>
+        )}
+
+        {/* ── Products ── */}
+        <div className="space-y-5">
           <FeaturedProducts products={featuredProducts} theme={theme} />
 
           {filteredUngrouped.length > 0 && (
-            <section id="cat-ungrouped" className={`rounded-2xl border overflow-hidden ${t.card}`} style={
-              customCard
-                ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor, transition: "background-color 200ms, color 200ms, border-color 200ms" }
-                : undefined
-            }>
-              <button
-                onClick={() => toggleCat(-1)}
-                className={`w-full flex items-center justify-between border-b px-4 py-3 ${t.button}`}
-              >
-                <h2 className="text-lg font-medium">Otros</h2>
-                <span className="text-xs opacity-70">{open[-1] === false ? "Mostrar" : "Ocultar"}</span>
+            <section id="cat-ungrouped" className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
+              <button onClick={() => toggleCat(-1)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
+                <h2 className="text-xl font-bold">Otros</h2>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>{filteredUngrouped.length}</span>
+                  <svg className={`w-4 h-4 transition-transform ${open[-1] !== false ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
               </button>
-
               {open[-1] !== false && (
-                <ul className={`divide-y ${t.divider}`}>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                   {filteredUngrouped.map((p) => (
-                    <ProductRow
-                      key={p.id}
-                      p={p}
-                      waBase={waBase}
-                      businessName={business.name}
-                      businessId={business.id}
-                      theme={theme}
-                      useSecondary={customSecondary}
-                      secondaryColor={secondaryColor}
-                      secondaryTextColor={secondaryTextColor}
-                      currencySymbol={businessInfo.currencySymbol}
-                    />
+                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
                   ))}
                 </ul>
               )}
@@ -733,110 +745,56 @@ export default function PublicMenuClient({
           {filteredCategories.map((cat) => {
             const isOpen = open[cat.id] === true;
             const catImgSrc = resolveMediaUrl(cat.imageUrl);
-
-            const sectionsProductCount =
-              cat.sections?.reduce((sum, s) => sum + (s.products?.length || 0), 0) || 0;
-            const directProductCount = cat.products?.length || 0;
-            const totalProducts = sectionsProductCount + directProductCount;
+            const totalProducts = (cat.sections?.reduce((s, sec) => s + sec.products.length, 0) ?? 0) + cat.products.length;
 
             return (
-              <section key={cat.id} id={`cat-${cat.id}`} className={`rounded-2xl border overflow-hidden ${t.card}`} style={
-                customCard
-                  ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor, transition: "background-color 200ms, color 200ms, border-color 200ms" }
-                  : undefined
-              }>
-                <button
-                  onClick={() => toggleCat(cat.id)}
-                  className={`w-full flex items-center justify-between border-b px-4 py-3 ${t.button}`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
+              <section key={cat.id} id={`cat-${cat.id}`} className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
+                <button onClick={() => toggleCat(cat.id)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
+                  <div className="flex items-center gap-4 min-w-0">
                     {catImgSrc ? (
-                      <img
-                        src={catImgSrc}
-                        alt={cat.name}
-                        className={`h-9 w-9 rounded-lg object-cover border ${
-                          theme === "dark"
-                            ? "border-slate-800"
-                            : theme === "light"
-                            ? "border-gray-300"
-                            : "border-amber-700"
-                        }`}
-                      />
+                      <img src={catImgSrc} alt={cat.name} className="h-16 w-16 rounded-2xl object-cover shrink-0 shadow-sm" />
                     ) : (
-                      <div
-                        className={`h-9 w-9 rounded-lg border ${
-                          theme === "dark"
-                            ? "border-slate-800 bg-slate-900/40"
-                            : theme === "light"
-                            ? "border-gray-300 bg-gray-100"
-                            : "border-amber-700 bg-amber-100"
-                        }`}
-                      />
+                      <div className={`h-16 w-16 rounded-2xl shrink-0 flex items-center justify-center text-2xl ${theme === "dark" ? "bg-slate-800/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
+                        🏷️
+                      </div>
                     )}
-                    <h2 className="text-lg font-medium truncate">{cat.name}</h2>
+                    <h2 className="text-xl font-bold truncate">{cat.name}</h2>
                   </div>
-
-                  <span className="text-xs opacity-70">
-                    {isOpen ? "Ocultar" : "Mostrar"} · {totalProducts}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>{totalProducts}</span>
+                    <svg className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </button>
 
                 {isOpen && (
                   <div>
-                    {cat.sections && cat.sections.length > 0 && (
-                      <div>
-                        {cat.sections.map((section) => (
-                          <div key={section.id}>
-                            <div className={`px-4 py-3 border-b ${t.sectionHeader}`}>
-                              <h3 className="text-sm font-bold uppercase tracking-wider">
-                                {section.name}
-                              </h3>
-                            </div>
-
-                            {section.products && section.products.length > 0 && (
-                              <ul className={`divide-y ${t.divider}`}>
-                                {section.products.map((p) => (
-                                  <ProductRow
-                                    key={p.id}
-                                    p={p}
-                                    waBase={waBase}
-                                    businessName={business.name}
-                                    businessId={business.id}
-                                    categoryName={cat.name}
-                                    theme={theme}
-                                    useSecondary={customSecondary}
-                                    secondaryColor={secondaryColor}
-                                    secondaryTextColor={secondaryTextColor}
-                                  />
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
+                    {cat.sections && cat.sections.length > 0 && cat.sections.map((section) => (
+                      <div key={section.id}>
+                        <div className={`px-4 py-3 border-b ${t.sectionHeader}`}>
+                          <h3 className="text-sm font-semibold">{section.name}</h3>
+                        </div>
+                        {section.products.length > 0 && (
+                          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
+                            {section.products.map((p) => (
+                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                            ))}
+                          </ul>
+                        )}
                       </div>
-                    )}
+                    ))}
 
-                    {cat.products && cat.products.length > 0 && (
+                    {cat.products.length > 0 && (
                       <>
                         {cat.sections && cat.sections.length > 0 && (
                           <div className={`px-4 py-3 border-b border-t ${t.sectionHeader}`}>
-                            <h3 className="text-sm font-bold uppercase tracking-wider">Sin sección</h3>
+                            <h3 className="text-sm font-semibold">Sin subcategoría</h3>
                           </div>
                         )}
-                        <ul className={`divide-y ${t.divider}`}>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                           {cat.products.map((p) => (
-                            <ProductRow
-                              key={p.id}
-                              p={p}
-                              waBase={waBase}
-                              businessName={business.name}
-                              businessId={business.id}
-                              categoryName={cat.name}
-                              theme={theme}
-                              useSecondary={customSecondary}
-                              secondaryColor={secondaryColor}
-                              secondaryTextColor={secondaryTextColor}
-                            />
+                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
                           ))}
                         </ul>
                       </>
@@ -848,56 +806,30 @@ export default function PublicMenuClient({
           })}
         </div>
 
-        {waTop && (
-          <button
-            onClick={handleTopWhatsAppClick}
-            className={customSecondary ? "fixed bottom-5 right-5 rounded-full px-4 py-3 text-sm font-medium shadow-lg" : "fixed bottom-5 right-5 rounded-full bg-emerald-600 hover:bg-emerald-500 px-4 py-3 text-sm font-medium text-white shadow-lg"}
-            style={customSecondary ? { backgroundColor: secondaryColor, color: secondaryTextColor, borderColor: secondaryColor } : undefined}
-          >
-            WhatsApp
-          </button>
-        )}
-
+        {/* ── Footer ── */}
         <footer className={`mt-10 border-t pt-6 text-sm opacity-80 ${t.footer}`}>
           {businessInfo.hours && (
-            <div className="mb-6 text-base">
-              <div className="font-medium mb-3 text-lg">Horarios de atención:</div>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-base opacity-85">
+            <div className="mb-6">
+              <div className="font-semibold mb-3 text-base">🕐 Horarios de atención</div>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm opacity-85">
                 {[
-                  { key: "monday",    label: "Lunes" },
-                  { key: "tuesday",   label: "Martes" },
-                  { key: "wednesday", label: "Miércoles" },
-                  { key: "thursday",  label: "Jueves" },
-                  { key: "friday",    label: "Viernes" },
-                  { key: "saturday",  label: "Sábado" },
-                  { key: "sunday",    label: "Domingo" },
+                  { key: "monday", label: "Lunes" }, { key: "tuesday", label: "Martes" },
+                  { key: "wednesday", label: "Miércoles" }, { key: "thursday", label: "Jueves" },
+                  { key: "friday", label: "Viernes" }, { key: "saturday", label: "Sábado" },
+                  { key: "sunday", label: "Domingo" },
                 ].map(({ key, label }) => {
                   const hours = (businessInfo.hours as any)[key];
-
                   let hoursLabel: string;
-                  if (typeof hours === "string") {
-                    hoursLabel = hours || "Cerrado";
-                  } else if (hours && typeof hours === "object" && "open" in hours) {
-                    // Nuevo formato: { open: boolean, ranges: [{from, to}] }
-                    if (!(hours as any).open) {
-                      hoursLabel = "Cerrado";
-                    } else {
-                      const ranges = (hours as any).ranges as Array<{ from: string; to: string }>;
-                      hoursLabel =
-                        ranges?.length
-                          ? ranges.map((r) => `${r.from} - ${r.to}`).join(" / ")
-                          : "Abierto";
-                    }
-                  } else if (Array.isArray(hours)) {
-                    hoursLabel = hours.length ? hours.join(" - ") : "Cerrado";
-                  } else {
-                    hoursLabel = "Cerrado";
-                  }
-
+                  if (typeof hours === "string") { hoursLabel = hours || "Cerrado"; }
+                  else if (hours && typeof hours === "object" && "open" in hours) {
+                    if (!(hours as any).open) { hoursLabel = "Cerrado"; }
+                    else { const ranges = (hours as any).ranges as Array<{ from: string; to: string }>; hoursLabel = ranges?.length ? ranges.map((r) => `${r.from} - ${r.to}`).join(" / ") : "Abierto"; }
+                  } else if (Array.isArray(hours)) { hoursLabel = hours.length ? hours.join(" - ") : "Cerrado"; }
+                  else { hoursLabel = "Cerrado"; }
                   return (
                     <div key={key}>
                       <div className="font-medium">{label}</div>
-                      <div className="opacity-80">{hoursLabel}</div>
+                      <div className="opacity-70">{hoursLabel}</div>
                     </div>
                   );
                 })}
@@ -907,23 +839,13 @@ export default function PublicMenuClient({
 
           {(() => {
             if (!businessInfo.mapEmbed) return null;
-            const srcMatch = businessInfo.mapEmbed.match(
-              /src="(https:\/\/www\.google\.com\/maps\/embed[^"]+)"/
-            );
+            const srcMatch = businessInfo.mapEmbed.match(/src="(https:\/\/www\.google\.com\/maps\/embed[^"]+)"/);
             if (!srcMatch) return null;
             return (
               <div className="mb-6">
-                <div className="font-medium mb-3 text-lg">Ubicación:</div>
+                <div className="font-semibold mb-3 text-base">📍 Ubicación</div>
                 <div className="rounded-xl overflow-hidden border border-white/10">
-                  <iframe
-                    src={srcMatch[1]}
-                    width="100%"
-                    height="260"
-                    style={{ border: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
+                  <iframe src={srcMatch[1]} width="100%" height="260" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
                 </div>
               </div>
             );
@@ -931,47 +853,45 @@ export default function PublicMenuClient({
 
           {(businessInfo.cbu || businessInfo.alias) && (
             <div className="mb-6">
-              <div className="font-medium mb-3 text-lg">Datos para transferencia:</div>
-              <div className="space-y-2 text-base opacity-85">
-                {businessInfo.cbu && (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs opacity-60 uppercase tracking-wide">CBU</span>
-                    <span className="font-mono text-base tracking-wider">{businessInfo.cbu}</span>
-                  </div>
-                )}
-                {businessInfo.alias && (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs opacity-60 uppercase tracking-wide">Alias</span>
-                    <span className="font-mono text-base">{businessInfo.alias}</span>
-                  </div>
-                )}
+              <div className="font-semibold mb-3 text-base">🏦 Datos para transferencia</div>
+              <div className="space-y-2 text-sm opacity-85">
+                {businessInfo.cbu && <div className="flex flex-col gap-0.5"><span className="text-xs opacity-60 uppercase tracking-wide">CBU</span><span className="font-mono tracking-wider">{businessInfo.cbu}</span></div>}
+                {businessInfo.alias && <div className="flex flex-col gap-0.5"><span className="text-xs opacity-60 uppercase tracking-wide">Alias</span><span className="font-mono">{businessInfo.alias}</span></div>}
               </div>
             </div>
           )}
 
           {businessInfo.reviewsEnabled && (
-            <ReviewsSection
-              slug={slug}
-              theme={theme}
-              primaryColor={businessInfo.primaryColor}
-              cardColor={businessInfo.cardColor}
-            />
+            <ReviewsSection slug={slug} theme={theme} primaryColor={businessInfo.primaryColor} cardColor={businessInfo.cardColor} />
           )}
 
           <p className="mt-6 text-xs text-center opacity-40">
             Hecho con{" "}
-            <a
-              href="https://nuviostudio.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:opacity-70"
-            >
-              Nuvio
-            </a>
+            <a href="https://nuviostudio.com/" target="_blank" rel="noreferrer" className="underline hover:opacity-70">Nuvio</a>
             {" "}· <span className="font-mono">/m/{slug}</span>
           </p>
         </footer>
       </div>
+
+      {/* Floating cart button */}
+      <button
+        onClick={() => setCartOpen(true)}
+        className={`fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-all duration-200 ${
+          cartCount > 0
+            ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/30"
+            : "bg-slate-800/90 hover:bg-slate-700 text-slate-300 shadow-black/20 border border-slate-700"
+        }`}
+        style={customSecondary && cartCount > 0 ? { backgroundColor: secondaryColor, color: secondaryTextColor } : undefined}
+      >
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        {cartCount > 0 ? (
+          <span>{cartCount} {cartCount === 1 ? "producto" : "productos"}</span>
+        ) : (
+          <span>Ver pedido</span>
+        )}
+      </button>
     </div>
   );
 }

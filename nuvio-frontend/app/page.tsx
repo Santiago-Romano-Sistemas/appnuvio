@@ -1,58 +1,74 @@
-// app/page.tsx
 import Link from "next/link";
-import Image from "next/image";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 flex items-center justify-center px-4">
-      <main className="w-full max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/60 px-8 py-10 shadow-xl">
-        {/* Branding */}
-        <div className="flex items-center gap-3 mb-8">
-          <div className="h-8 w-8 rounded-xl bg-indigo-500 flex items-center justify-center text-xs font-bold">
-            N
-          </div>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">
-              Nuvio Studio
-            </p>
-            <p className="text-xs text-slate-400">
-              Menús digitales y NFC para comercios
-            </p>
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-slate-950">
+
+      {/* Blobs de fondo */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute -top-48 -right-48 w-125 h-125 rounded-full blur-3xl bg-indigo-600/20" />
+        <div className="absolute -bottom-48 -left-48 w-125 h-125 rounded-full blur-3xl bg-violet-600/15" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full blur-3xl bg-indigo-500/8" />
+      </div>
+
+      {/* Card */}
+      <div className="relative w-full max-w-105 mx-4 rounded-2xl border border-slate-700/60 bg-slate-900/80 backdrop-blur-xl shadow-2xl shadow-black/50 p-10 text-center">
+
+        {/* Logo */}
+        <div className="flex justify-center mb-5">
+          <div className="h-16 w-16 rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/35">
+            <span className="text-white font-bold text-2xl">N</span>
           </div>
         </div>
 
-        {/* Texto principal */}
-        <h1 className="text-3xl font-semibold tracking-tight mb-3">
-          Panel de administración
+        {/* Brand label */}
+        <p className="text-xs font-semibold tracking-widest uppercase text-indigo-400 mb-3">
+          Nuvio Studio
+        </p>
+
+        {/* Headline */}
+        <h1 className="text-3xl font-bold tracking-tight text-white leading-tight mb-3">
+          Tu menú digital,<br />sin complicaciones.
         </h1>
-        <p className="text-slate-300 mb-8 max-w-xl">
-          Desde acá vas a poder gestionar tu comercio, categorías y productos
-          para el menú digital que ven tus clientes.
+
+        <p className="text-slate-400 text-sm leading-relaxed mb-8">
+          Gestioná tu comercio, categorías y productos desde un panel simple y moderno.
         </p>
 
-        {/* Botones */}
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center rounded-full bg-indigo-500 px-6 py-3 text-sm font-medium text-white hover:bg-indigo-400 transition-colors"
-          >
-            Iniciar sesión
-          </Link>
-
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center justify-center rounded-full border border-slate-700 px-6 py-3 text-sm font-medium text-slate-100 hover:bg-slate-800 transition-colors"
-          >
-            Ir al dashboard
-          </Link>
+        {/* Feature pills */}
+        <div className="flex justify-center gap-2 flex-wrap mb-8">
+          {[
+            { icon: "📱", label: "Menú digital" },
+            { icon: "🏷️", label: "Categorías" },
+            { icon: "📊", label: "Estadísticas" },
+            { icon: "🔗", label: "Link & NFC" },
+          ].map((f) => (
+            <div
+              key={f.label}
+              className="flex items-center gap-1.5 rounded-full bg-slate-800/70 border border-slate-700/50 px-3 py-1.5"
+            >
+              <span className="text-sm">{f.icon}</span>
+              <span className="text-xs text-slate-300 font-medium">{f.label}</span>
+            </div>
+          ))}
         </div>
 
-        <p className="mt-6 text-xs text-slate-500">
-          Tip: primero logueate desde la pantalla de{" "}
-          <span className="font-medium text-slate-300">Login</span> y después
-          probá entrar al dashboard.
+        {/* CTA */}
+        <Link
+          href="/login"
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 transition-all duration-200 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25"
+        >
+          Iniciar sesión
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </Link>
+
+        <p className="mt-6 text-xs text-slate-700">
+          © 2025 Nuvio Studio
         </p>
-      </main>
+
+      </div>
     </div>
   );
 }
