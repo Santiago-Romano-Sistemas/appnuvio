@@ -52,6 +52,12 @@ export default function CategoriesPage() {
   const [newImageUrl, setNewImageUrl] = useState("");
   const [view, setView] = useState<"create" | "list">("create");
 
+  // editar categoría (slide panel)
+  const [editingCatId, setEditingCatId] = useState<number | null>(null);
+  const [editCatName, setEditCatName] = useState("");
+  const [editCatSortOrder, setEditCatSortOrder] = useState("1");
+  const [editCatImageUrl, setEditCatImageUrl] = useState("");
+
   // modal de secciones
   const [sectionsModalOpen, setSectionsModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -185,6 +191,34 @@ export default function CategoriesPage() {
       setErr(msg);
       notify.error(msg);
     }
+  }
+
+  function startCatEdit(cat: Category) {
+    setEditingCatId(cat.id);
+    setEditCatName(cat.name);
+    setEditCatSortOrder(String(cat.sortOrder ?? 1));
+    setEditCatImageUrl(cat.imageUrl ?? "");
+  }
+
+  function cancelCatEdit() {
+    setEditingCatId(null);
+    setEditCatName("");
+    setEditCatSortOrder("1");
+    setEditCatImageUrl("");
+  }
+
+  async function saveCatEdit() {
+    if (!editingCatId) return;
+    const name = editCatName.trim();
+    if (!name) return notify.error("El nombre no puede quedar vacío.");
+    const sortOrderNum = Number(editCatSortOrder);
+    if (Number.isNaN(sortOrderNum)) return notify.error("El orden debe ser un número.");
+    await onPatch(editingCatId, {
+      name,
+      sortOrder: sortOrderNum,
+      imageUrl: editCatImageUrl.trim() ? editCatImageUrl.trim() : null,
+    });
+    cancelCatEdit();
   }
 
   async function onToggle(cat: Category) {
@@ -411,7 +445,9 @@ export default function CategoriesPage() {
                   <CategoryRow
                     key={c.id}
                     category={c}
-                    onPatch={onPatch}
+                    editing={editingCatId === c.id}
+                    onStartEdit={startCatEdit}
+                    onCancelEdit={cancelCatEdit}
                     onToggle={onToggle}
                     onDelete={onDelete}
                     onOpenSections={openSectionsModal}
@@ -443,7 +479,9 @@ export default function CategoriesPage() {
                   <CategoryRow
                     key={c.id}
                     category={c}
-                    onPatch={onPatch}
+                    editing={editingCatId === c.id}
+                    onStartEdit={startCatEdit}
+                    onCancelEdit={cancelCatEdit}
                     onToggle={onToggle}
                     onDelete={onDelete}
                     onOpenSections={openSectionsModal}
@@ -459,6 +497,71 @@ export default function CategoriesPage() {
         )}
       </main>
 
+      {/* ── Edit slide panel ── */}
+      {editingCatId !== null && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={cancelCatEdit} />
+          <div className="fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-110 -slate-950 border-l border-slate-800 shadow-2xl">
+
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-100">Editar Categoría</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {categories.find(c => c.id === editingCatId)?.name ?? `ID ${editingCatId}`}
+                </p>
+              </div>
+              <button onClick={cancelCatEdit} className="text-slate-400 hover:text-white text-xl leading-none transition-colors">✕</button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Nombre</label>
+                <input
+                  value={editCatName}
+                  onChange={(e) => setEditCatName(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Orden</label>
+                <input type="number" min="1"
+                  value={editCatSortOrder} onChange={(e) => setEditCatSortOrder(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <ImagePicker
+                label="Imagen de categoría"
+                value={editCatImageUrl}
+                onChange={setEditCatImageUrl}
+                hint="Subí una imagen de la categoría."
+              />
+
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-4 border-t border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-500">ID <span className="font-mono text-slate-300">{editingCatId}</span></span>
+              <div className="flex gap-2">
+                <button onClick={cancelCatEdit}
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">
+                  Cancelar
+                </button>
+                <button onClick={saveCatEdit} disabled={loading}
+                  className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">
+                  {loading ? "Guardando..." : "Guardar"}
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </>
+      )}
+
       {sectionsModalOpen && selectedCategory && (
         <ManageSectionsModal
           categoryId={selectedCategory.id}
@@ -473,7 +576,9 @@ export default function CategoriesPage() {
 
 function CategoryRow({
   category,
-  onPatch,
+  editing,
+  onStartEdit,
+  onCancelEdit,
   onToggle,
   onDelete,
   onOpenSections,
@@ -482,10 +587,9 @@ function CategoryRow({
   handleProps,
 }: {
   category: Category;
-  onPatch: (
-    id: number,
-    patch: Partial<Pick<Category, "name" | "imageUrl" | "sortOrder" | "isActive">>
-  ) => void;
+  editing: boolean;
+  onStartEdit: (c: Category) => void;
+  onCancelEdit: () => void;
   onToggle: (c: Category) => void;
   onDelete: (c: Category) => void;
   onOpenSections: (c: Category) => void;
@@ -493,33 +597,19 @@ function CategoryRow({
   draggableProps: React.HTMLAttributes<HTMLElement>;
   handleProps: React.HTMLAttributes<HTMLElement>;
 }) {
-  const [editing, setEditing] = useState(false);
-
-  const [name, setName] = useState(category.name);
-  const [imageUrl, setImageUrl] = useState(category.imageUrl ?? "");
-  const [sortOrder, setSortOrder] = useState(String(category.sortOrder ?? 1));
-
   const imgSrc = category.imageUrl ? resolveMediaUrl(category.imageUrl) : null;
 
-  function save() {
-    setEditing(false);
-    onPatch(category.id, {
-      name: name.trim(),
-      imageUrl: imageUrl.trim() ? imageUrl.trim() : null,
-      sortOrder: Number(sortOrder) || 1,
-    });
-  }
-
-  const badge =
-    category.isActive
-      ? "border-emerald-800 bg-emerald-950/40 text-emerald-200"
-      : "border-slate-700 bg-slate-900 text-slate-300";
+  const badge = category.isActive
+    ? "border-emerald-800 bg-emerald-950/40 text-emerald-200"
+    : "border-slate-700 bg-slate-900 text-slate-300";
 
   return (
-    <div {...draggableProps} className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-3">
+    <div {...draggableProps} className={`rounded-xl border p-3 transition-colors ${
+      editing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"
+    }`}>
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0 flex items-start gap-3">
-          <span {...handleProps}>≡</span>
+          <span {...handleProps} className="mt-1 text-slate-500 cursor-grab">≡</span>
 
           {imgSrc ? (
             <img
@@ -534,111 +624,60 @@ function CategoryRow({
           )}
 
           <div className="min-w-0">
-            {!editing ? (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-100 font-medium truncate">{category.name}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>
-                  {category.isActive ? "ACTIVE" : "INACTIVE"}
-                </span>
-              </div>
-            ) : (
-              <input
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            )}
-
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-slate-100 font-medium truncate">{category.name}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>
+                {category.isActive ? "ACTIVE" : "INACTIVE"}
+              </span>
+            </div>
             <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-3">
-              <span>
-                Orden: <span className="font-mono text-slate-300">{category.sortOrder ?? 1}</span>
-              </span>
-              <span>
-                ID: <span className="font-mono text-slate-300">{category.id}</span>
-              </span>
-              {productCount > 0 ? <span className="text-amber-300">· {productCount} productos</span> : null}
+              <span>Orden: <span className="font-mono text-slate-300">{category.sortOrder ?? 1}</span></span>
+              <span>ID: <span className="font-mono text-slate-300">{category.id}</span></span>
+              {productCount > 0 && <span className="text-amber-300">· {productCount} productos</span>}
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {!editing ? (
-            <>
-              <button
-                onClick={() => setEditing(true)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                Editar
-              </button>
-              
-              <button
-                onClick={() => onOpenSections(category)}
-                className="rounded-lg border border-blue-800 bg-blue-950/40 px-3 py-1.5 text-sm text-blue-200 hover:bg-blue-950/60"
-              >
-                🗂️ Secciones
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={save}
-                className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white"
-              >
-                Guardar
-              </button>
-              <button
-                onClick={() => {
-                  setEditing(false);
-                  setName(category.name);
-                  setImageUrl(category.imageUrl ?? "");
-                  setSortOrder(String(category.sortOrder ?? 1));
-                }}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-            </>
+          <button
+            onClick={() => editing ? onCancelEdit() : onStartEdit(category)}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+              editing
+                ? "border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-900/60"
+                : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+            }`}
+          >
+            {editing ? "✕ Cancelar" : "Editar"}
+          </button>
+
+          {!editing && (
+            <button
+              onClick={() => onOpenSections(category)}
+              className="rounded-lg border border-blue-800 bg-blue-950/40 px-3 py-1.5 text-sm text-blue-200 hover:bg-blue-950/60"
+            >
+              🗂️ Secciones
+            </button>
           )}
 
-          <button
-            onClick={() => onToggle(category)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-          >
-            {category.isActive ? "Desactivar" : "Activar"}
-          </button>
+          {!editing && (
+            <button
+              onClick={() => onToggle(category)}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+            >
+              {category.isActive ? "Desactivar" : "Activar"}
+            </button>
+          )}
 
-          <button
-            onClick={() => onDelete(category)}
-            className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
-          >
-            Eliminar
-          </button>
+          {!editing && (
+            <button
+              onClick={() => onDelete(category)}
+              className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
+            >
+              Eliminar
+            </button>
+          )}
         </div>
       </div>
-
-      {editing ? (
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="md:col-span-3">
-            <label className="block text-xs text-slate-400 mb-1">Orden</label>
-            <input
-              type="number"
-              min="1"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-            />
-          </div>
-
-          <div className="md:col-span-9">
-            <ImagePicker
-              label="Imagen de categoría (opcional)"
-              value={imageUrl}
-              onChange={setImageUrl}
-              hint="Subí una imagen de la categoría."
-            />
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

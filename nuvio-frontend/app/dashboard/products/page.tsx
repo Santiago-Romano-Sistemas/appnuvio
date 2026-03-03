@@ -811,42 +811,11 @@ export default function ProductsPage() {
                         ? "(sin categoría)"
                         : categoryNameById.get(p.categoryId) ?? `#${p.categoryId}`
                     }
-                    categories={categories}
                     editing={editingId === p.id}
-                    loading={loading}
-                    loadingSections={loadingSections}
-                    editSections={editSections} // ✨ NUEVO
                     onStartEdit={startEdit}
                     onCancelEdit={cancelEdit}
-                    onSaveEdit={saveEdit}
                     onToggle={toggleStatus}
                     onDelete={onDelete}
-                    editState={{
-                      editName,
-                      setEditName,
-                      editPrice,
-                      setEditPrice,
-                      editCost,
-                      setEditCost,
-                      editCategoryId,
-                      setEditCategoryId,
-                      editSectionId,
-                      setEditSectionId,
-                      editDescription,
-                      setEditDescription,
-                      editSortOrder,
-                      setEditSortOrder,
-                      editImageUrl,
-                      setEditImageUrl,
-                      editIsFeatured,
-                      setEditIsFeatured,
-                      editIsAvailable,
-                      setEditIsAvailable,
-                      editDeliveryModes,
-                      setEditDeliveryModes,
-                      editIsOnSale,
-                      setEditIsOnSale,
-                    }}
                     draggableProps={draggableProps}
                     handleProps={handleProps}
                   />
@@ -879,42 +848,11 @@ export default function ProductsPage() {
                         ? "(sin categoría)"
                         : categoryNameById.get(p.categoryId) ?? `#${p.categoryId}`
                     }
-                    categories={categories}
                     editing={editingId === p.id}
-                    loading={loading}
-                    loadingSections={loadingSections}
-                    editSections={editSections} // ✨ NUEVO
                     onStartEdit={startEdit}
                     onCancelEdit={cancelEdit}
-                    onSaveEdit={saveEdit}
                     onToggle={toggleStatus}
                     onDelete={onDelete}
-                    editState={{
-                      editName,
-                      setEditName,
-                      editPrice,
-                      setEditPrice,
-                      editCost,
-                      setEditCost,
-                      editCategoryId,
-                      setEditCategoryId,
-                      editSectionId,
-                      setEditSectionId,
-                      editDescription,
-                      setEditDescription,
-                      editSortOrder,
-                      setEditSortOrder,
-                      editImageUrl,
-                      setEditImageUrl,
-                      editIsFeatured,
-                      setEditIsFeatured,
-                      editIsAvailable,
-                      setEditIsAvailable,
-                      editDeliveryModes,
-                      setEditDeliveryModes,
-                      editIsOnSale,
-                      setEditIsOnSale,
-                    }}
                     draggableProps={draggableProps}
                     handleProps={handleProps}
                   />
@@ -924,66 +862,200 @@ export default function ProductsPage() {
           </Card>
         </div>}
       </main>
+
+      {/* ── Edit slide panel ── */}
+      {editingId !== null && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={cancelEdit} />
+          <div className="fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-120 -slate-950 border-l border-slate-800 shadow-2xl">
+
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-100">Editar Producto</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {products.find(p => p.id === editingId)?.name ?? `ID ${editingId}`}
+                </p>
+              </div>
+              <button onClick={cancelEdit} className="text-slate-400 hover:text-white text-xl leading-none transition-colors">✕</button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Nombre</label>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Precio de venta</label>
+                  <input type="number" min="0" step="any"
+                    value={editPrice} onChange={(e) => setEditPrice(e.target.value)}
+                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Costo</label>
+                  <input type="number" min="0" step="any"
+                    value={editCost} onChange={(e) => setEditCost(e.target.value)} placeholder="Opcional"
+                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {(() => {
+                const pv = Number(editPrice);
+                const c = Number(editCost);
+                if (!editPrice.trim() || !editCost.trim() || isNaN(pv) || isNaN(c) || c <= 0 || pv <= 0) return null;
+                const profit = pv - c;
+                const pct = (profit / c) * 100;
+                return (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
+                    <span className="text-slate-400">Ganancia:</span>
+                    <span className={`font-mono font-semibold ${profit >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      ${profit.toFixed(2)} ({pct.toFixed(1)}%)
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Categoría</label>
+                  <select value={editCategoryId} onChange={(e) => setEditCategoryId(e.target.value)}
+                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500">
+                    <option value="">(sin categoría)</option>
+                    {categories.filter(c => c.isActive !== false).map(c => (
+                      <option key={c.id} value={String(c.id)}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+                {editCategoryId && (
+                  <div>
+                    <label className="block text-xs text-slate-400 mb-1">Sección</label>
+                    <select value={editSectionId} onChange={(e) => setEditSectionId(e.target.value)} disabled={loadingSections}
+                      className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-50">
+                      <option value="">(sin sección)</option>
+                      {editSections.map(s => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Orden</label>
+                <input type="number" min="1"
+                  value={editSortOrder} onChange={(e) => setEditSortOrder(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">Descripción</label>
+                <input
+                  value={editDescription} onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <ImagePicker
+                label="Imagen del producto"
+                value={editImageUrl}
+                onChange={setEditImageUrl}
+                hint="Subí una imagen del producto."
+              />
+
+              <div className="flex flex-wrap gap-4 pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={editIsFeatured} onChange={(e) => setEditIsFeatured(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                  <span className="text-sm text-slate-300">⭐ Destacado</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={editIsAvailable} onChange={(e) => setEditIsAvailable(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                  <span className="text-sm text-slate-300">✅ Disponible</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={editIsOnSale} onChange={(e) => setEditIsOnSale(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                  <span className="text-sm text-slate-300">🔥 En oferta</span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs text-slate-400 mb-2">Modalidad de entrega</label>
+                <div className="flex flex-wrap gap-4">
+                  {DELIVERY_MODES.map(({ value, label }) => (
+                    <label key={value} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={editDeliveryModes.includes(value)}
+                        onChange={(e) => {
+                          if (e.target.checked) setEditDeliveryModes([...editDeliveryModes, value]);
+                          else setEditDeliveryModes(editDeliveryModes.filter(m => m !== value));
+                        }}
+                        className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                      <span className="text-sm text-slate-300">{label}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
+              </div>
+
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-4 border-t border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-xs text-slate-500">ID <span className="font-mono text-slate-300">{editingId}</span></span>
+              <div className="flex gap-2">
+                <button onClick={cancelEdit}
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">
+                  Cancelar
+                </button>
+                <button onClick={() => saveEdit(editingId!)} disabled={loading}
+                  className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">
+                  {loading ? "Guardando..." : "Guardar"}
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </>
+      )}
+
     </PageShell>
   );
 }
 
+const DELIVERY_MODES = [
+  { value: "DELIVERY", label: "🚗 Envío a domicilio" },
+  { value: "PICKUP",   label: "🏃 Retiro en el local" },
+  { value: "DINE_IN",  label: "🍽️ Consumir en el local" },
+] as const;
+
 function ProductRow({
   product: p,
   categoryLabel,
-  categories,
   editing,
-  loading,
-  loadingSections,
-  editSections,
   onStartEdit,
   onCancelEdit,
-  onSaveEdit,
   onToggle,
   onDelete,
-  editState,
   draggableProps,
   handleProps,
 }: {
   product: Product;
   categoryLabel: string;
-  categories: Category[];
   editing: boolean;
-  loading: boolean;
-  loadingSections: boolean;
-  editSections: Section[];
   onStartEdit: (p: Product) => void;
   onCancelEdit: () => void;
-  onSaveEdit: (id: number) => void;
   onToggle: (p: Product) => void;
   onDelete: (p: Product) => void;
-  editState: {
-    editName: string;
-    setEditName: (v: string) => void;
-    editPrice: string;
-    setEditPrice: (v: string) => void;
-    editCost: string;
-    setEditCost: (v: string) => void;
-    editCategoryId: string;
-    setEditCategoryId: (v: string) => void;
-    editSectionId: string; // ✨ NUEVO
-    setEditSectionId: (v: string) => void; // ✨ NUEVO
-    editDescription: string;
-    setEditDescription: (v: string) => void;
-    editSortOrder: string;
-    setEditSortOrder: (v: string) => void;
-    editImageUrl: string;
-    setEditImageUrl: (v: string) => void;
-    editIsFeatured: boolean;
-    setEditIsFeatured: (v: boolean) => void;
-    editIsAvailable: boolean;
-    setEditIsAvailable: (v: boolean) => void;
-    // ✨ MÓDULO 6
-    editDeliveryModes: string[];
-    setEditDeliveryModes: (v: string[]) => void;
-    editIsOnSale: boolean;
-    setEditIsOnSale: (v: boolean) => void;
-  };
   draggableProps: React.HTMLAttributes<HTMLElement>;
   handleProps: React.HTMLAttributes<HTMLElement>;
 }) {
@@ -994,45 +1066,13 @@ function ProductRow({
 
   const imgSrc = p.imageUrl ? resolveMediaUrl(p.imageUrl) : null;
 
-  const {
-    editName,
-    setEditName,
-    editPrice,
-    setEditPrice,
-    editCost,
-    setEditCost,
-    editCategoryId,
-    setEditCategoryId,
-    editSectionId,
-    setEditSectionId,
-    editDescription,
-    setEditDescription,
-    editSortOrder,
-    setEditSortOrder,
-    editImageUrl,
-    setEditImageUrl,
-    editIsFeatured,
-    setEditIsFeatured,
-    editIsAvailable,
-    setEditIsAvailable,
-    editDeliveryModes,
-    setEditDeliveryModes,
-    editIsOnSale,
-    setEditIsOnSale,
-  } = editState;
-
-  const DELIVERY_MODES = [
-    { value: "DELIVERY", label: "🚗 Envío a domicilio" },
-    { value: "PICKUP", label: "🏃 Retiro en el local" },
-    { value: "DINE_IN", label: "🍽️ Consumir en el local" },
-  ];
-
   return (
-    <div {...draggableProps} className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-      {!editing ? (
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0 flex items-start gap-3">
-            <span {...handleProps}>≡</span>
+    <div {...draggableProps} className={`rounded-xl border p-3 transition-colors ${
+      editing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"
+    }`}>
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex items-start gap-3">
+          <span {...handleProps} className="mt-1 text-slate-500 cursor-grab">≡</span>
 
             {imgSrc ? (
               <img
@@ -1087,231 +1127,33 @@ function ProductRow({
 
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => onStartEdit(p)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+              onClick={() => editing ? onCancelEdit() : onStartEdit(p)}
+              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                editing
+                  ? "border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-900/60"
+                  : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+              }`}
             >
-              Editar
+              {editing ? "✕ Cancelar" : "Editar"}
             </button>
-
-            <button
-              onClick={() => onToggle(p)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-            >
-              {p.status === "ACTIVE" ? "Desactivar" : "Activar"}
-            </button>
-
-            <button
-              onClick={() => onDelete(p)}
-              className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
-            >
-              Eliminar
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-12">
-            <div className="md:col-span-4">
-              <label className="block text-xs text-slate-400 mb-1">Nombre</label>
-              <input
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Precio de venta</label>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={editPrice}
-                onChange={(e) => setEditPrice(e.target.value)}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Costo</label>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={editCost}
-                onChange={(e) => setEditCost(e.target.value)}
-                placeholder="Opcional"
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            {(() => {
-              const pv = Number(editPrice);
-              const c = Number(editCost);
-              if (!editPrice.trim() || !editCost.trim() || isNaN(pv) || isNaN(c) || c <= 0 || pv <= 0) return null;
-              const profit = pv - c;
-              const pct = (profit / c) * 100;
-              const color = profit >= 0 ? "text-emerald-400" : "text-red-400";
-              return (
-                <div className="md:col-span-12">
-                  <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
-                    <span className="text-slate-400">Ganancia:</span>
-                    <span className={`font-mono font-semibold ${color}`}>
-                      ${profit.toFixed(2)} ({pct.toFixed(1)}%)
-                    </span>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <div className="md:col-span-3">
-              <label className="block text-xs text-slate-400 mb-1">Categoría</label>
-              <select
-                value={editCategoryId}
-                onChange={(e) => setEditCategoryId(e.target.value)}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              >
-                <option value="">(sin categoría)</option>
-                {categories
-                  .filter((c) => c.isActive !== false)
-                  .map((c) => (
-                    <option key={c.id} value={String(c.id)}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            {/* ✨ NUEVO: Dropdown de secciones al editar */}
-            {editCategoryId && editCategoryId !== "" && (
-              <div className="md:col-span-3">
-                <label className="block text-xs text-slate-400 mb-1">Sección</label>
-                <select
-                  value={editSectionId}
-                  onChange={(e) => setEditSectionId(e.target.value)}
-                  disabled={loadingSections}
-                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-50"
+            {!editing && (
+              <>
+                <button
+                  onClick={() => onToggle(p)}
+                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                 >
-                  <option value="">(sin sección)</option>
-                  {editSections.map((s) => (
-                    <option key={s.id} value={String(s.id)}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  {p.status === "ACTIVE" ? "Desactivar" : "Activar"}
+                </button>
+                <button
+                  onClick={() => onDelete(p)}
+                  className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
+                >
+                  Eliminar
+                </button>
+              </>
             )}
-
-            <div className="md:col-span-2">
-              <label className="block text-xs text-slate-400 mb-1">Orden</label>
-              <input
-                type="number"
-                min="1"
-                value={editSortOrder}
-                onChange={(e) => setEditSortOrder(e.target.value)}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="md:col-span-12">
-              <label className="block text-xs text-slate-400 mb-1">Descripción</label>
-              <input
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="md:col-span-12">
-              <ImagePicker
-                label="Imagen del producto"
-                value={editImageUrl}
-                onChange={setEditImageUrl}
-                hint="Subí una imagen del producto."
-              />
-            </div>
-          </div>
-                      
-          {/* ✨ MÓDULO 5+6: Toggles */}
-          <div className="md:col-span-12">
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editIsFeatured}
-                  onChange={(e) => setEditIsFeatured(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-sm text-slate-300">⭐ Destacado</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editIsAvailable}
-                  onChange={(e) => setEditIsAvailable(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-sm text-slate-300">✅ Disponible</span>
-              </label>
-
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={editIsOnSale}
-                  onChange={(e) => setEditIsOnSale(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-sm text-slate-300">🔥 En oferta</span>
-              </label>
-            </div>
-          </div>
-
-          {/* ✨ MÓDULO 6: Modalidad de entrega */}
-          <div className="md:col-span-12">
-            <label className="block text-xs text-slate-400 mb-2">Modalidad de entrega</label>
-            <div className="flex flex-wrap gap-4">
-              {DELIVERY_MODES.map(({ value, label }) => (
-                <label key={value} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={editDeliveryModes.includes(value)}
-                    onChange={(e) => {
-                      if (e.target.checked) setEditDeliveryModes([...editDeliveryModes, value]);
-                      else setEditDeliveryModes(editDeliveryModes.filter((m) => m !== value));
-                    }}
-                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
-                  />
-                  <span className="text-sm text-slate-300">{label}</span>
-                </label>
-              ))}
-            </div>
-            <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs text-slate-500">
-              Editando ID <span className="font-mono text-slate-300">{p.id}</span>
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => onSaveEdit(p.id)}
-                disabled={loading}
-                className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-3 py-1.5 text-sm font-medium text-white"
-              >
-                Guardar
-              </button>
-              <button
-                onClick={onCancelEdit}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                Cancelar
-              </button>
-            </div>
           </div>
         </div>
-      )}
-    </div>
+      </div>
   );
 }

@@ -23,6 +23,16 @@ import { notify } from "@/lib/notify";
 import { ShareMenuCard } from "@/components/share/ShareMenuCard";
 import { QrMenuCard } from "@/components/share/QrMenuCard";
 
+const ADMIN_ACTIONS = [
+  { label: "Productos",       icon: "📦", href: "/dashboard/products" },
+  { label: "Categorías",      icon: "🏷️", href: "/dashboard/categories" },
+  { label: "Editor Masivo",   icon: "📝", href: "/dashboard/products/bulk" },
+  { label: "Analítica",       icon: "📊", href: "/dashboard/analytics" },
+  { label: "QR",              icon: "📱", href: "/dashboard/qr" },
+  { label: "Configurar Menú", icon: "🎨", href: "/dashboard/settings/menu" },
+  { label: "Mi Cuenta",       icon: "⚙️", href: "/dashboard/settings" },
+] as const;
+
 interface StoredUser {
   id: number;
   name: string;
@@ -296,14 +306,35 @@ export default function DashboardPage() {
           </Card>
         )}
 
-        {/* Negocio + B.3 */}
+        {/* ── Panel de administración — PRIMERO y más prominente ── */}
+        <div>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
+            Panel de administración
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {ADMIN_ACTIONS.map(({ label, icon, href }) => (
+              <Link
+                key={href}
+                href={href}
+                className="group flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 hover:border-indigo-500/60 hover:bg-slate-800 px-3 py-7 transition-all text-center"
+              >
+                <span className="text-4xl leading-none">{icon}</span>
+                <span className="text-xs font-semibold text-slate-400 group-hover:text-white uppercase tracking-wide leading-tight">
+                  {label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Info del negocio ── */}
         <Card>
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-sm text-slate-200">
                   <span className="text-slate-400">Negocio:</span>{" "}
-                  {business?.name ?? "(sin negocio)"}
+                  <span className="font-medium">{business?.name ?? "(sin negocio)"}</span>
                 </div>
 
                 <div className="mt-1 text-xs text-slate-400">
@@ -354,7 +385,6 @@ export default function DashboardPage() {
                   </>
                 ) : null}
 
-                {/* ✅ SOLO SUPERADMIN */}
                 {canToggleBusiness ? (
                   <button
                     onClick={toggleBusinessActive}
@@ -370,7 +400,7 @@ export default function DashboardPage() {
                   disabled={saving}
                   className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
                 >
-                  {editMode ? "Cerrar edición" : "Editar negocio Rápido"}
+                  {editMode ? "Cerrar edición" : "Editar negocio"}
                 </button>
 
                 <button
@@ -423,7 +453,6 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="md:col-span-4 flex items-end gap-2">
-                  {/* ✅ SOLO SUPERADMIN */}
                   {canToggleBusiness ? (
                     <label className="inline-flex items-center gap-2 text-sm text-slate-200">
                       <input
@@ -436,7 +465,7 @@ export default function DashboardPage() {
                     </label>
                   ) : (
                     <div className="text-xs text-slate-500">
-                      Estado del negocio:{" "}
+                      Estado:{" "}
                       <span className="font-mono text-slate-300">
                         {(business?.isActive ?? true) ? "ACTIVO" : "INACTIVO"}
                       </span>
@@ -458,78 +487,23 @@ export default function DashboardPage() {
 
         <ShareAndQrSection business={business} share={share} />
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <h2 className="text-sm font-semibold text-slate-100">Administración</h2>
-            <p className="mt-1 text-sm text-slate-400">Acá vas a cargar y mantener tu menú.</p>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                href="/dashboard/categories"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                ABM Categorías
-              </Link>
-
-              <Link
-                href="/dashboard/products"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                ABM Productos
-              </Link>
-
-
-              <Link 
-                href="/dashboard/products/bulk"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">
-                Editor Masivo
-              </Link>
-
-              <Link href="/dashboard/analytics"
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800">
-                📊 Analytics
-              </Link>
-
-              <Link href="/dashboard/qr">
-                <button className="rounded-lg bg-purple-600 hover:bg-purple-500 px-4 py-2 text-sm font-medium text-white">
-                  📱 Ver QR personalizado
-                </button>
-              </Link>
-
-              <Link
-                href="/dashboard/settings"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                ⚙️ Mi cuenta
-              </Link>
-
-              <Link
-                href="/dashboard/settings/menu"
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
-              >
-                🎨 Configurar menú
-              </Link>
+        {/* ── Estado del menú ── */}
+        <Card>
+          <h2 className="text-sm font-semibold text-slate-100">Estado del menú</h2>
+          <p className="mt-1 text-xs text-slate-400">
+            Resumen rápido para chequear que todo está trayendo bien.
+          </p>
+          <div className="mt-3 text-sm text-slate-200 space-y-1">
+            <div>
+              Categorías:{" "}
+              <span className="text-slate-300 font-mono">{menu?.categories?.length ?? 0}</span>
             </div>
-          </Card>
-
-          <Card>
-            <h2 className="text-sm font-semibold text-slate-100">Estado del menú</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Resumen rápido para chequear que todo está trayendo bien.
-            </p>
-
-            <div className="mt-3 text-sm text-slate-200 space-y-1">
-              <div>
-                Categorías:{" "}
-                <span className="text-slate-300">{menu?.categories?.length ?? 0}</span>
-              </div>
-              <div>
-                Productos sin categoría:{" "}
-                <span className="text-slate-300">{menu?.ungroupedProducts?.length ?? 0}</span>
-              </div>
+            <div>
+              Productos sin categoría:{" "}
+              <span className="text-slate-300 font-mono">{menu?.ungroupedProducts?.length ?? 0}</span>
             </div>
-          </Card>
-        </div>
+          </div>
+        </Card>
       </main>
     </PageShell>
   );

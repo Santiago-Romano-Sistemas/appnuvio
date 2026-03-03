@@ -10,11 +10,12 @@ interface PageShellProps {
 }
 
 const NAV_LINKS = [
-  { label: "Dashboard",        href: "/dashboard",              icon: "⊞" },
-  { label: "Productos",        href: "/dashboard/products",     icon: "📦" },
-  { label: "Categorías",       href: "/dashboard/categories",   icon: "🏷️" },
-  { label: "Analítica",        href: "/dashboard/analytics",    icon: "📊" },
-  { label: "QR",               href: "/dashboard/qr",           icon: "📱" },
+  { label: "Dashboard",        href: "/dashboard",               icon: "⊞" },
+  { label: "Productos",        href: "/dashboard/products",      icon: "📦" },
+  { label: "Categorías",       href: "/dashboard/categories",    icon: "🏷️" },
+  { label: "Editor Masivo",    href: "/dashboard/products/bulk", icon: "📝" },
+  { label: "Analítica",        href: "/dashboard/analytics",     icon: "📊" },
+  { label: "QR",               href: "/dashboard/qr",            icon: "📱" },
 ];
 
 const NAV_CONFIG = [
