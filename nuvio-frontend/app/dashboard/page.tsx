@@ -500,7 +500,14 @@ export default function DashboardPage() {
                 href="/dashboard/settings"
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
               >
-                Configuración del negocio
+                ⚙️ Mi cuenta
+              </Link>
+
+              <Link
+                href="/dashboard/settings/menu"
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800"
+              >
+                🎨 Configurar menú
               </Link>
             </div>
           </Card>

@@ -73,7 +73,7 @@ export function ShareMenuCard({
 
           <button
             onClick={onWhatsapp}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
+            className="rounded-lg border border-emerald-700/60 bg-emerald-900/30 hover:bg-emerald-800/40 px-4 py-2 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
           >
             Compartir por WhatsApp
           </button>

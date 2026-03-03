@@ -7,8 +7,8 @@ import { loginRequest, getMyBusiness } from "../../lib/api";
 export default function LoginPage() {
   const router = useRouter();
 
-  const [email, setEmail] = useState("santi@example.com");
-  const [password, setPassword] = useState("123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +120,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-4 text-xs text-slate-500 text-center">
-          ¿Todavía no tenés cuenta? (después hacemos la pantalla de registro)
+          Ingresá con tu email y contraseña. Si es tu primer ingreso, la clave inicial es <span className="text-slate-400 font-mono">123456</span>.
         </p>
       </div>
     </div>

@@ -1,13 +1,9 @@
 "use client";
 
 import { useRef, useState, useMemo } from "react";
-import Swal from "sweetalert2";
-import withReactContent from "sweetalert2-react-content";
 import { notify } from "@/lib/notify";
 import { uploadImage } from "@/lib/upload";
 import { resolveMediaUrl } from "@/lib/media";
-
-const MySwal = withReactContent(Swal);
 
 export function ImagePicker({
   label,
@@ -25,30 +21,10 @@ export function ImagePicker({
 
   const previewSrc = useMemo(() => resolveMediaUrl(value) ?? "", [value]);
 
-  async function onPickUrl() {
-    const res = await MySwal.fire({
-      title: "Pegar link de imagen",
-      input: "text",
-      inputPlaceholder: "https://...",
-      inputValue: value || "",
-      showCancelButton: true,
-      confirmButtonText: "Guardar",
-      cancelButtonText: "Cancelar",
-    });
-
-    if (!res.isConfirmed) return;
-
-    const next = String(res.value || "").trim();
-    if (!next) return;
-
-    onChange(next);
-    notify.success("Imagen actualizada ✅");
-  }
-
   async function onPickFile(file: File) {
     try {
       setLoading(true);
-      const url = await uploadImage(file); // ideal: devuelve "/uploads/xxx.jpg"
+      const url = await uploadImage(file);
       onChange(url);
       notify.success("Imagen subida ✅");
     } catch (e: any) {
@@ -81,16 +57,7 @@ export function ImagePicker({
             disabled={loading}
             className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-3 py-2 text-sm font-medium text-white"
           >
-            {loading ? "Subiendo..." : "Subir"}
-          </button>
-
-          <button
-            type="button"
-            onClick={onPickUrl}
-            disabled={loading}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
-          >
-            Pegar link
+            {loading ? "Subiendo..." : "Subir imagen"}
           </button>
 
           <button
@@ -113,7 +80,7 @@ export function ImagePicker({
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
-          if (!f) return; // ✅ clave
+          if (!f) return;
           onPickFile(f);
         }}
       />

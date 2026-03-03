@@ -670,6 +670,64 @@ export async function confirmImportProducts(req, res) {
   }
 }
 
+// GET /api/business/:businessId/products/export
+export async function exportProductsToExcel(req, res) {
+  try {
+    const businessId = Number(req.params.businessId);
+    if (!businessId) return res.status(400).json({ message: "businessId inválido" });
+
+    await assertCanAccessBusiness(req, businessId);
+
+    const [products, categories, sections] = await Promise.all([
+      prisma.product.findMany({
+        where: { businessId },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      }),
+      prisma.category.findMany({
+        where: { businessId },
+        select: { id: true, name: true },
+      }),
+      prisma.section.findMany({
+        where: { businessId },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    const catMap = new Map(categories.map((c) => [c.id, c.name]));
+    const secMap = new Map(sections.map((s) => [s.id, s.name]));
+
+    const rows = products.map((p) => ({
+      "categoria":   p.categoryId ? (catMap.get(p.categoryId) ?? "") : "",
+      "seccion":     p.sectionId  ? (secMap.get(p.sectionId)  ?? "") : "",
+      "producto":    p.name,
+      "precio":      p.price !== null ? Number(p.price) : "",
+      "costo":       p.cost  !== null ? Number(p.cost)  : "",
+      "descripcion": p.description ?? "",
+    }));
+
+    const wb = xlsx.utils.book_new();
+    const ws = xlsx.utils.json_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 12 }, { wch: 12 }, { wch: 45 },
+    ];
+    xlsx.utils.book_append_sheet(wb, ws, "Productos");
+
+    const buffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
+    const fecha  = new Date().toISOString().slice(0, 10);
+
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", `attachment; filename="productos-${fecha}.xlsx"`);
+    res.send(buffer);
+  } catch (e) {
+    if (e?.status) {
+      if (e.message === "BUSINESS_NOT_FOUND") return res.status(404).json({ message: "Negocio no encontrado" });
+      if (e.message === "FORBIDDEN")          return res.status(403).json({ message: "No tenés permisos" });
+    }
+    console.error("exportProductsToExcel:", e);
+    return res.status(500).json({ message: "Error exportando productos" });
+  }
+}
+
 // GET /api/products/template (público)
 export function downloadProductTemplate(_req, res) {
   const wb = xlsx.utils.book_new();

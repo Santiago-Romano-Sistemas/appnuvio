@@ -48,8 +48,9 @@ export default function CategoriesPage() {
 
   // crear
   const [newName, setNewName] = useState("");
-  const [newSortOrder, setNewSortOrder] = useState("0");
+  const [newSortOrder, setNewSortOrder] = useState("1");
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [view, setView] = useState<"create" | "list">("create");
 
   // modal de secciones
   const [sectionsModalOpen, setSectionsModalOpen] = useState(false);
@@ -156,7 +157,7 @@ export default function CategoriesPage() {
       } as any);
 
       setNewName("");
-      setNewSortOrder("0");
+      setNewSortOrder("1");
       setNewImageUrl("");
 
       notify.success("Categoría creada ✅");
@@ -227,7 +228,7 @@ export default function CategoriesPage() {
   }
 
   async function persistCategoryOrder(next: Category[]) {
-    const normalized = next.map((c, idx) => ({ ...c, sortOrder: idx }));
+    const normalized = next.map((c, idx) => ({ ...c, sortOrder: idx + 1 }));
 
     setCategories((prev) =>
       prev.map((c) => {
@@ -311,7 +312,32 @@ export default function CategoriesPage() {
           </Card>
         </div>
 
-        <Card>
+        {/* view toggle */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => setView("create")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              view === "create"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            + Crear categoría
+          </button>
+          <button
+            onClick={() => setView("list")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              view === "list"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            📋 Ver lista ({activeCount + inactiveCount})
+          </button>
+        </div>
+
+        {view === "create" && (
+          <Card>
           <div className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-6">
               <label className="block text-sm text-slate-300 mb-1">Nombre</label>
@@ -326,6 +352,8 @@ export default function CategoriesPage() {
             <div className="md:col-span-2">
               <label className="block text-sm text-slate-300 mb-1">Orden</label>
               <input
+                type="number"
+                min="1"
                 value={newSortOrder}
                 onChange={(e) => setNewSortOrder(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -337,7 +365,7 @@ export default function CategoriesPage() {
                 label="Imagen de categoría (opcional)"
                 value={newImageUrl}
                 onChange={setNewImageUrl}
-                hint="Subí una imagen o pegá un link (no mostramos la URL)."
+                hint="Subí una imagen de la categoría."
               />
             </div>
 
@@ -360,7 +388,9 @@ export default function CategoriesPage() {
             </div>
           </div>
         </Card>
+        )}
 
+        {view === "list" && (
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <div className="flex items-center justify-between">
@@ -426,6 +456,7 @@ export default function CategoriesPage() {
             )}
           </Card>
         </div>
+        )}
       </main>
 
       {sectionsModalOpen && selectedCategory && (
@@ -466,7 +497,7 @@ function CategoryRow({
 
   const [name, setName] = useState(category.name);
   const [imageUrl, setImageUrl] = useState(category.imageUrl ?? "");
-  const [sortOrder, setSortOrder] = useState(String(category.sortOrder ?? 0));
+  const [sortOrder, setSortOrder] = useState(String(category.sortOrder ?? 1));
 
   const imgSrc = category.imageUrl ? resolveMediaUrl(category.imageUrl) : null;
 
@@ -475,7 +506,7 @@ function CategoryRow({
     onPatch(category.id, {
       name: name.trim(),
       imageUrl: imageUrl.trim() ? imageUrl.trim() : null,
-      sortOrder: Number(sortOrder) || 0,
+      sortOrder: Number(sortOrder) || 1,
     });
   }
 
@@ -520,7 +551,7 @@ function CategoryRow({
 
             <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-3">
               <span>
-                Orden: <span className="font-mono text-slate-300">{category.sortOrder ?? 0}</span>
+                Orden: <span className="font-mono text-slate-300">{category.sortOrder ?? 1}</span>
               </span>
               <span>
                 ID: <span className="font-mono text-slate-300">{category.id}</span>
@@ -560,7 +591,7 @@ function CategoryRow({
                   setEditing(false);
                   setName(category.name);
                   setImageUrl(category.imageUrl ?? "");
-                  setSortOrder(String(category.sortOrder ?? 0));
+                  setSortOrder(String(category.sortOrder ?? 1));
                 }}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
               >
@@ -590,6 +621,8 @@ function CategoryRow({
           <div className="md:col-span-3">
             <label className="block text-xs text-slate-400 mb-1">Orden</label>
             <input
+              type="number"
+              min="1"
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
               className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -601,7 +634,7 @@ function CategoryRow({
               label="Imagen de categoría (opcional)"
               value={imageUrl}
               onChange={setImageUrl}
-              hint="Subí una imagen o pegá un link (no mostramos la URL)."
+              hint="Subí una imagen de la categoría."
             />
           </div>
         </div>

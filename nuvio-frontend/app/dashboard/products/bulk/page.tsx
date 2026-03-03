@@ -19,7 +19,7 @@ import { notify } from "@/lib/notify";
 import { resolveMediaUrl } from "@/lib/media";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
-type SortField = "name" | "price" | "stock" | "sortOrder";
+type SortField = "name" | "price" | "sortOrder";
 type SortOrder = "asc" | "desc";
 
 export default function BulkEditorPage() {
@@ -64,7 +64,6 @@ export default function BulkEditorPage() {
     name: "",
     price: "",
     cost: "",
-    stock: "",
     categoryId: "",
     status: "ACTIVE" as "ACTIVE" | "INACTIVE",
     description: "",
@@ -132,7 +131,7 @@ export default function BulkEditorPage() {
       let valA: any = (a as any)[sortField];
       let valB: any = (b as any)[sortField];
 
-      if (sortField === "price" || sortField === "stock" || sortField === "sortOrder") {
+      if (sortField === "price" || sortField === "sortOrder") {
         valA = Number(valA) || 0;
         valB = Number(valB) || 0;
       }
@@ -168,7 +167,6 @@ export default function BulkEditorPage() {
       name: product.name,
       price: String(product.price || ""),
       cost: String((product as any).cost || ""),
-      stock: String((product as any).stock ?? ""),
       categoryId: String(product.categoryId ?? ""),
       status: product.status,
       description: product.description || "",
@@ -194,7 +192,6 @@ export default function BulkEditorPage() {
           name: editForm.name.trim(),
           price: editForm.price ? Number(editForm.price) : null,
           cost: editForm.cost ? Number(editForm.cost) : null,
-          stock: editForm.stock ? Number(editForm.stock) : null,
           categoryId: editForm.categoryId ? Number(editForm.categoryId) : null,
           status: editForm.status,
           description: editForm.description.trim() || null,
@@ -544,18 +541,6 @@ export default function BulkEditorPage() {
                       </div>
                     </th>
 
-                    <th
-                      className={`${thBase} cursor-pointer select-none hover:text-indigo-300 transition-colors`}
-                      onClick={() => handleSort("stock")}
-                    >
-                      <div className="flex items-center gap-2">
-                        STOCK
-                        {sortField === "stock" && (
-                          <span className="text-indigo-300 text-base">{sortOrder === "asc" ? "↑" : "↓"}</span>
-                        )}
-                      </div>
-                    </th>
-
                     <th className={thBase}>ESTADO</th>
                   </tr>
                 </thead>
@@ -624,11 +609,7 @@ export default function BulkEditorPage() {
                         )}
                       </td>
 
-                      <td className={tdBase}>
-                        <span className="font-mono text-base text-slate-100 font-semibold">
-                          {(product as any).stock ?? "0"}
-                        </span>
-                      </td>
+
 
                       <td className={tdBase}>
                         <span
@@ -975,26 +956,14 @@ export default function BulkEditorPage() {
                       );
                     })()}
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className={label}>Stock</label>
-                        <input
-                          type="number"
-                          value={editForm.stock}
-                          onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
-                          className={inputBase}
-                        />
-                      </div>
-
-                      <div>
-                        <label className={label}>Orden</label>
-                        <input
-                          type="number"
-                          value={editForm.sortOrder}
-                          onChange={(e) => setEditForm({ ...editForm, sortOrder: e.target.value })}
-                          className={inputBase}
-                        />
-                      </div>
+                    <div>
+                      <label className={label}>Orden</label>
+                      <input
+                        type="number"
+                        value={editForm.sortOrder}
+                        onChange={(e) => setEditForm({ ...editForm, sortOrder: e.target.value })}
+                        className={inputBase}
+                      />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">

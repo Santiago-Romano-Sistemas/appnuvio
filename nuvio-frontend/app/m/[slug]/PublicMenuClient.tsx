@@ -316,6 +316,7 @@ export default function PublicMenuClient({
       cardColor: info.menuConfig?.cardColor || null,
       secondaryColor: info.menuConfig?.secondaryColor || null,
       currencySymbol: symbolFromCurrencyLabel(info.menuConfig?.currency),
+      reviewsEnabled: info.menuConfig?.reviewsEnabled !== false,
     };
   }, [business]);
 
@@ -948,12 +949,14 @@ export default function PublicMenuClient({
             </div>
           )}
 
-          <ReviewsSection
-            slug={slug}
-            theme={theme}
-            primaryColor={businessInfo.primaryColor}
-            cardColor={businessInfo.cardColor}
-          />
+          {businessInfo.reviewsEnabled && (
+            <ReviewsSection
+              slug={slug}
+              theme={theme}
+              primaryColor={businessInfo.primaryColor}
+              cardColor={businessInfo.cardColor}
+            />
+          )}
 
           <p className="mt-6 text-xs text-center opacity-40">
             Hecho con{" "}

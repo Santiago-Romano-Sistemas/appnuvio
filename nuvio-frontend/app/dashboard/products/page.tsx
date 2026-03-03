@@ -47,7 +47,7 @@ export default function ProductsPage() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [businessLabel, setBusinessLabel] = useState<string | null>(null);
+  const [view, setView] = useState<"create" | "list">("create");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export default function ProductsPage() {
   const [newCategoryId, setNewCategoryId] = useState<string>("");
   const [newSectionId, setNewSectionId] = useState<string>(""); // ✨ NUEVO
   const [newDescription, setNewDescription] = useState<string>("");
-  const [newSortOrder, setNewSortOrder] = useState<string>("0");
+  const [newSortOrder, setNewSortOrder] = useState<string>("1");
   const [newImageUrl, setNewImageUrl] = useState<string>("");
 
   // ✨ NUEVO: Secciones para editar
@@ -182,8 +182,6 @@ export default function ProductsPage() {
       const prods = await listProducts();
       setProducts(prods.products ?? []);
 
-      const biz = (cats as any).business ?? (prods as any).business ?? null;
-      setBusinessLabel(biz ? `${biz.name} · ${biz.slug}` : null);
     } catch (e: any) {
       const msg = e?.message || "No se pudieron cargar productos/categorías.";
       console.error(e);
@@ -301,7 +299,7 @@ export default function ProductsPage() {
     setEditCategoryId(p.categoryId == null ? "" : String(p.categoryId));
     setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId)); // ✨ NUEVO
     setEditDescription(p.description ?? "");
-    setEditSortOrder(p.sortOrder == null ? "0" : String(p.sortOrder));
+    setEditSortOrder(p.sortOrder == null ? "1" : String(p.sortOrder));
     setEditImageUrl((p.imageUrl as any) ?? "");
 
     setEditIsFeatured((p as any).isFeatured ?? false);
@@ -438,7 +436,7 @@ export default function ProductsPage() {
   }
 
   async function persistProductOrder(next: Product[]) {
-    const normalized = next.map((p, idx) => ({ ...p, sortOrder: idx }));
+    const normalized = next.map((p, idx) => ({ ...p, sortOrder: idx + 1 }));
 
     setProducts((prev) =>
       prev.map((p) => {
@@ -461,6 +459,27 @@ export default function ProductsPage() {
     } catch (e: any) {
       notify.error(e?.message || "No se pudo guardar el orden");
       await refresh();
+    }
+  }
+
+  async function handleExportExcel() {
+    try {
+      const token = localStorage.getItem("nuvio_token");
+      const businessId = localStorage.getItem("nuvio_business_id");
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+      const res = await fetch(`${apiBase}/api/business/${businessId}/products/export`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Error exportando");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `productos-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      notify.error(e?.message || "No se pudo exportar");
     }
   }
 
@@ -488,6 +507,13 @@ export default function ProductsPage() {
             </button>
           </Link>
 
+          <button
+            onClick={handleExportExcel}
+            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+          >
+            📤 <span className="hidden sm:inline">Exportar </span>Excel
+          </button>
+
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <input
               value={q}
@@ -507,11 +533,6 @@ export default function ProductsPage() {
             </select>
           </div>
 
-          {businessLabel && (
-            <div className="hidden md:block text-xs text-slate-400">
-              Negocio: <span className="font-mono bg-slate-900 px-1 py-0.5 rounded">{businessLabel}</span>
-            </div>
-          )}
         </div>
 
         {error && (
@@ -536,8 +557,32 @@ export default function ProductsPage() {
           </Card>
         </div>
 
+        {/* view toggle */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => setView("create")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              view === "create"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            + Crear producto
+          </button>
+          <button
+            onClick={() => setView("list")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              view === "list"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            📋 Ver lista ({activeCount + inactiveCount})
+          </button>
+        </div>
+
         {/* crear */}
-        <Card>
+        {view === "create" && <Card>
           <div className="grid gap-3 md:grid-cols-12">
             <div className="md:col-span-4">
               <label className="block text-sm text-slate-300 mb-1">Nombre</label>
@@ -551,6 +596,9 @@ export default function ProductsPage() {
             <div className="md:col-span-2">
               <label className="block text-sm text-slate-300 mb-1">Precio de venta</label>
               <input
+                type="number"
+                min="0"
+                step="any"
                 value={newPrice}
                 onChange={(e) => setNewPrice(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -560,6 +608,9 @@ export default function ProductsPage() {
             <div className="md:col-span-2">
               <label className="block text-sm text-slate-300 mb-1">Costo</label>
               <input
+                type="number"
+                min="0"
+                step="any"
                 value={newCost}
                 onChange={(e) => setNewCost(e.target.value)}
                 placeholder="Opcional"
@@ -624,9 +675,11 @@ export default function ProductsPage() {
               </div>
             )}
 
-            <div className="md:col-span-1">
+            <div className="md:col-span-2">
               <label className="block text-sm text-slate-300 mb-1">Orden</label>
               <input
+                type="number"
+                min="1"
                 value={newSortOrder}
                 onChange={(e) => setNewSortOrder(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -647,7 +700,7 @@ export default function ProductsPage() {
                 label="Imagen del producto (opcional)"
                 value={newImageUrl}
                 onChange={setNewImageUrl}
-                hint="Subí una imagen o pegá un link (no mostramos la URL)."
+                hint="Subí una imagen del producto."
               />
             </div>
 
@@ -730,10 +783,10 @@ export default function ProductsPage() {
               </button>
             </div>
           </div>
-        </Card>
+        </Card>}
 
         {/* listas 2 columnas */}
-        <div className="grid gap-4 md:grid-cols-2">
+        {view === "list" && <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-100">Activos ({activeList.length})</h2>
@@ -869,7 +922,7 @@ export default function ProductsPage() {
               />
             )}
           </Card>
-        </div>
+        </div>}
       </main>
     </PageShell>
   );
@@ -1023,7 +1076,7 @@ function ProductRow({
                   Categoría: <span className="font-mono text-slate-300">{categoryLabel}</span>
                 </span>
                 <span>
-                  Orden: <span className="font-mono text-slate-300">{p.sortOrder ?? 0}</span>
+                  Orden: <span className="font-mono text-slate-300">{p.sortOrder ?? 1}</span>
                 </span>
                 <span>
                   ID: <span className="font-mono text-slate-300">{p.id}</span>
@@ -1070,6 +1123,9 @@ function ProductRow({
             <div className="md:col-span-2">
               <label className="block text-xs text-slate-400 mb-1">Precio de venta</label>
               <input
+                type="number"
+                min="0"
+                step="any"
                 value={editPrice}
                 onChange={(e) => setEditPrice(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -1079,6 +1135,9 @@ function ProductRow({
             <div className="md:col-span-2">
               <label className="block text-xs text-slate-400 mb-1">Costo</label>
               <input
+                type="number"
+                min="0"
+                step="any"
                 value={editCost}
                 onChange={(e) => setEditCost(e.target.value)}
                 placeholder="Opcional"
@@ -1143,9 +1202,11 @@ function ProductRow({
               </div>
             )}
 
-            <div className="md:col-span-1">
+            <div className="md:col-span-2">
               <label className="block text-xs text-slate-400 mb-1">Orden</label>
               <input
+                type="number"
+                min="1"
                 value={editSortOrder}
                 onChange={(e) => setEditSortOrder(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -1166,7 +1227,7 @@ function ProductRow({
                 label="Imagen del producto"
                 value={editImageUrl}
                 onChange={setEditImageUrl}
-                hint="Subí una imagen o pegá un link (no mostramos la URL)."
+                hint="Subí una imagen del producto."
               />
             </div>
           </div>

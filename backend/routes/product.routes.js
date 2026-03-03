@@ -10,6 +10,7 @@ import {
   importProductsFromExcel,
   confirmImportProducts,
   downloadProductTemplate,
+  exportProductsToExcel,
 } from "../controllers/product.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { validateBody } from "../middlewares/validate.middleware.js";
@@ -96,6 +97,9 @@ function handleUploadError(err, _req, res, next) {
   
   next();
 }
+
+// Exportar productos a Excel
+router.get("/business/:businessId/products/export", requireAuth, exportProductsToExcel);
 
 // Plantilla Excel (público, sin auth)
 router.get("/products/template", downloadProductTemplate);
