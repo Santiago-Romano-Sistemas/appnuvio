@@ -239,10 +239,12 @@ export default function QRPage() {
         onLogout={handleLogout}
       />
 
-      <main className="space-y-6">
-        <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
-          ← Volver al dashboard
-        </Link>
+      <main className="space-y-8">
+        <div className="pb-2 border-b border-slate-700/40">
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🏠 Volver al Dashboard
+          </Link>
+        </div>
 
         <div className="grid gap-6 md:grid-cols-2">
 

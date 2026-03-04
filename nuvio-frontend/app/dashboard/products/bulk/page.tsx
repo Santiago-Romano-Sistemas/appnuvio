@@ -310,8 +310,11 @@ export default function BulkEditorPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <Link href="/dashboard/products" className={btn}>
-                  ← Volver
+                <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+                  🏠 Volver al Dashboard
+                </Link>
+                <Link href="/dashboard/products" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+                  📦 Volver a Productos
                 </Link>
 
                 <button onClick={loadData} disabled={loading} className={btn}>

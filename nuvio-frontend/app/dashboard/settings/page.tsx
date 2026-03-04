@@ -165,12 +165,12 @@ export default function AccountSettingsPage() {
       />
 
       <main className="space-y-6">
-        <div className="flex items-center justify-between">
-          <Link href="/dashboard" className="text-indigo-400 underline hover:text-indigo-300 text-sm">
-            ← Volver al dashboard
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🏠 Volver al Dashboard
           </Link>
-          <Link href="/dashboard/settings/menu" className="text-sm text-slate-300 hover:text-white underline">
-            Configuración del Menú →
+          <Link href="/dashboard/settings/menu" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🎨 Ir a Configurar el Menú
           </Link>
         </div>
 

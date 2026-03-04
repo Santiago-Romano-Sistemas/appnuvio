@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual de Usuario - Nuvio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0B0E14',
+                        darker: '#080A0F',
+                        card: '#151A27',
+                        cardHover: '#1A2132',
+                        primary: '#5E48E8',
+                        primaryHover: '#4A35D4',
+                        textMain: '#F3F4F6',
+                        textMuted: '#9CA3AF',
+                        success: '#10B981'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0B0E14; color: #F3F4F6; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0B0E14; }
+        ::-webkit-scrollbar-thumb { background: #1A2132; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #5E48E8; }
+
+        /* Print styles for exporting to PDF */
+        @media print {
+            body { background-color: white !important; color: black !important; }
+            .sidebar { display: none !important; }
+            .main-content { margin-left: 0 !important; padding: 0 !important; width: 100% !important; }
+            .bg-card { background-color: #f3f4f6 !important; border: 1px solid #e5e7eb !important; color: black !important; }
+            .text-textMuted { color: #4b5563 !important; }
+            h1, h2, h3 { color: black !important; break-after: avoid; }
+            .page-break { page-break-before: always; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar fixed inset-y-0 left-0 w-72 bg-darker border-r border-gray-800 overflow-y-auto z-10 hidden md:block">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 rounded-full border-2 border-primary flex items-center justify-center">
+                    <div class="w-6 h-6 border-[3px] border-white rounded-full border-t-transparent animate-spin" style="animation-duration: 3s;"></div>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">nuvio</h1>
+            </div>
+            
+            <p class="text-xs font-semibold text-textMuted uppercase tracking-wider mb-4">Contenidos</p>
+            <nav class="space-y-1">
+                <a href="#intro" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">1. Introducción</a>
+                <a href="#dashboard" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">2. Dashboard</a>
+                <a href="#productos" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">3. Gestionar Productos</a>
+                <a href="#categorias" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">4. Categorías</a>
+                <a href="#editor" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">5. Editor Masivo</a>
+                <a href="#configurar" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">6. Configurar Menú</a>
+                <a href="#qr" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">7. Código QR</a>
+                <a href="#cuenta" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">8. Mi Cuenta</a>
+                <a href="#analitica" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">9. Analítica</a>
+                <a href="#menu-publico" class="block px-3 py-2 rounded-lg text-sm text-textMain hover:bg-cardHover hover:text-primary transition-colors">10. Menú Público (Cliente)</a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content flex-1 md:ml-72 p-8 md:p-16 max-w-5xl">
+        
+        <!-- Header -->
+        <header class="mb-16 border-b border-gray-800 pb-8">
+            <div class="inline-block bg-primary/20 text-primary px-3 py-1 rounded-full text-sm font-medium mb-4">Versión 2.0</div>
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Manual de Usuario</h1>
+            <p class="text-xl text-textMuted">Todo lo que necesitás saber para gestionar tu menú digital y potenciar tu negocio.</p>
+            
+            <div class="mt-8 p-4 bg-card border border-gray-800 rounded-xl flex items-start gap-4 no-print">
+                <svg class="w-6 h-6 text-primary flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <p class="text-sm text-textMuted">Tip: Presioná <kbd class="bg-gray-800 px-2 py-1 rounded text-textMain">Ctrl</kbd> + <kbd class="bg-gray-800 px-2 py-1 rounded text-textMain">P</kbd> para imprimir este documento o guardarlo como PDF en alta calidad.</p>
+            </div>
+        </header>
+
+        <!-- Section 1 -->
+        <section id="intro" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <span class="bg-card w-10 h-10 rounded-lg flex items-center justify-center text-primary text-xl border border-gray-800">1</span>
+                Introducción a Nuvio
+            </h2>
+            <p class="text-textMuted leading-relaxed mb-6">Nuvio es la plataforma definitiva para crear y gestionar tu menú digital. Tus clientes pueden acceder desde cualquier dispositivo a través de un link o código QR, ver tus productos, y enviarte pedidos directos por WhatsApp.</p>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-card p-6 rounded-xl border border-gray-800">
+                    <h3 class="font-bold text-lg mb-2 text-white">📱 Menú digital</h3>
+                    <p class="text-sm text-textMuted">Tu carta siempre actualizada, accesible desde cualquier celular sin descargar nada.</p>
+                </div>
+                <div class="bg-card p-6 rounded-xl border border-gray-800">
+                    <h3 class="font-bold text-lg mb-2 text-white">💬 Pedidos por WhatsApp</h3>
+                    <p class="text-sm text-textMuted">Los clientes arman su carrito y te envían el pedido completo por mensaje.</p>
+                </div>
+                <div class="bg-card p-6 rounded-xl border border-gray-800">
+                    <h3 class="font-bold text-lg mb-2 text-white">⚡ Gestión Eficiente</h3>
+                    <p class="text-sm text-textMuted">Importación masiva por Excel, control de stock y editor masivo avanzado.</p>
+                </div>
+                <div class="bg-card p-6 rounded-xl border border-gray-800">
+                    <h3 class="font-bold text-lg mb-2 text-white">📊 Analítica</h3>
+                    <p class="text-sm text-textMuted">Datos en tiempo real para entender cuánta gente te visita y qué compran.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2 -->
+        <section id="dashboard" class="mb-16 page-break">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <span class="bg-card w-10 h-10 rounded-lg flex items-center justify-center text-primary text-xl border border-gray-800">2</span>
+                El Dashboard Principal
+            </h2>
+            <p class="text-textMuted leading-relaxed mb-6">El Dashboard es tu pantalla principal. Desde ahí podés acceder a todas las secciones de administración de Nuvio.</p>
+            
+            <div class="bg-card border border-gray-800 rounded-xl overflow-hidden mb-6">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-darker border-b border-gray-800 text-xs uppercase tracking-wider text-textMuted">
+                            <th class="p-4 font-semibold">Sección</th>
+                            <th class="p-4 font-semibold">¿Para qué sirve?</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm divide-y divide-gray-800">
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">🏠 Dashboard</td>
+                            <td class="p-4 text-textMuted">Resumen general y acceso rápido a módulos.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">📦 Productos</td>
+                            <td class="p-4 text-textMuted">Crear, editar catálogo e importar desde Excel.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">🏷️ Categorías</td>
+                            <td class="p-4 text-textMuted">Organizar productos en categorías y subcategorías.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">📝 Editor Masivo</td>
+                            <td class="p-4 text-textMuted">Editar múltiples precios o estados a la vez.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">📊 Analítica</td>
+                            <td class="p-4 text-textMuted">Ver estadísticas de visitas y conversiones.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">📱 QR</td>
+                            <td class="p-4 text-textMuted">Generar y descargar tu código QR personalizado.</td>
+                        </tr>
+                        <tr class="hover:bg-cardHover transition-colors">
+                            <td class="p-4 font-medium text-white flex items-center gap-2">🎨 Configurar Menú</td>
+                            <td class="p-4 text-textMuted">Logo, redes, mapa, horarios y colores del menú.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 3 -->
+        <section id="productos" class="mb-16 page-break">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <span class="bg-card w-10 h-10 rounded-lg flex items-center justify-center text-primary text-xl border border-gray-800">3</span>
+                Gestión de Productos
+            </h2>
+            <p class="text-textMuted leading-relaxed mb-6">Creá, editá, activá/desactivá, reordená y eliminá productos.</p>
+
+            <div class="mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-white">A. Crear o editar un producto individual</h3>
+                <ol class="space-y-4 pl-4 border-l-2 border-gray-800">
+                    <li class="pl-4 relative">
+                        <span class="absolute -left-[25px] top-0 bg-primary w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white">1</span>
+                        <p class="text-textMuted">Hacé clic en el botón <strong class="text-primary">+ Crear producto</strong>.</p>
+                    </li>
+                    <li class="pl-4 relative">
+                        <span class="absolute -left-[25px] top-0 bg-primary w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white">2</span>
+                        <p class="text-textMuted">Completá: <strong>Nombre</strong>, <strong>Precio de venta</strong> y <strong>Costo</strong>. <br><span class="text-xs text-primary">Tip: Nuvio calculará automáticamente tu porcentaje de Ganancia si ingresás el costo.</span></p>
+                    </li>
+                    <li class="pl-4 relative">
+                        <span class="absolute -left-[25px] top-0 bg-primary w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white">3</span>
+                        <p class="text-textMuted">Asigná la <strong>Categoría</strong>, <strong>Subcategoría</strong> y escribí una buena <strong>Descripción</strong>.</p>
+                    </li>
+                    <li class="pl-4 relative">
+                        <span class="absolute -left-[25px] top-0 bg-primary w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white">4</span>
+                        <p class="text-textMuted"><strong>Atributos especiales:</strong> Tildá si es <em>Destacado</em>, si está <em>Disponible</em>, o si está <em>En oferta</em> (esto suma un badge visual llamativo en el menú).</p>
+                    </li>
+                    <li class="pl-4 relative">
+                        <span class="absolute -left-[25px] top-0 bg-primary w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white">5</span>
+                        <p class="text-textMuted"><strong>Modalidad de entrega:</strong> Definí si aplica para envío, retiro o consumir en local.</p>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="bg-card p-6 rounded-xl border border-gray-800 relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-success text-white text-xs font-bold px-3 py-1 rounded-bl-lg">NUEVO</div>
+                <h3 class="text-xl font-semibold mb-4 text-white">B. Importación Masiva desde Excel</h3>
+                <p class="text-textMuted mb-4 text-sm">Ideal para la carga inicial o si manejás un catálogo muy grande.</p>
+                <ul class="space-y-2 text-sm text-textMuted">
+                    <li class="flex gap-2"><svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <span>Descargá el <strong>Modelo Excel</strong> desde el botón verde.</span></li>
+                    <li class="flex gap-2"><svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <span>Completá las columnas estrictamente en <strong>minúsculas</strong>.</span></li>
+                    <li class="flex gap-2"><svg class="w-5 h-5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> <span>Subí el archivo, verificá la vista previa (Preview) y confirmá.</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Section 5 -->
+        <section id="editor" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <span class="bg-card w-10 h-10 rounded-lg flex items-center justify-center text-primary text-xl border border-gray-800">5</span>
+                Editor Masivo
+            </h2>
+            <p class="text-textMuted leading-relaxed mb-6">Herramienta premium para ajustes rápidos por inflación o cambios de temporada. Tildá varios productos de la lista y aplicá cambios en bloque:</p>
+            
+            <div class="grid md:grid-cols-2 gap-4">
+                <div class="p-5 bg-darker border border-gray-800 rounded-lg border-t-4 border-t-primary">
+                    <h4 class="font-bold text-white mb-2">💰 Ajustar Precios</h4>
+                    <p class="text-sm text-textMuted">Ingresá un porcentaje (+ o -). Podés usar la función inteligente de <strong>redondeo</strong> para fijarlos al $10, $50 o $100 más cercano automáticamente.</p>
+                </div>
+                <div class="p-5 bg-darker border border-gray-800 rounded-lg border-t-4 border-t-primary">
+                    <h4 class="font-bold text-white mb-2">⚡ Estados Rápidos</h4>
+                    <p class="text-sm text-textMuted">Cambialos de categoría, marcalos como no disponibles, destacalos o eliminalos todos juntos con un solo clic.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6 -->
+        <section id="configurar" class="mb-16 page-break">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <span class="bg-card w-10 h-10 rounded-lg flex items-center justify-center text-primary text-xl border border-gray-800">6</span>
+                Configurar el Menú
+            </h2>
+            <p class="text-textMuted leading-relaxed mb-6">Llevá tu identidad de marca al entorno digital desde estas pestañas:</p>
+
+            <div class="space-y-4">
+                <div class="flex items-start gap-4 p-4 bg-card rounded-lg border border-gray-800">
+                    <div class="bg-darker p-2 rounded text-primary">1</div>
+                    <div>
+                        <h4 class="font-bold text-white">Información & Redes</h4>
+                        <p class="text-sm text-textMuted">Tu Logo, tu Slug (URL), Descripción y los links a todas tus redes sociales. <strong>¡Es vital poner bien tu WhatsApp aquí!</strong></p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4 p-4 bg-card rounded-lg border border-gray-800">
+                    <div class="bg-darker p-2 rounded text-primary">2</div>
+                    <div>
+                        <h4 class="font-bold text-white">Ubicación & Horarios</h4>
+                        <p class="text-sm text-textMuted">Pega el código iframe de Google Maps. Configurá días y horas de atención (permite agregar turnos cortados).</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-4 p-4 bg-card rounded-lg border border-gray-800">
+                    <div class="bg-darker p-2 rounded text-primary">3</div>
+                    <div>
+                        <h4 class="font-bold text-white">Apariencia</h4>
+                        <p class="text-sm text-textMuted">Elegí los colores exactos de tu marca (Color principal, de tarjetas y botones) y definí si preferís que el menú abra en tema Oscuro o Claro por defecto.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 7 & 8 -->
+        <div class="grid md:grid-cols-2 gap-8 mb-16">
+            <section id="qr">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2 text-white">📱 7. Código QR</h2>
+                <p class="text-sm text-textMuted mb-4">Generá tu código para imprimir. Nuvio incrusta tu logo en el centro automáticamente.</p>
+                <ul class="text-sm text-textMuted space-y-2 list-disc pl-5">
+                    <li>Usá <strong>Presets rápidos</strong> o elegí tus colores.</li>
+                    <li>Exportá en <strong>PNG</strong> para digital.</li>
+                    <li>Exportá en <strong>SVG</strong> para imprenta profesional (no pierde calidad).</li>
+                </ul>
+            </section>
+            
+            <section id="cuenta">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2 text-white">⚙️ 8. Mi Cuenta</h2>
+                <p class="text-sm text-textMuted mb-4">Ajustes administrativos y de seguridad del panel.</p>
+                <ul class="text-sm text-textMuted space-y-2 list-disc pl-5">
+                    <li>Cambiá tu contraseña.</li>
+                    <li>Elegí la <strong>Moneda de referencia</strong> (ej. $).</li>
+                    <li>Activá o desactivá el <strong>Módulo de Reseñas</strong> en el menú público.</li>
+                </ul>
+            </section>
+        </div>
+
+        <!-- Section 10 -->
+        <section id="menu-publico" class="mb-16 page-break">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3 text-primary">
+                La Experiencia del Cliente
+            </h2>
+            <div class="bg-gradient-to-r from-card to-darker p-8 rounded-2xl border border-gray-800 shadow-xl">
+                <p class="text-white text-lg font-medium mb-6">El menú público es la cara visible de tu negocio. No requiere descargas ni registros. Es rápido y está optimizado para vender.</p>
+                
+                <h3 class="font-bold text-white mb-3">Navegación</h3>
+                <p class="text-sm text-textMuted mb-6">Los clientes pueden alternar el modo oscuro/claro, buscar por nombre, ver tu mapa interactivo y leer las <strong>reseñas</strong> de otros clientes (si lo activaste) para generar confianza.</p>
+
+                <h3 class="font-bold text-white mb-3">El proceso de compra (Carrito a WhatsApp)</h3>
+                <ol class="space-y-4 pl-4 text-sm text-textMuted relative border-l border-gray-700">
+                    <li class="pl-6 relative">
+                        <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary"></div>
+                        El cliente agrega productos tocando el botón de <strong class="text-white">"+"</strong>.
+                    </li>
+                    <li class="pl-6 relative">
+                        <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary"></div>
+                        Aparece el botón flotante <strong class="text-white">"Ver pedido"</strong>. Al hacer clic, se abre el carrito.
+                    </li>
+                    <li class="pl-6 relative">
+                        <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary"></div>
+                        Revisa su pedido, ajusta cantidades y ve el total estimado.
+                    </li>
+                    <li class="pl-6 relative">
+                        <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary"></div>
+                        Presiona <strong class="text-success">"Enviar pedido por WhatsApp"</strong>.
+                    </li>
+                    <li class="pl-6 relative">
+                        <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-success"></div>
+                        <strong class="text-white">¡Listo!</strong> Nuvio redacta un mensaje detallado con los precios y abre el chat de WhatsApp del cliente directo hacia tu negocio.
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center pt-8 border-t border-gray-800 text-textMuted text-sm">
+            <p>Hecho con <strong class="text-white">Nuvio</strong>. Tu menú digital inteligente.</p>
+            <p class="mt-2">¿Dudas? Contactanos por WhatsApp desde el botón de Soporte en tu panel.</p>
+        </footer>
+
+    </main>
+
+</body>
+</html>

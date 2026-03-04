@@ -301,8 +301,8 @@ export default function CategoriesPage() {
 
       <main className="space-y-6">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
-            ← Volver al dashboard
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🏠 Volver al Dashboard
           </Link>
 
           <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -655,7 +655,7 @@ function CategoryRow({
               onClick={() => onOpenSections(category)}
               className="rounded-lg border border-blue-800 bg-blue-950/40 px-3 py-1.5 text-sm text-blue-200 hover:bg-blue-950/60"
             >
-              🗂️ Secciones
+              🗂️ Subcategorías
             </button>
           )}
 

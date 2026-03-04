@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
 
 type HeaderUser = {
@@ -49,6 +50,17 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
 
         {/* Acciones */}
         <div className="flex items-center gap-2 shrink-0">
+
+          {/* Manual */}
+          <Link
+            href="/manual"
+            target="_blank"
+            title="Manual de usuario"
+            className="h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2"
+          >
+            <span className="text-base leading-none">📖</span>
+            <span className="hidden md:inline text-sm font-medium">Manual</span>
+          </Link>
 
           {/* WhatsApp soporte */}
           <a

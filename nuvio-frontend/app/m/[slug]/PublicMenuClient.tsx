@@ -241,14 +241,14 @@ function ProductRow({
 
   return (
     <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
-      <div className="flex min-h-36">
+      <div className="flex min-h-40">
         {/* Left: text content */}
         <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
           <div className="space-y-1">
             <div className="flex items-start flex-wrap gap-1">
               <span className="font-bold text-base leading-snug">{p.name}</span>
               {p.isOnSale && (
-                <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-red-500 text-white shrink-0 shadow-sm">
+                <span className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold bg-red-500 text-white shrink-0 shadow-md">
                   🔥 Oferta
                 </span>
               )}
@@ -259,7 +259,7 @@ function ProductRow({
             {(p.deliveryModes?.length ?? 0) > 0 && (
               <div className="flex flex-wrap gap-1 mt-0.5">
                 {p.deliveryModes!.map((mode) => (
-                  <span key={mode} className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs border ${
+                  <span key={mode} className={`inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium border ${
                     theme === "dark"
                       ? "border-slate-600 bg-slate-900/50 text-slate-400"
                       : theme === "light"
@@ -567,14 +567,14 @@ export default function PublicMenuClient({
       {/* Sticky category tabs */}
       {(filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
         <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
-          <div className="mx-auto max-w-5xl px-4">
+          <div className="mx-auto max-w-6xl px-4">
             <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
               {filteredCategories.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-3.5 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                 >
                   {c.name}
                 </button>
@@ -583,7 +583,7 @@ export default function PublicMenuClient({
                 <button
                   type="button"
                   onClick={() => document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-3.5 py-1.5 text-sm font-medium rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                 >
                   Otros
                 </button>
@@ -593,13 +593,13 @@ export default function PublicMenuClient({
         </div>
       )}
 
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 py-8">
 
         {/* ── Header ── */}
         <header className="space-y-4 mb-8">
           {businessInfo.logo && (
             <div className="flex justify-center">
-              <img src={businessInfo.logo} alt={business.name} className="h-24 w-auto object-contain rounded-2xl" />
+              <img src={businessInfo.logo} alt={business.name} className="h-36 w-auto object-contain rounded-2xl" />
             </div>
           )}
 
@@ -619,37 +619,37 @@ export default function PublicMenuClient({
           {(businessInfo.instagram || businessInfo.facebook || businessInfo.website || businessInfo.telegram || businessInfo.twitterX || businessInfo.contactEmail) && (
             <div className="flex flex-wrap gap-2">
               {businessInfo.instagram && (
-                <a href={businessInfo.instagram.startsWith("http") ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={businessInfo.instagram.startsWith("http") ? businessInfo.instagram : `https://instagram.com/${businessInfo.instagram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
                   Instagram
                 </a>
               )}
               {businessInfo.facebook && (
-                <a href={businessInfo.facebook.startsWith("http") ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={businessInfo.facebook.startsWith("http") ? businessInfo.facebook : `https://facebook.com/${businessInfo.facebook}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
                   Facebook
                 </a>
               )}
               {businessInfo.twitterX && (
-                <a href={businessInfo.twitterX.startsWith("http") ? businessInfo.twitterX : `https://x.com/${businessInfo.twitterX.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={businessInfo.twitterX.startsWith("http") ? businessInfo.twitterX : `https://x.com/${businessInfo.twitterX.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                   Twitter / X
                 </a>
               )}
               {businessInfo.telegram && (
-                <a href={businessInfo.telegram.startsWith("http") ? businessInfo.telegram : `https://t.me/${businessInfo.telegram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={businessInfo.telegram.startsWith("http") ? businessInfo.telegram : `https://t.me/${businessInfo.telegram.replace("@", "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
                   Telegram
                 </a>
               )}
               {businessInfo.contactEmail && (
-                <a href={`mailto:${businessInfo.contactEmail}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={`mailto:${businessInfo.contactEmail}`} className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                   Email
                 </a>
               )}
               {businessInfo.website && (
-                <a href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
+                <a href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
                   Sitio web
                 </a>
@@ -686,16 +686,16 @@ export default function PublicMenuClient({
                 <button
                   key={th}
                   onClick={() => { setTheme(th); setCustomBg(false); setCustomCard(false); setCustomSecondary(false); }}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${theme === th && !customAll ? (th === "dark" ? "bg-slate-700 border-slate-600 text-slate-100" : "bg-gray-200 border-gray-400 text-gray-900") : t.button}`}
+                  className={`flex items-center gap-1 px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${theme === th && !customAll ? (th === "dark" ? "bg-slate-700 border-slate-600 text-slate-100" : "bg-gray-200 border-gray-400 text-gray-900") : t.button}`}
                 >
                   {icon} {label}
                 </button>
               ))}
               <button
                 onClick={() => setCustomAll((s) => !s)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${customAll ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-400" : t.button}`}
+                className={`flex items-center gap-1 px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${customAll ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-400" : t.button}`}
               >
-                🎨 Custom
+                🎨 Personalizado
               </button>
             </div>
           </div>
@@ -772,8 +772,8 @@ export default function PublicMenuClient({
                   <div>
                     {cat.sections && cat.sections.length > 0 && cat.sections.map((section) => (
                       <div key={section.id}>
-                        <div className={`px-4 py-3 border-b ${t.sectionHeader}`}>
-                          <h3 className="text-sm font-semibold">{section.name}</h3>
+                        <div className={`px-5 py-3.5 border-b border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
+                          <h3 className="text-base font-bold">{section.name}</h3>
                         </div>
                         {section.products.length > 0 && (
                           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
@@ -788,8 +788,8 @@ export default function PublicMenuClient({
                     {cat.products.length > 0 && (
                       <>
                         {cat.sections && cat.sections.length > 0 && (
-                          <div className={`px-4 py-3 border-b border-t ${t.sectionHeader}`}>
-                            <h3 className="text-sm font-semibold">Sin subcategoría</h3>
+                          <div className={`px-5 py-3.5 border-b border-t border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
+                            <h3 className="text-base font-bold">Sin subcategoría</h3>
                           </div>
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">

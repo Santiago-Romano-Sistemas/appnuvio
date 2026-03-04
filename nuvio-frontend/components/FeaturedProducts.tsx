@@ -54,43 +54,43 @@ export function FeaturedProducts({
 
   return (
     <section className={`rounded-2xl border overflow-hidden ${t.card} mb-6`}>
-      <div className="px-4 py-3 border-b border-current/20">
+      <div className="px-5 py-4 border-b border-current/20">
         <div className="flex items-center gap-2">
           <span className="text-xl">⭐</span>
-          <h2 className="text-lg font-bold">Productos Destacados</h2>
+          <h2 className="text-xl font-bold">Productos Destacados</h2>
           <span className={`ml-auto text-xs px-2 py-1 rounded-full border ${t.badge}`}>
             {products.length} {products.length === 1 ? "producto" : "productos"}
           </span>
         </div>
       </div>
 
-      <div className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="p-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {products.map((product) => {
             const priceLabel = product.price != null ? moneyArs(product.price) : null;
 
             return (
               <div
                 key={product.id}
-                className={`rounded-xl border p-4 ${t.productCard} hover:shadow-md transition-shadow`}
+                className={`rounded-xl border p-5 ${t.productCard} hover:shadow-md transition-shadow`}
               >
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-4">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
                       alt={product.name}
-                      className="h-16 w-16 rounded-lg object-cover shrink-0"
+                      className="h-24 w-24 rounded-xl object-cover shrink-0"
                     />
                   ) : (
-                    <div className="h-16 w-16 rounded-lg bg-linear-to-br from-indigo-500/20 to-purple-500/20 shrink-0 flex items-center justify-center text-2xl">
+                    <div className="h-24 w-24 rounded-xl bg-linear-to-br from-indigo-500/20 to-purple-500/20 shrink-0 flex items-center justify-center text-3xl">
                       ⭐
                     </div>
                   )}
 
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold truncate">{product.name}</div>
+                    <div className="font-bold text-base leading-snug">{product.name}</div>
                     {priceLabel && (
-                      <div className="mt-1 text-lg font-bold text-indigo-400">
+                      <div className="mt-1.5 text-2xl font-bold text-indigo-400">
                         {priceLabel}
                       </div>
                     )}

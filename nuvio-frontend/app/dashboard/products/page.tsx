@@ -245,7 +245,7 @@ export default function ProductsPage() {
 
     // ✨ NUEVO: sectionId
     const secId = newSectionId.trim() === "" ? null : Number(newSectionId);
-    if (newSectionId.trim() !== "" && Number.isNaN(secId as any)) return notify.error("Sección inválida.");
+    if (newSectionId.trim() !== "" && Number.isNaN(secId as any)) return notify.error("Subcategoría inválida.");
 
     try {
       setLoading(true);
@@ -340,7 +340,7 @@ export default function ProductsPage() {
 
     // ✨ NUEVO: sectionId
     const secId = editSectionId.trim() === "" ? null : Number(editSectionId);
-    if (editSectionId.trim() !== "" && Number.isNaN(secId as any)) return notify.error("Sección inválida.");
+    if (editSectionId.trim() !== "" && Number.isNaN(secId as any)) return notify.error("Subcategoría inválida.");
 
     try {
       setLoading(true);
@@ -497,8 +497,8 @@ export default function ProductsPage() {
       <main className="space-y-6">
         {/* top bar */}
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
-            ← Volver al dashboard
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🏠 Volver al Dashboard
           </Link>
 
           <Link href="/dashboard/products/import">
@@ -658,7 +658,7 @@ export default function ProductsPage() {
             {/* ✨ NUEVO: Dropdown de secciones */}
             {newCategoryId && newCategoryId !== "" && (
               <div className="md:col-span-3">
-                <label className="block text-sm text-slate-300 mb-1">Sección</label>
+                <label className="block text-sm text-slate-300 mb-1">Subcategoría</label>
                 <select
                   value={newSectionId}
                   onChange={(e) => setNewSectionId(e.target.value)}
@@ -938,7 +938,7 @@ export default function ProductsPage() {
                 </div>
                 {editCategoryId && (
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Sección</label>
+                    <label className="block text-xs text-slate-400 mb-1">Subcategoría</label>
                     <select value={editSectionId} onChange={(e) => setEditSectionId(e.target.value)} disabled={loadingSections}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-50">
                       <option value="">(sin sección)</option>

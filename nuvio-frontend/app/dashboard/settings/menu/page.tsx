@@ -154,7 +154,11 @@ export default function MenuSettingsPage() {
         setAddress(b.address ?? "");
         setWhatsapp((b as any).whatsapp ?? "");
         setDescription((b as any).description ?? "");
-        setLogo((b as any).logo ?? "");
+        const logoVal = (b as any).logo ?? "";
+        setLogo(logoVal);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("nuvio_business_logo", logoVal);
+        }
         setInstagram((b as any).instagram ?? "");
         setFacebook((b as any).facebook ?? "");
         setWebsite((b as any).website ?? "");
@@ -250,6 +254,7 @@ export default function MenuSettingsPage() {
       setSlug(updated.slug);
       localStorage.setItem("nuvio_business_name", cleanName);
       localStorage.setItem("nuvio_business_slug", updated.slug);
+      localStorage.setItem("nuvio_business_logo", logo.trim());
       notify.success("Guardado ✅");
     } catch (e: any) {
       notify.error(e?.message || "Error guardando");
@@ -285,12 +290,12 @@ export default function MenuSettingsPage() {
 
       <main className="space-y-6">
         {/* Nav + back links */}
-        <div className="flex items-center justify-between">
-          <Link href="/dashboard" className="text-indigo-400 underline hover:text-indigo-300 text-sm">
-            ← Volver al dashboard
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            🏠 Volver al Dashboard
           </Link>
-          <Link href="/dashboard/settings" className="text-sm text-slate-300 hover:text-white underline">
-            ← Configuración de Cuenta
+          <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+            ⚙️ Ir a Mi Cuenta
           </Link>
         </div>
 

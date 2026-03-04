@@ -10,7 +10,7 @@ interface PageShellProps {
 }
 
 const NAV_LINKS = [
-  { label: "Dashboard",        href: "/dashboard",               icon: "⊞" },
+  { label: "Dashboard",        href: "/dashboard",               icon: "🏠" },
   { label: "Productos",        href: "/dashboard/products",      icon: "📦" },
   { label: "Categorías",       href: "/dashboard/categories",    icon: "🏷️" },
   { label: "Editor Masivo",    href: "/dashboard/products/bulk", icon: "📝" },
@@ -52,10 +52,13 @@ export function PageShell({ children }: PageShellProps) {
         {/* ── Sidebar: desktop only ── */}
         <aside className="hidden lg:flex lg:flex-col lg:w-56 lg:shrink-0 border-r border-slate-800/60 py-6 px-3 gap-0.5">
           {/* Logo / brand */}
-          <div className="px-3 mb-5">
-            <span className="text-lg font-semibold text-slate-100 tracking-tight">Nuvio</span>
-            <div className="text-xs text-slate-500 mt-0.5">Panel de control</div>
-          </div>
+          <Link href="/dashboard" className="px-3 mb-6 block group">
+            <img
+              src="/nuvio-logo-full.png"
+              alt="Nuvio"
+              className={`h-14 w-auto object-contain opacity-90 group-hover:opacity-100 transition-opacity ${theme !== "light" ? "invert" : ""}`}
+            />
+          </Link>
 
           {/* Primary nav */}
           <nav className="flex flex-col gap-0.5">
