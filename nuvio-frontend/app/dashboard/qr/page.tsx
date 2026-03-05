@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
+import { useTheme } from "@/context/ThemeContext";
 import QRCode from "qrcode";
 
 type StoredUser = { name: string; email: string };
@@ -20,6 +21,15 @@ const QR_SIZES = {
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** Returns true if a hex color is perceptually light (use dark text on it) */
+function isLightHex(hex: string): boolean {
+  const h = hex.replace("#", "").padEnd(6, "0");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 128;
+}
 
 async function generateRawQR(
   url: string, size: number, dark: string, light: string,
@@ -50,23 +60,21 @@ async function composeWithLogo(
 
       const logo = new Image();
       logo.onload = () => {
-        const logoSize = size * 0.13;         // logo = 13% del QR (compacto como competencia)
-        const pad      = logoSize * 0.35;     // padding mínimo
-        const r        = logoSize / 2 + pad;  // radio del círculo
+        const logoSize = size * 0.13;
+        const pad      = logoSize * 0.35;
+        const r        = logoSize / 2 + pad;
         const cx = size / 2;
         const cy = size / 2;
 
-        // Círculo de fondo pequeño y ajustado
         ctx.fillStyle = bgColor;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
 
-        // Logo centrado
         ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
         resolve(canvas.toDataURL("image/png"));
       };
-      logo.onerror = () => resolve(qrDataUrl); // fallback sin logo
+      logo.onerror = () => resolve(qrDataUrl);
       logo.src = "/nuvio-icon-100.png";
     };
     qrImg.src = qrDataUrl;
@@ -77,6 +85,8 @@ async function composeWithLogo(
 
 export default function QRPage() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const [user, setUser]                 = useState<StoredUser | null>(null);
   const [slug, setSlug]                 = useState("");
@@ -86,8 +96,10 @@ export default function QRPage() {
   const [bgColor, setBgColor] = useState("#FFFFFF");
   const [size,    setSize]    = useState<QRSize>("medium");
 
-  const [rawQrUrl,   setRawQrUrl]   = useState(""); // QR puro
-  const [finalQrUrl, setFinalQrUrl] = useState(""); // QR con logo
+  const [rawQrUrl,   setRawQrUrl]   = useState("");
+  const [finalQrUrl, setFinalQrUrl] = useState("");
+
+  const defaultsSet = useRef(false);
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -103,6 +115,19 @@ export default function QRPage() {
       router.replace("/login");
     }
   }, [router]);
+
+  // ── Theme-aware default QR colors (set once when theme is known) ──────────
+  useEffect(() => {
+    if (!defaultsSet.current && theme) {
+      defaultsSet.current = true;
+      if (theme === "light") {
+        // Light mode: classic black QR on white (card preview shows as white card)
+        setColor("#000000");
+        setBgColor("#FFFFFF");
+      }
+      // Dark mode: keep defaults (#000000 / #FFFFFF — dark card preview is fine)
+    }
+  }, [theme]);
 
   const handleLogout = () => {
     ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name"]
@@ -157,6 +182,11 @@ export default function QRPage() {
     if (!w) { notify.error("No se pudo abrir ventana de impresión"); return; }
 
     const publicUrl = `${window.location.origin}/m/${slug}`;
+    // Compute text colors based on card background (= color)
+    const cardIsLight = isLightHex(color);
+    const textColor = cardIsLight ? "#1e293b" : "#ffffff";
+    const subTextColor = cardIsLight ? "rgba(30,41,59,0.6)" : "rgba(255,255,255,0.45)";
+    const dividerColor = cardIsLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.2)";
 
     w.document.write(`<!DOCTYPE html>
 <html>
@@ -170,7 +200,7 @@ export default function QRPage() {
       min-height:100vh; background:#f0ece4;
     }
     .card {
-      background:${color}; color:#fff;
+      background:${color}; color:${textColor};
       padding:2.75rem 2.25rem 2.5rem;
       border-radius:1.5rem; text-align:center;
       max-width:420px; width:100%;
@@ -183,7 +213,7 @@ export default function QRPage() {
     }
     .scan-label {
       font-size:0.7rem; letter-spacing:0.22em;
-      text-transform:uppercase; opacity:0.5;
+      text-transform:uppercase; color:${subTextColor};
       margin-bottom:1.875rem;
     }
     .qr-wrap {
@@ -193,11 +223,11 @@ export default function QRPage() {
     .qr-wrap img { display:block; width:260px; height:260px; }
     .divider {
       width:2.5rem; height:1.5px;
-      background:rgba(255,255,255,0.2);
+      background:${dividerColor};
       margin:0 auto 1.25rem; border-radius:2px;
     }
-    .info { font-size:0.8125rem; line-height:1.8; opacity:0.75; }
-    .url  { font-weight:800; font-size:0.875rem; opacity:1; word-break:break-all; }
+    .info { font-size:0.8125rem; line-height:1.8; color:${subTextColor}; }
+    .url  { font-weight:800; font-size:0.875rem; color:${textColor}; word-break:break-all; }
     @media print { body { background:white; } .card { box-shadow:none; } }
   </style>
 </head>
@@ -230,6 +260,46 @@ export default function QRPage() {
 
   const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/m/${slug}` : "";
 
+  // ── Computed styles for preview card ─────────────────────────────────────
+  const cardIsLight = isLightHex(color);
+  const cardTextColor = cardIsLight ? "#1e293b" : "#ffffff";
+  const cardSubColor  = cardIsLight ? "rgba(30,41,59,0.55)" : "rgba(255,255,255,0.45)";
+  const cardDivColor  = cardIsLight ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.18)";
+
+  // ── Theme-conditional classes ─────────────────────────────────────────────
+  const backLinkClass = isLight
+    ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
+    : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all";
+
+  const labelClass = isLight ? "block text-sm text-slate-600 mb-2" : "block text-sm text-slate-300 mb-2";
+
+  const selectClass = isLight
+    ? "w-full rounded-lg bg-white border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 shadow-sm"
+    : "w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500";
+
+  const inputClass = isLight
+    ? "h-10 w-20 rounded border border-slate-200 bg-white cursor-pointer"
+    : "h-10 w-20 rounded border border-slate-700 bg-slate-800 cursor-pointer";
+
+  const monoInputClass = isLight
+    ? "flex-1 rounded-lg bg-white border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 font-mono shadow-sm"
+    : "flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 font-mono";
+
+  const presetBtnClass = isLight
+    ? "px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-colors"
+    : "px-3 py-1.5 text-xs rounded border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800";
+
+  const actionBtnSecondaryClass = isLight
+    ? "w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50 shadow-sm transition-colors"
+    : "w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50";
+
+  const infoLabelClass = isLight ? "text-slate-500" : "text-slate-400";
+  const infoValueClass = isLight ? "text-slate-800 font-medium" : "text-slate-100 font-medium";
+  const infoMonoClass  = isLight ? "mt-1 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700 font-mono break-all border border-slate-200" : "mt-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 font-mono break-all";
+  const tipsClass      = isLight ? "space-y-2 text-xs text-slate-500" : "space-y-2 text-xs text-slate-400";
+  const sectionBorderClass = isLight ? "pb-2 border-b border-slate-200" : "pb-2 border-b border-slate-700/40";
+  const exportSizeClass = isLight ? "text-center text-xs text-slate-400 mt-4" : "text-center text-xs text-slate-500 mt-4";
+
   return (
     <PageShell>
       <PageHeader
@@ -240,8 +310,8 @@ export default function QRPage() {
       />
 
       <main className="space-y-8">
-        <div className="pb-2 border-b border-slate-700/40">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+        <div className={sectionBorderClass}>
+          <Link href="/dashboard" className={backLinkClass}>
             🏠 Volver al Dashboard
           </Link>
         </div>
@@ -251,15 +321,15 @@ export default function QRPage() {
           {/* ── Izquierda: Personalización + Info ── */}
           <div className="space-y-6">
             <Card>
-              <h2 className="text-sm font-semibold text-slate-100 mb-4">Personalización</h2>
+              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Personalización</h2>
               <div className="space-y-4">
 
                 <div>
-                  <label className="block text-sm text-slate-300 mb-2">Tamaño de exportación</label>
+                  <label className={labelClass}>Tamaño de exportación</label>
                   <select
                     value={size}
                     onChange={(e) => setSize(e.target.value as QRSize)}
-                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    className={selectClass}
                   >
                     {Object.entries(QR_SIZES).map(([k, { label }]) => (
                       <option key={k} value={k}>{label}</option>
@@ -268,27 +338,27 @@ export default function QRPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm text-slate-300 mb-2">Color del QR</label>
+                  <label className={labelClass}>Color del QR</label>
                   <div className="flex items-center gap-3">
                     <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
-                      className="h-10 w-20 rounded border border-slate-700 bg-slate-800 cursor-pointer" />
+                      className={inputClass} />
                     <input type="text" value={color} onChange={(e) => setColor(e.target.value)}
-                      className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 font-mono" />
+                      className={monoInputClass} />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm text-slate-300 mb-2">Color de fondo</label>
+                  <label className={labelClass}>Color de fondo</label>
                   <div className="flex items-center gap-3">
                     <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
-                      className="h-10 w-20 rounded border border-slate-700 bg-slate-800 cursor-pointer" />
+                      className={inputClass} />
                     <input type="text" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
-                      className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 font-mono" />
+                      className={monoInputClass} />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm text-slate-300 mb-2">Presets rápidos</label>
+                  <label className={labelClass}>Presets rápidos</label>
                   <div className="flex flex-wrap gap-2">
                     {[
                       { label: "Clásico", c: "#000000", bg: "#FFFFFF" },
@@ -298,7 +368,7 @@ export default function QRPage() {
                       { label: "Marino",  c: "#0F2D52", bg: "#FFFFFF" },
                     ].map(({ label, c, bg }) => (
                       <button key={label} onClick={() => { setColor(c); setBgColor(bg); }}
-                        className="px-3 py-1.5 text-xs rounded border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800">
+                        className={presetBtnClass}>
                         {label}
                       </button>
                     ))}
@@ -308,19 +378,19 @@ export default function QRPage() {
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-slate-100 mb-3">Información</h2>
+              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Información</h2>
               <div className="space-y-2 text-sm">
                 <div>
-                  <span className="text-slate-400">Negocio:</span>{" "}
-                  <span className="text-slate-100 font-medium">{businessName}</span>
+                  <span className={infoLabelClass}>Negocio:</span>{" "}
+                  <span className={infoValueClass}>{businessName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Slug:</span>{" "}
-                  <span className="text-slate-100 font-mono">/m/{slug}</span>
+                  <span className={infoLabelClass}>Slug:</span>{" "}
+                  <span className={`font-mono ${isLight ? "text-slate-800" : "text-slate-100"}`}>/m/{slug}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">URL completa:</span>
-                  <div className="mt-1 rounded-lg bg-slate-800 px-3 py-2 text-xs text-slate-300 font-mono break-all">
+                  <span className={infoLabelClass}>URL completa:</span>
+                  <div className={infoMonoClass}>
                     {publicUrl}
                   </div>
                 </div>
@@ -331,13 +401,13 @@ export default function QRPage() {
           {/* ── Derecha: Vista previa de tarjeta + Acciones ── */}
           <div className="space-y-6">
             <Card>
-              <h2 className="text-sm font-semibold text-slate-100 mb-5">Vista previa de impresión</h2>
+              <h2 className={`text-sm font-semibold mb-5 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Vista previa de impresión</h2>
 
               {/* Tarjeta estilo competencia */}
               <div className="flex justify-center">
                 <div
-                  className="rounded-2xl text-white text-center shadow-2xl w-full max-w-85"
-                  style={{ background: color, padding: "2.5rem 2.25rem 2.25rem" }}
+                  className="rounded-2xl text-center shadow-2xl w-full max-w-85"
+                  style={{ background: color, padding: "2.5rem 2.25rem 2.25rem", color: cardTextColor }}
                 >
                   <p
                     className="font-black uppercase tracking-wide leading-tight"
@@ -345,7 +415,7 @@ export default function QRPage() {
                   >
                     {businessName}
                   </p>
-                  <p style={{ fontSize: 10, letterSpacing: "0.22em", opacity: 0.45, textTransform: "uppercase", marginBottom: 20 }}>
+                  <p style={{ fontSize: 10, letterSpacing: "0.22em", color: cardSubColor, textTransform: "uppercase", marginBottom: 20 }}>
                     Escaneá el código QR
                   </p>
 
@@ -358,58 +428,58 @@ export default function QRPage() {
                       <img src={finalQrUrl} alt="QR" style={{ width: 232, height: 232, display: "block" }} />
                     ) : (
                       <div style={{ width: 232, height: 232, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ fontSize: 12, opacity: 0.3, color: color }}>Generando...</span>
+                        <span style={{ fontSize: 12, opacity: 0.3, color: cardTextColor }}>Generando...</span>
                       </div>
                     )}
                   </div>
 
                   {/* Divisor */}
-                  <div style={{ width: 36, height: 1.5, background: "rgba(255,255,255,0.18)", margin: "0 auto 14px", borderRadius: 2 }} />
+                  <div style={{ width: 36, height: 1.5, background: cardDivColor, margin: "0 auto 14px", borderRadius: 2 }} />
 
                   {/* Texto con la URL */}
-                  <p style={{ fontSize: 12, opacity: 0.7, lineHeight: 1.75 }}>
+                  <p style={{ fontSize: 12, color: cardSubColor, lineHeight: 1.75 }}>
                     Ingresá a nuestro Menú Digital<br />
                     visitando
                   </p>
-                  <p style={{ fontSize: 11, fontWeight: 800, margin: "5px 0 4px", wordBreak: "break-all", opacity: 0.92 }}>
+                  <p style={{ fontSize: 11, fontWeight: 800, margin: "5px 0 4px", wordBreak: "break-all", color: cardTextColor }}>
                     {publicUrl}
                   </p>
-                  <p style={{ fontSize: 11, opacity: 0.45 }}>
+                  <p style={{ fontSize: 11, color: cardSubColor }}>
                     o escaneando el código desde tu celular
                   </p>
                 </div>
               </div>
 
-              <p className="text-center text-xs text-slate-500 mt-4">
+              <p className={exportSizeClass}>
                 Exportación: {QR_SIZES[size].px}×{QR_SIZES[size].px}px
               </p>
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-slate-100 mb-4">Acciones</h2>
+              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Acciones</h2>
               <div className="space-y-2">
                 <button onClick={handleDownloadPNG} disabled={!finalQrUrl}
-                  className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2.5 text-sm font-medium text-white">
+                  className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2.5 text-sm font-medium text-white transition-colors">
                   📥 Descargar PNG
                 </button>
                 <button onClick={handleDownloadSVG} disabled={!rawQrUrl}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50">
+                  className={actionBtnSecondaryClass}>
                   📥 Descargar SVG
                 </button>
                 <button onClick={handlePrint} disabled={!finalQrUrl}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50">
+                  className={actionBtnSecondaryClass}>
                   🖨️ Imprimir QR
                 </button>
                 <button onClick={handleCopyLink}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800">
+                  className={actionBtnSecondaryClass}>
                   🔗 Copiar link del menú
                 </button>
               </div>
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-slate-100 mb-3">💡 Tips</h2>
-              <ul className="space-y-2 text-xs text-slate-400">
+              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>💡 Tips</h2>
+              <ul className={tipsClass}>
                 <li>• El logo Nuvio se incrusta automáticamente en el centro del QR</li>
                 <li>• El QR clásico negro/blanco tiene mejor compatibilidad de escaneo</li>
                 <li>• El SVG es ideal para impresiones grandes sin pérdida de calidad</li>

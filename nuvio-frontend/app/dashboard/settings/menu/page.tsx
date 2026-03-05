@@ -12,6 +12,7 @@ import { ImagePicker } from "@/components/ui/ImagePicker";
 import { ensureBusinessCtx, getMyBusiness, updateMyBusiness } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { publicMenuUrl } from "@/lib/share";
+import { useTheme } from "@/context/ThemeContext";
 
 function slugify(input: string) {
   return input
@@ -91,6 +92,8 @@ const ANCHORS = [
 
 export default function MenuSettingsPage() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
@@ -291,22 +294,34 @@ export default function MenuSettingsPage() {
       <main className="space-y-6">
         {/* Nav + back links */}
         <div className="flex items-center justify-between gap-3">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+          <Link href="/dashboard" className={isLight
+            ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
+            : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
+          }>
             🏠 Volver al Dashboard
           </Link>
-          <Link href="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+          <Link href="/dashboard/settings" className={isLight
+            ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
+            : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
+          }>
             ⚙️ Ir a Mi Cuenta
           </Link>
         </div>
 
         {/* Anchor nav */}
-        <div className="sticky top-0 z-10 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+        <div className={`sticky top-0 z-10 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2 backdrop-blur border-b ${
+          isLight ? "bg-white/95 border-slate-200" : "bg-slate-950/90 border-slate-800"
+        }`}>
           <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {ANCHORS.map((a) => (
               <a
                 key={a.id}
                 href={`#${a.id}`}
-                className="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  isLight
+                    ? "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800"
+                }`}
               >
                 {a.label}
               </a>
@@ -372,7 +387,7 @@ export default function MenuSettingsPage() {
                         className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Ej: Corrientes 2641, Martínez"
+                        placeholder="Ej: Castelli 1362, Florida"
                       />
                     </div>
                   </div>
@@ -401,89 +416,98 @@ export default function MenuSettingsPage() {
             {/* Redes sociales */}
             <div id="redes" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Redes Sociales y Contacto</h2>
-                <p className="text-xs text-slate-400 mb-5">
+                <h2 className={`text-sm font-semibold mb-1 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Redes Sociales y Contacto</h2>
+                <p className={`text-xs mb-5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                   Completá solo los que uses. Aparecerán como botones en tu menú digital.
                 </p>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {/* Instagram */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-linear-to-br from-purple-500 via-pink-500 to-orange-400">
-                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Instagram</div>
-                      <input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@tuusuario" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
+                {(() => {
+                  const cardCls = isLight
+                    ? "flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3 py-2.5 shadow-sm"
+                    : "flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5";
+                  const labelCls = `text-xs mb-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`;
+                  const inputCls = `w-full bg-transparent text-sm outline-none ${isLight ? "text-slate-800 placeholder-slate-400" : "text-white placeholder-slate-600"}`;
+                  return (
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {/* Instagram */}
+                      <div className={cardCls}>
+                        <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-linear-to-br from-purple-500 via-pink-500 to-orange-400">
+                          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Instagram</div>
+                          <input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@tuusuario" className={inputCls} />
+                        </div>
+                      </div>
 
-                  {/* Facebook */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-blue-600">
-                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Facebook</div>
-                      <input type="text" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="facebook.com/tupagina" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
+                      {/* Facebook */}
+                      <div className={cardCls}>
+                        <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-blue-600">
+                          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Facebook</div>
+                          <input type="text" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="facebook.com/tupagina" className={inputCls} />
+                        </div>
+                      </div>
 
-                  {/* Twitter / X */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-black border border-slate-600">
-                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Twitter / X</div>
-                      <input type="text" value={twitterX} onChange={(e) => setTwitterX(e.target.value)} placeholder="@tuusuario" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
+                      {/* Twitter / X */}
+                      <div className={cardCls}>
+                        <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center border ${isLight ? "bg-slate-900 border-slate-700" : "bg-black border-slate-600"}`}>
+                          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Twitter / X</div>
+                          <input type="text" value={twitterX} onChange={(e) => setTwitterX(e.target.value)} placeholder="@tuusuario" className={inputCls} />
+                        </div>
+                      </div>
 
-                  {/* Telegram */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500">
-                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Telegram</div>
-                      <input type="text" value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@tuusuario" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
+                      {/* Telegram */}
+                      <div className={cardCls}>
+                        <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-sky-500">
+                          <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Telegram</div>
+                          <input type="text" value={telegram} onChange={(e) => setTelegram(e.target.value)} placeholder="@tuusuario" className={inputCls} />
+                        </div>
+                      </div>
 
-                  {/* Email de contacto */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-600">
-                      <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Email de contacto</div>
-                      <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="pedidos@tulocal.com" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
+                      {/* Email de contacto */}
+                      <div className={cardCls}>
+                        <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-600">
+                          <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Email de contacto</div>
+                          <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="pedidos@tulocal.com" className={inputCls} />
+                        </div>
+                      </div>
 
-                  {/* Sitio web */}
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-800/60 border border-slate-700 px-3 py-2.5">
-                    <div className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center bg-slate-600">
-                      <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                      </svg>
+                      {/* Sitio web */}
+                      <div className={cardCls}>
+                        <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${isLight ? "bg-slate-400" : "bg-slate-600"}`}>
+                          <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                          </svg>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className={labelCls}>Sitio web</div>
+                          <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://tuweb.com" className={inputCls} />
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs text-slate-400 mb-0.5">Sitio web</div>
-                      <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://tuweb.com" className="w-full bg-transparent text-sm text-white outline-none placeholder-slate-600" />
-                    </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </Card>
             </div>
 

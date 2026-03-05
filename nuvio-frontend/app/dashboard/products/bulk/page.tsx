@@ -17,6 +17,7 @@ import {
 
 import { notify } from "@/lib/notify";
 import { resolveMediaUrl } from "@/lib/media";
+import { useTheme } from "@/context/ThemeContext";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 type SortField = "name" | "price" | "sortOrder";
@@ -24,6 +25,8 @@ type SortOrder = "asc" | "desc";
 
 export default function BulkEditorPage() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   // Auth
   const [user, setUser] = useState<{ role: string } | null>(null);
@@ -230,30 +233,43 @@ export default function BulkEditorPage() {
 
   const statusBadge = (s: "ACTIVE" | "INACTIVE") =>
     s === "ACTIVE"
-      ? "border-emerald-700/40 bg-emerald-500/10 text-emerald-200"
-      : "border-slate-700/70 bg-slate-900/60 text-slate-300";
+      ? isLight
+        ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+        : "border-emerald-700/40 bg-emerald-500/10 text-emerald-200"
+      : isLight
+        ? "border-slate-300 bg-slate-100 text-slate-500"
+        : "border-slate-700/70 bg-slate-900/60 text-slate-300";
 
   const chip = (active: boolean) =>
     active
-      ? "border-indigo-400/30 bg-indigo-500/10 text-indigo-200"
-      : "border-slate-700/70 bg-slate-900/60 text-slate-300";
+      ? isLight
+        ? "border-indigo-300 bg-indigo-50 text-indigo-700"
+        : "border-indigo-400/30 bg-indigo-500/10 text-indigo-200"
+      : isLight
+        ? "border-slate-200 bg-slate-100 text-slate-500"
+        : "border-slate-700/70 bg-slate-900/60 text-slate-300";
 
-  // Design tokens
-  const card =
-    "rounded-2xl border border-slate-800/80 bg-slate-950/50 shadow-[0_0_0_1px_rgba(255,255,255,0.02)]";
+  // Design tokens (theme-aware)
+  const card = isLight
+    ? "rounded-2xl border border-slate-200 bg-white shadow-sm"
+    : "rounded-2xl border border-slate-800/80 bg-slate-950/50 shadow-[0_0_0_1px_rgba(255,255,255,0.02)]";
   const cardPad = "p-4 md:p-5";
-  const label = "block text-[11px] font-medium tracking-wide text-slate-400 mb-1";
-  const inputBase =
-    "w-full rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/15 placeholder:text-slate-500";
-  const selectBase =
-    "w-full rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/15";
-  const btn =
-    "rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800/60 active:scale-[0.99] transition disabled:opacity-60";
+  const label = `block text-[11px] font-medium tracking-wide mb-1 ${isLight ? "text-slate-500" : "text-slate-400"}`;
+  const inputBase = isLight
+    ? "w-full rounded-xl bg-white border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 placeholder:text-slate-400 shadow-sm"
+    : "w-full rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/15 placeholder:text-slate-500";
+  const selectBase = isLight
+    ? "w-full rounded-xl bg-white border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 shadow-sm"
+    : "w-full rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/15";
+  const btn = isLight
+    ? "rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 active:scale-[0.99] transition disabled:opacity-60 shadow-sm"
+    : "rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800/60 active:scale-[0.99] transition disabled:opacity-60";
   const btnPrimary =
     "rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white active:scale-[0.99] transition disabled:opacity-60";
-  const thBase =
-    "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-300/90";
-  const tdBase = "px-4 py-4 text-sm text-slate-200";
+  const thBase = isLight
+    ? "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+    : "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-300/90";
+  const tdBase = isLight ? "px-4 py-4 text-sm text-slate-700" : "px-4 py-4 text-sm text-slate-200";
 
   return (
     <PageShell>
@@ -310,10 +326,16 @@ export default function BulkEditorPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+                <Link href="/dashboard" className={isLight
+                  ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
+                  : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
+                }>
                   🏠 Volver al Dashboard
                 </Link>
-                <Link href="/dashboard/products" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+                <Link href="/dashboard/products" className={isLight
+                  ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
+                  : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
+                }>
                   📦 Volver a Productos
                 </Link>
 
@@ -507,7 +529,7 @@ export default function BulkEditorPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full w-full">
-                <thead className="bg-slate-950/70 sticky top-0 z-10 backdrop-blur border-b border-slate-800/70">
+                <thead className={`sticky top-0 z-10 backdrop-blur border-b ${isLight ? "bg-slate-50/95 border-slate-200" : "bg-slate-950/70 border-slate-800/70"}`}>
                   <tr>
                     <th className={`${thBase} w-14`}>
                       <input
@@ -548,11 +570,11 @@ export default function BulkEditorPage() {
                   </tr>
                 </thead>
 
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className={`divide-y ${isLight ? "divide-slate-200" : "divide-slate-800/70"}`}>
                   {filteredProducts.map((product) => (
                     <tr
                       key={product.id}
-                      className="hover:bg-slate-900/40 transition-colors cursor-pointer"
+                      className={`transition-colors cursor-pointer ${isLight ? "hover:bg-slate-50" : "hover:bg-slate-900/40"}`}
                       onClick={() => openEditPanel(product)}
                     >
                       <td className={tdBase} onClick={(e) => e.stopPropagation()}>
@@ -587,11 +609,13 @@ export default function BulkEditorPage() {
 
                       <td className={tdBase}>
                         {product.category?.name ? (
-                          <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium border border-slate-700/70 bg-slate-900/60 text-slate-200">
+                          <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium border ${
+                            isLight ? "border-slate-200 bg-slate-100 text-slate-600" : "border-slate-700/70 bg-slate-900/60 text-slate-200"
+                          }`}>
                             {product.category.name}
                           </span>
                         ) : (
-                          <span className="text-sm text-slate-500 italic">(sin categoría)</span>
+                          <span className={`text-sm italic ${isLight ? "text-slate-400" : "text-slate-500"}`}>(sin categoría)</span>
                         )}
                       </td>
 
@@ -628,7 +652,7 @@ export default function BulkEditorPage() {
                 </tbody>
               </table>
 
-              <div className="border-t border-slate-800/70 bg-slate-950/70 px-4 py-3 text-xs text-slate-400">
+              <div className={`border-t px-4 py-3 text-xs ${isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-slate-800/70 bg-slate-950/70 text-slate-400"}`}>
                 💡 Tip: Click en columnas NOMBRE, PRECIO o STOCK para ordenar. Click en una fila para editar.
               </div>
             </div>
@@ -641,8 +665,8 @@ export default function BulkEditorPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowCategoryModal(false)} />
           
-          <div className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-slate-100 mb-4">Cambiar categoría</h3>
+          <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
+            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Cambiar categoría</h3>
             
             <div className="mb-4">
               <label className={label}>Nueva categoría</label>
@@ -698,8 +722,8 @@ export default function BulkEditorPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowPriceModal(false)} />
           
-          <div className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-slate-100 mb-4">Ajustar precios</h3>
+          <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
+            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Ajustar precios</h3>
             
             <div className="mb-4">
               <label className={label}>Porcentaje de ajuste</label>
@@ -800,9 +824,9 @@ export default function BulkEditorPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeliveryModal(false)} />
 
-          <div className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-slate-100 mb-1">Modalidad de entrega</h3>
-            <p className="text-sm text-slate-400 mb-4">Se aplicará a los {selectedIds.size} producto(s) seleccionados.</p>
+          <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
+            <h3 className={`text-lg font-semibold mb-1 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Modalidad de entrega</h3>
+            <p className={`text-sm mb-4 ${isLight ? "text-slate-500" : "text-slate-400"}`}>Se aplicará a los {selectedIds.size} producto(s) seleccionados.</p>
 
             <div className="mb-6 space-y-3">
               {DELIVERY_MODES.map(({ value, label }) => (
@@ -857,21 +881,21 @@ export default function BulkEditorPage() {
         <div className="fixed inset-0 z-50">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={closeEditPanel} />
 
-          <div className="absolute right-0 top-0 h-full w-full max-w-md border-l border-slate-800/80 bg-slate-950 shadow-2xl">
+          <div className={`absolute right-0 top-0 h-full w-full max-w-md border-l shadow-2xl ${isLight ? "border-slate-200 bg-white" : "border-slate-800/80 bg-slate-950"}`}>
             <div className="h-full overflow-y-auto">
               {/* Header */}
-              <div className="p-5 border-b border-slate-800/80">
+              <div className={`p-5 border-b ${isLight ? "border-slate-200" : "border-slate-800/80"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-lg font-semibold text-slate-100 truncate">Editar producto</div>
-                    <div className="mt-1 text-xs text-slate-400">
-                      ID <span className="font-mono text-slate-200">#{editingProduct.id}</span>
+                    <div className={`text-lg font-semibold truncate ${isLight ? "text-slate-900" : "text-slate-100"}`}>Editar producto</div>
+                    <div className={`mt-1 text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                      ID <span className={`font-mono ${isLight ? "text-slate-700" : "text-slate-200"}`}>#{editingProduct.id}</span>
                     </div>
                   </div>
 
                   <button
                     onClick={closeEditPanel}
-                    className="rounded-xl border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-slate-200 hover:bg-slate-800/60"
+                    className={`rounded-xl border px-2.5 py-1.5 ${isLight ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shadow-sm" : "border-slate-800 bg-slate-900/70 text-slate-200 hover:bg-slate-800/60"}`}
                   >
                     ✕
                   </button>
@@ -1090,7 +1114,7 @@ export default function BulkEditorPage() {
               </div>
 
               {/* Footer */}
-              <div className="sticky bottom-0 border-t border-slate-800/80 bg-slate-950/80 backdrop-blur p-4">
+              <div className={`sticky bottom-0 border-t backdrop-blur p-4 ${isLight ? "border-slate-200 bg-white/95" : "border-slate-800/80 bg-slate-950/80"}`}>
                 <div className="flex gap-2">
                   <button onClick={handleSaveEdit} className={`flex-1 ${btnPrimary}`}>
                     Guardar

@@ -293,7 +293,7 @@ export default function CategoriesPage() {
   return (
     <PageShell>
       <PageHeader
-        title="ABM Categorías"
+        title="Categorías"
         subtitle="Creá, editá, activá/desactivá, reordená y eliminá categorías."
         user={user}
         onLogout={handleLogout}
@@ -356,7 +356,7 @@ export default function CategoriesPage() {
                 : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            + Crear categoría
+            + Nueva categoría
           </button>
           <button
             onClick={() => setView("list")}
@@ -604,79 +604,83 @@ function CategoryRow({
     : "border-slate-700 bg-slate-900 text-slate-300";
 
   return (
-    <div {...draggableProps} className={`rounded-xl border p-3 transition-colors ${
+    <div {...draggableProps} className={`rounded-2xl border transition-colors ${
       editing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"
     }`}>
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="min-w-0 flex items-start gap-3">
-          <span {...handleProps} className="mt-1 text-slate-500 cursor-grab">≡</span>
+      {/* Info row */}
+      <div className="flex items-center gap-3 p-4">
+        <span {...handleProps} className="text-slate-600 cursor-grab hover:text-slate-400 shrink-0 text-lg leading-none">≡</span>
 
-          {imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={category.name}
-              className="h-12 w-12 rounded-lg object-cover border border-slate-800"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <div className="h-12 w-12 rounded-lg border border-slate-800 bg-slate-900/40" />
-          )}
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={category.name}
+            className="h-12 w-12 rounded-xl object-cover border border-slate-800 shrink-0"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="h-12 w-12 rounded-xl border border-slate-800 bg-slate-900/40 shrink-0" />
+        )}
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-slate-100 font-medium truncate">{category.name}</span>
-              <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>
-                {category.isActive ? "ACTIVE" : "INACTIVE"}
-              </span>
-            </div>
-            <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-3">
-              <span>Orden: <span className="font-mono text-slate-300">{category.sortOrder ?? 1}</span></span>
-              <span>ID: <span className="font-mono text-slate-300">{category.id}</span></span>
-              {productCount > 0 && <span className="text-amber-300">· {productCount} productos</span>}
-            </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-semibold text-slate-100 truncate">{category.name}</span>
+            <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>
+              {category.isActive ? "Activa" : "Inactiva"}
+            </span>
+          </div>
+          <div className="mt-1 text-xs text-slate-500 flex flex-wrap gap-3">
+            <span>Orden: <span className="text-slate-400">{category.sortOrder ?? 1}</span></span>
+            <span>ID: <span className="text-slate-400">{category.id}</span></span>
+            {productCount > 0 && <span className="text-amber-400 font-medium">{productCount} productos</span>}
           </div>
         </div>
+      </div>
 
-        <div className="flex flex-wrap gap-2">
+      {/* Actions row */}
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-4 border-t border-slate-800/40 pt-3">
+        <button
+          onClick={() => editing ? onCancelEdit() : onStartEdit(category)}
+          className={`h-9 px-4 rounded-xl border text-sm font-medium transition-all ${
+            editing
+              ? "border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-900/60"
+              : "border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:border-slate-600"
+          }`}
+        >
+          {editing ? "✕ Cancelar" : "✏️ Editar"}
+        </button>
+
+        {!editing && (
           <button
-            onClick={() => editing ? onCancelEdit() : onStartEdit(category)}
-            className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-              editing
-                ? "border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-900/60"
-                : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+            onClick={() => onOpenSections(category)}
+            className="h-9 px-4 rounded-xl border border-blue-800/60 bg-blue-950/30 text-sm text-blue-300 hover:bg-blue-950/60 transition-all"
+          >
+            🗂️ Subcategorías
+          </button>
+        )}
+
+        {!editing && (
+          <button
+            onClick={() => onToggle(category)}
+            className={`h-9 px-4 rounded-xl border text-sm transition-all ${
+              category.isActive
+                ? "border-amber-800/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
+                : "border-emerald-800/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"
             }`}
           >
-            {editing ? "✕ Cancelar" : "Editar"}
+            {category.isActive ? "⏸ Desactivar" : "▶ Activar"}
           </button>
+        )}
 
-          {!editing && (
-            <button
-              onClick={() => onOpenSections(category)}
-              className="rounded-lg border border-blue-800 bg-blue-950/40 px-3 py-1.5 text-sm text-blue-200 hover:bg-blue-950/60"
-            >
-              🗂️ Subcategorías
-            </button>
-          )}
-
-          {!editing && (
-            <button
-              onClick={() => onToggle(category)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-            >
-              {category.isActive ? "Desactivar" : "Activar"}
-            </button>
-          )}
-
-          {!editing && (
-            <button
-              onClick={() => onDelete(category)}
-              className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
-            >
-              Eliminar
-            </button>
-          )}
-        </div>
+        {!editing && (
+          <button
+            onClick={() => onDelete(category)}
+            className="h-9 px-4 rounded-xl border border-red-800/60 bg-red-950/30 text-sm text-red-300 hover:bg-red-950/60 transition-all ml-auto"
+          >
+            🗑️ Eliminar
+          </button>
+        )}
       </div>
     </div>
   );

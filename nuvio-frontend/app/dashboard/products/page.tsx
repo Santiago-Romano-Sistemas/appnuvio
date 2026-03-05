@@ -488,7 +488,7 @@ export default function ProductsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="ABM Productos"
+        title="Productos"
         subtitle="Creá, editá, activá/desactivá, reordená y eliminá productos."
         user={{ name: user.name, email: user.email }}
         onLogout={handleLogout}
@@ -567,7 +567,7 @@ export default function ProductsPage() {
                 : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            + Crear producto
+            + Nuevo producto
           </button>
           <button
             onClick={() => setView("list")}
@@ -1067,93 +1067,88 @@ function ProductRow({
   const imgSrc = p.imageUrl ? resolveMediaUrl(p.imageUrl) : null;
 
   return (
-    <div {...draggableProps} className={`rounded-xl border p-3 transition-colors ${
+    <div {...draggableProps} className={`rounded-2xl border transition-colors ${
       editing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"
     }`}>
-      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="min-w-0 flex items-start gap-3">
-          <span {...handleProps} className="mt-1 text-slate-500 cursor-grab">≡</span>
+      <div className="flex items-start gap-3 p-4">
+        <span {...handleProps} className="mt-1 text-slate-600 cursor-grab hover:text-slate-400 shrink-0 text-lg leading-none">≡</span>
 
-            {imgSrc ? (
-              <img
-                src={imgSrc}
-                alt={p.name}
-                className="h-12 w-12 rounded-lg object-cover border border-slate-800"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <div className="h-12 w-12 rounded-lg border border-slate-800 bg-slate-900/40" />
-            )}
+        {imgSrc ? (
+          <img
+            src={imgSrc}
+            alt={p.name}
+            className="h-12 w-12 rounded-xl object-cover border border-slate-800 shrink-0"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="h-12 w-12 rounded-xl border border-slate-800 bg-slate-900/40 shrink-0" />
+        )}
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-100 font-medium truncate">{p.name}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>{p.status}</span>
-              </div>
-
-              <div className="mt-1 text-xs text-slate-400 flex flex-wrap gap-3">
-                <span>
-                  Precio:{" "}
-                  <span className="font-mono text-slate-300">{p.price == null ? "-" : `$${p.price}`}</span>
-                </span>
-                {(p as any).cost != null && (
-                  <span>
-                    Costo:{" "}
-                    <span className="font-mono text-slate-300">${(p as any).cost}</span>
-                  </span>
-                )}
-                {p.price != null && (p as any).cost != null && (p as any).cost > 0 && (
-                  <span>
-                    Ganancia:{" "}
-                    <span className={`font-mono font-semibold ${Number(p.price) - Number((p as any).cost) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                      ${(Number(p.price) - Number((p as any).cost)).toFixed(2)}{" "}
-                      ({(((Number(p.price) - Number((p as any).cost)) / Number((p as any).cost)) * 100).toFixed(1)}%)
-                    </span>
-                  </span>
-                )}
-                <span>
-                  Categoría: <span className="font-mono text-slate-300">{categoryLabel}</span>
-                </span>
-                <span>
-                  Orden: <span className="font-mono text-slate-300">{p.sortOrder ?? 1}</span>
-                </span>
-                <span>
-                  ID: <span className="font-mono text-slate-300">{p.id}</span>
-                </span>
-              </div>
-            </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-semibold text-slate-100 truncate">{p.name}</span>
+            <span className={`text-xs px-2 py-0.5 rounded-full border ${badge}`}>{p.status}</span>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-1 text-xs text-slate-500 flex flex-wrap gap-3">
+            <span>
+              Precio:{" "}
+              <span className="font-mono text-slate-400">{p.price == null ? "-" : `$${p.price}`}</span>
+            </span>
+            {(p as any).cost != null && (
+              <span>
+                Costo:{" "}
+                <span className="font-mono text-slate-400">${(p as any).cost}</span>
+              </span>
+            )}
+            {p.price != null && (p as any).cost != null && (p as any).cost > 0 && (
+              <span>
+                Ganancia:{" "}
+                <span className={`font-mono font-semibold ${Number(p.price) - Number((p as any).cost) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                  ${(Number(p.price) - Number((p as any).cost)).toFixed(2)}{" "}
+                  ({(((Number(p.price) - Number((p as any).cost)) / Number((p as any).cost)) * 100).toFixed(1)}%)
+                </span>
+              </span>
+            )}
+            <span>Cat: <span className="font-mono text-slate-400">{categoryLabel}</span></span>
+            <span>ID: <span className="font-mono text-slate-400">{p.id}</span></span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-800/40">
             <button
               onClick={() => editing ? onCancelEdit() : onStartEdit(p)}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`h-9 px-4 rounded-xl border text-sm font-medium transition-all ${
                 editing
                   ? "border-indigo-700 bg-indigo-900/40 text-indigo-300 hover:bg-indigo-900/60"
-                  : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                  : "border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:border-slate-600"
               }`}
             >
-              {editing ? "✕ Cancelar" : "Editar"}
+              {editing ? "✕ Cancelar" : "✏️ Editar"}
             </button>
             {!editing && (
               <>
                 <button
                   onClick={() => onToggle(p)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+                  className={`h-9 px-4 rounded-xl border text-sm transition-all ${
+                    p.status === "ACTIVE"
+                      ? "border-amber-800/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
+                      : "border-emerald-800/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"
+                  }`}
                 >
-                  {p.status === "ACTIVE" ? "Desactivar" : "Activar"}
+                  {p.status === "ACTIVE" ? "⏸ Desactivar" : "▶ Activar"}
                 </button>
                 <button
                   onClick={() => onDelete(p)}
-                  className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
+                  className="h-9 px-4 rounded-xl border border-red-800/60 bg-red-950/30 text-sm text-red-300 hover:bg-red-950/60 transition-all ml-auto"
                 >
-                  Eliminar
+                  🗑️ Eliminar
                 </button>
               </>
             )}
           </div>
         </div>
       </div>
+    </div>
   );
 }

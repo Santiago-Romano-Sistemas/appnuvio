@@ -33,18 +33,23 @@ function LogoutIcon() {
 
 export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps) {
   const { theme, toggle } = useTheme();
+  const isLight = theme === "light";
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? "U";
 
+  const btnNeutral = isLight
+    ? "h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 shadow-sm transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium"
+    : "h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium";
+
   return (
-    <header className="border-b border-slate-800 pb-4">
+    <header className={`border-b pb-4 ${isLight ? "border-slate-200" : "border-slate-800"}`}>
       <div className="flex items-center justify-between gap-3">
 
         {/* Título */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold text-white tracking-tight truncate">{title}</h1>
+          <h1 className={`text-xl font-bold tracking-tight truncate ${isLight ? "text-slate-900" : "text-white"}`}>{title}</h1>
           {subtitle && (
-            <p className="mt-0.5 text-xs text-slate-500 truncate">{subtitle}</p>
+            <p className={`mt-0.5 text-xs truncate ${isLight ? "text-slate-500" : "text-slate-300"}`}>{subtitle}</p>
           )}
         </div>
 
@@ -56,10 +61,10 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             href="/manual"
             target="_blank"
             title="Manual de usuario"
-            className="h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2"
+            className={btnNeutral}
           >
             <span className="text-base leading-none">📖</span>
-            <span className="hidden md:inline text-sm font-medium">Manual</span>
+            <span className="hidden md:inline">Manual</span>
           </Link>
 
           {/* WhatsApp soporte */}
@@ -68,39 +73,47 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             target="_blank"
             rel="noreferrer"
             title="Contactar soporte"
-            className="h-10 px-4 rounded-xl border border-emerald-800/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-400 hover:text-emerald-300 transition-all duration-150 inline-flex items-center gap-2"
+            className={`h-10 px-4 rounded-xl border transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium ${
+              isLight
+                ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800 shadow-sm"
+                : "border-emerald-800/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-400 hover:text-emerald-300"
+            }`}
           >
             <WhatsAppIcon />
-            <span className="hidden md:inline text-sm font-medium">Soporte</span>
+            <span className="hidden md:inline">Soporte</span>
           </a>
 
           {/* Tema claro/oscuro */}
           <button
             onClick={toggle}
-            title={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            className="h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2"
+            title={isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
+            className={btnNeutral}
           >
-            <span className="text-base leading-none">{theme === "dark" ? "☀️" : "🌙"}</span>
-            <span className="hidden md:inline text-sm font-medium">
-              {theme === "dark" ? "Modo claro" : "Modo oscuro"}
+            <span className="text-base leading-none">{isLight ? "🌙" : "☀️"}</span>
+            <span className="hidden md:inline">
+              {isLight ? "Modo oscuro" : "Modo claro"}
             </span>
           </button>
 
           {user && (
             <>
               {/* Divider */}
-              <div className="hidden md:block w-px h-7 bg-slate-700/60 mx-1" />
+              <div className={`hidden md:block w-px h-7 mx-1 ${isLight ? "bg-slate-200" : "bg-slate-700/60"}`} />
 
               {/* User pill */}
-              <div className="flex items-center gap-3 rounded-xl border border-slate-700/50 bg-slate-900/80 px-3 h-10">
+              <div className={`flex items-center gap-3 rounded-xl border px-3 h-10 ${
+                isLight
+                  ? "border-slate-200 bg-white shadow-sm"
+                  : "border-slate-700/50 bg-slate-900/80"
+              }`}>
                 {/* Avatar */}
                 <div className="h-6 w-6 rounded-lg bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/40">
                   <span className="text-white font-bold text-[10px] leading-none">{initial}</span>
                 </div>
                 {/* Info */}
                 <div className="hidden md:block leading-tight">
-                  <div className="text-sm font-semibold text-slate-100">{user.name}</div>
-                  <div className="text-xs text-slate-500 truncate max-w-35">{user.email}</div>
+                  <div className={`text-sm font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>{user.name}</div>
+                  <div className={`text-xs truncate max-w-35 ${isLight ? "text-slate-400" : "text-slate-500"}`}>{user.email}</div>
                 </div>
               </div>
 
@@ -109,10 +122,14 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
                 <button
                   onClick={onLogout}
                   title="Cerrar sesión"
-                  className="h-10 w-10 md:w-auto md:px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-red-950/50 hover:border-red-900/60 text-slate-400 hover:text-red-400 transition-all duration-150 inline-flex items-center justify-center md:gap-2"
+                  className={`h-10 w-10 md:w-auto md:px-4 rounded-xl border transition-all duration-150 inline-flex items-center justify-center md:gap-2 text-sm font-medium ${
+                    isLight
+                      ? "border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 shadow-sm"
+                      : "border-slate-700/60 bg-slate-900 hover:bg-red-950/50 hover:border-red-900/60 text-slate-400 hover:text-red-400"
+                  }`}
                 >
                   <LogoutIcon />
-                  <span className="hidden md:inline text-sm font-medium">Salir</span>
+                  <span className="hidden md:inline">Salir</span>
                 </button>
               )}
             </>

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTheme } from "@/context/ThemeContext";
 
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -77,6 +78,8 @@ function ShareAndQrSection({
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const [hydrated, setHydrated] = useState(false);
 
@@ -316,10 +319,18 @@ export default function DashboardPage() {
               <Link
                 key={href}
                 href={href}
-                className="group flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 hover:border-indigo-500/60 hover:bg-slate-800 px-3 py-7 transition-all text-center"
+                className={`group flex flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-7 transition-all text-center ${
+                  isLight
+                    ? "border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 shadow-sm hover:shadow-md hover:shadow-indigo-100"
+                    : "border-slate-800 bg-slate-900/70 hover:border-indigo-500/60 hover:bg-slate-800"
+                }`}
               >
                 <span className="text-4xl leading-none">{icon}</span>
-                <span className="text-xs font-semibold text-slate-400 group-hover:text-white uppercase tracking-wide leading-tight">
+                <span className={`text-xs font-semibold uppercase tracking-wide leading-tight transition-colors ${
+                  isLight
+                    ? "text-slate-500 group-hover:text-indigo-700"
+                    : "text-slate-400 group-hover:text-white"
+                }`}>
                   {label}
                 </span>
               </Link>
