@@ -95,8 +95,8 @@ export default function LoginPage() {
 
         {/* Logo + Brand */}
         <div className="flex items-center gap-3 mb-8">
-          <div className="h-10 w-10 rounded-xl bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
-            <span className="text-white font-bold text-sm">N</span>
+          <div className="h-10 w-10 rounded-xl overflow-hidden bg-white shadow-md shadow-indigo-500/20 shrink-0">
+            <img src="/nuvio-icon.png" alt="Nuvio" className="h-full w-full object-contain" />
           </div>
           <div>
             <p className={`font-bold tracking-tight leading-none ${dark ? "text-white" : "text-slate-900"}`}>

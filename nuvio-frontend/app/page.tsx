@@ -16,8 +16,8 @@ export default function Home() {
 
         {/* Logo */}
         <div className="flex justify-center mb-5">
-          <div className="h-16 w-16 rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/35">
-            <span className="text-white font-bold text-2xl">N</span>
+          <div className="h-16 w-16 rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-500/35">
+            <img src="/nuvio-icon.png" alt="Nuvio" className="h-full w-full object-contain" />
           </div>
         </div>
 
