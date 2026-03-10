@@ -53,8 +53,8 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
           )}
         </div>
 
-        {/* Acciones */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Acciones: ocultas en mobile (están en el drawer del menú hamburguesa) */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
 
           {/* Manual */}
           <Link

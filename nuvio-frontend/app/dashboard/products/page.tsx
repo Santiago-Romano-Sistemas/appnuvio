@@ -500,43 +500,45 @@ export default function ProductsPage() {
 
       <main className="space-y-6">
         {/* top bar */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
-            🏠 Volver al Dashboard
-          </Link>
+        <div className="space-y-2">
+          {/* Fila 1: botones de acción */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
+              🏠 <span className="hidden sm:inline">Volver al </span>Dashboard
+            </Link>
 
-          <Link href="/dashboard/products/import">
-            <button className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">
-              📥 <span className="hidden sm:inline">Importar desde </span>Excel
+            <Link href="/dashboard/products/import">
+              <button className="px-3 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">
+                📥 <span className="hidden sm:inline">Importar </span>Excel
+              </button>
+            </Link>
+
+            <button
+              onClick={handleExportExcel}
+              className="px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+            >
+              📤 <span className="hidden sm:inline">Exportar </span>Excel
             </button>
-          </Link>
+          </div>
 
-          <button
-            onClick={handleExportExcel}
-            className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
-          >
-            📤 <span className="hidden sm:inline">Exportar </span>Excel
-          </button>
-
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+          {/* Fila 2: búsqueda y filtro */}
+          <div className="flex items-center gap-2">
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar..."
-              className="w-full sm:w-48 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              placeholder="Buscar producto..."
+              className="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             />
-
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-              className="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+              className="shrink-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             >
               <option value="ALL">Todos</option>
               <option value="ACTIVE">Activos</option>
               <option value="INACTIVE">Inactivos</option>
             </select>
           </div>
-
         </div>
 
         {error && (

@@ -126,11 +126,14 @@ export default function DashboardPage() {
     try {
       const u = JSON.parse(raw) as StoredUser;
       setUser(u);
-      // Chequear alerta de pago
+      // Chequear alerta de pago (solo una vez por sesión)
       if ((u as any).paymentAlertEnabled && (u as any).paymentDueDate) {
         const days = Math.ceil((new Date((u as any).paymentDueDate).getTime() - Date.now()) / 86400000);
         setPaymentDaysLeft(Math.max(0, days));
-        setShowPaymentAlert(true);
+        if (!sessionStorage.getItem("nuvio_payment_alert_shown")) {
+          setShowPaymentAlert(true);
+          sessionStorage.setItem("nuvio_payment_alert_shown", "1");
+        }
       }
     } catch (e) {
       console.error("Error leyendo nuvio_user:", e);
@@ -191,6 +194,7 @@ export default function DashboardPage() {
   }, [hydrated, user, router]);
 
   const handleLogout = () => {
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
     window.localStorage.removeItem("nuvio_user");
     window.localStorage.removeItem("nuvio_token");
     window.localStorage.removeItem("nuvio_business_slug");
