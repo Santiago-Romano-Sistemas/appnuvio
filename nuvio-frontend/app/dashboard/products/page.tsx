@@ -21,6 +21,8 @@ import {
   type Product,
   listSections,
   type Section,
+  PLAN_LIMITS,
+  type PlanType,
 } from "@/lib/api";
 
 import Swal from "sweetalert2";
@@ -44,6 +46,7 @@ export default function ProductsPage() {
   const router = useRouter();
 
   const [user, setUser] = useState<StoredUser | null>(null);
+  const [plan, setPlan] = useState<PlanType>("BASICO");
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -107,6 +110,7 @@ export default function ProductsPage() {
     try {
       const u = JSON.parse(raw) as StoredUser;
       setUser(u);
+      setPlan((u as any)?.plan ?? "BASICO");
 
       if (u?.role === "SUPERADMIN") router.replace("/admin");
     } catch {
@@ -696,12 +700,18 @@ export default function ProductsPage() {
             </div>
 
             <div className="md:col-span-12">
-              <ImagePicker
-                label="Imagen del producto (opcional)"
-                value={newImageUrl}
-                onChange={setNewImageUrl}
-                hint="Subí una imagen del producto."
-              />
+              {PLAN_LIMITS[plan].hasImages ? (
+                <ImagePicker
+                  label="Imagen del producto (opcional)"
+                  value={newImageUrl}
+                  onChange={setNewImageUrl}
+                  hint="Subí una imagen del producto."
+                />
+              ) : (
+                <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">
+                  Las imágenes por producto están disponibles desde el plan <strong>Profesional</strong>.
+                </div>
+              )}
             </div>
 
                         {/* ✨ MÓDULO 5: Destacado y disponibilidad */}
@@ -964,12 +974,18 @@ export default function ProductsPage() {
                 />
               </div>
 
-              <ImagePicker
-                label="Imagen del producto"
-                value={editImageUrl}
-                onChange={setEditImageUrl}
-                hint="Subí una imagen del producto."
-              />
+              {PLAN_LIMITS[plan].hasImages ? (
+                <ImagePicker
+                  label="Imagen del producto"
+                  value={editImageUrl}
+                  onChange={setEditImageUrl}
+                  hint="Subí una imagen del producto."
+                />
+              ) : (
+                <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">
+                  Las imágenes por producto están disponibles desde el plan <strong>Profesional</strong>.
+                </div>
+              )}
 
               <div className="flex flex-wrap gap-4 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer">

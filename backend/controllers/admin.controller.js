@@ -10,6 +10,16 @@ export async function listUsers(req, res) {
       role: true,
       status: true,
       createdAt: true,
+      businesses: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          plan: true,
+          planExpiresAt: true,
+          isActive: true,
+        },
+      },
     },
     orderBy: { id: "asc" },
   });
@@ -63,16 +73,17 @@ export async function createUser(req, res) {
     // ✅ si es CLIENT_OWNER, creamos negocio automáticamente
     if (user.role === "CLIENT_OWNER") {
       const baseSlug = slugify(name || email.split("@")[0]);
-      const slug = `${baseSlug}-${user.id}`; // único
+      const slug = `${baseSlug}-${user.id}`;
 
       await prisma.business.create({
         data: {
           name: `${name} (Mi negocio)`,
           slug,
-          ownerId: user.id,     // ✅ TU SCHEMA
-          whatsapp: null,       // ✅ opcional (tu modelo lo tiene)
-          address: null,        // ✅ opcional
-          isActive: true,       // ✅ default true, pero lo dejamos explícito
+          ownerId: user.id,
+          whatsapp: null,
+          address: null,
+          isActive: true,
+          plan: "BASICO",
         },
       });
     }
@@ -94,7 +105,6 @@ export async function setUserStatus(req, res) {
       return res.status(400).json({ message: "status debe ser ACTIVE o INACTIVE" });
     }
 
-    // opcional: evitar que te desactives a vos mismo
     if (req.user?.id === id) {
       return res.status(400).json({ message: "No podés cambiar tu propio estado" });
     }
@@ -109,5 +119,96 @@ export async function setUserStatus(req, res) {
   } catch (e) {
     console.error("setUserStatus:", e);
     return res.status(500).json({ message: "Error actualizando estado" });
+  }
+}
+
+export async function setUserPassword(req, res) {
+  try {
+    const id = Number(req.params.id);
+    const { password } = req.body;
+
+    if (!id) return res.status(400).json({ message: "ID inválido" });
+    if (!password || password.length < 6) {
+      return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+    }
+
+    const hashed = await bcrypt.hash(password, 10);
+
+    await prisma.user.update({
+      where: { id },
+      data: { password: hashed },
+    });
+
+    return res.json({ message: "Contraseña actualizada correctamente" });
+  } catch (e) {
+    console.error("setUserPassword:", e);
+    return res.status(500).json({ message: "Error actualizando contraseña" });
+  }
+}
+
+export async function setPaymentAlert(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    const { enabled, paymentDueDate } = req.body;
+
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const business = await prisma.business.findFirst({ where: { ownerId: userId } });
+    if (!business) return res.status(404).json({ message: "El usuario no tiene un negocio asociado" });
+
+    const updated = await prisma.business.update({
+      where: { id: business.id },
+      data: {
+        paymentAlertEnabled: !!enabled,
+        paymentDueDate: paymentDueDate ? new Date(paymentDueDate) : null,
+      },
+      select: { paymentAlertEnabled: true, paymentDueDate: true },
+    });
+
+    return res.json({ business: updated });
+  } catch (e) {
+    console.error("setPaymentAlert:", e);
+    return res.status(500).json({ message: "Error actualizando alerta de pago" });
+  }
+}
+
+export async function setUserPlan(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    const { plan, planExpiresAt } = req.body;
+
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const validPlans = ["BASICO", "PROFESIONAL", "PREMIUM"];
+    if (!validPlans.includes(plan)) {
+      return res.status(400).json({ message: "Plan inválido. Debe ser BASICO, PROFESIONAL o PREMIUM" });
+    }
+
+    // El plan se actualiza en el negocio del usuario
+    const business = await prisma.business.findFirst({
+      where: { ownerId: userId },
+    });
+
+    if (!business) {
+      return res.status(404).json({ message: "El usuario no tiene un negocio asociado" });
+    }
+
+    const updated = await prisma.business.update({
+      where: { id: business.id },
+      data: {
+        plan,
+        planExpiresAt: planExpiresAt ? new Date(planExpiresAt) : null,
+      },
+      select: {
+        id: true,
+        plan: true,
+        planExpiresAt: true,
+      },
+    });
+
+    return res.json({ business: updated });
+  } catch (e) {
+    console.error("setUserPlan:", e);
+    return res.status(500).json({ message: "Error actualizando plan" });
   }
 }

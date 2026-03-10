@@ -6,16 +6,21 @@ import { useRouter } from "next/navigation";
 
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { Card } from "@/components/ui/Card";
 
 import {
   adminListUsers,
   adminCreateUser,
   adminSetUserStatus,
+  adminSetUserPlan,
+  adminSetUserPassword,
+  adminSetPaymentAlert,
+  PLAN_LIMITS,
   type AdminUser,
+  type PlanType,
 } from "@/lib/api";
 
 import { notify } from "@/lib/notify";
+import { useTheme } from "@/context/ThemeContext";
 
 type StoredUser = {
   id: number;
@@ -25,106 +30,101 @@ type StoredUser = {
   status?: string;
 };
 
+const PLAN_COLORS: Record<PlanType, { badge: string; dot: string; label: string }> = {
+  BASICO:      { badge: "border-slate-600 bg-slate-800/60 text-slate-300",        dot: "bg-slate-400",   label: "Básico" },
+  PROFESIONAL: { badge: "border-indigo-700/60 bg-indigo-950/40 text-indigo-300",  dot: "bg-indigo-400",  label: "Profesional" },
+  PREMIUM:     { badge: "border-amber-700/50 bg-amber-950/30 text-amber-300",     dot: "bg-amber-400",   label: "Premium" },
+};
+
+const PLAN_COLORS_LIGHT: Record<PlanType, { badge: string; dot: string }> = {
+  BASICO:      { badge: "border-slate-300 bg-slate-100 text-slate-600",           dot: "bg-slate-400" },
+  PROFESIONAL: { badge: "border-indigo-300 bg-indigo-50 text-indigo-700",         dot: "bg-indigo-500" },
+  PREMIUM:     { badge: "border-amber-300 bg-amber-50 text-amber-700",            dot: "bg-amber-500" },
+};
+
 export default function AdminPage() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
 
   const [me, setMe] = useState<StoredUser | null>(null);
-
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
 
+  // Crear usuario
+  const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"CLIENT_OWNER" | "SUPERADMIN">("CLIENT_OWNER");
   const [creating, setCreating] = useState(false);
 
+  // Modal plan
+  const [planModal, setPlanModal] = useState<AdminUser | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>("BASICO");
+  const [selectedExpiry, setSelectedExpiry] = useState("");
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  // Modal contraseña
+  const [pwModal, setPwModal] = useState<AdminUser | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
+
+  // Modal alerta de pago
+  const [alertModal, setAlertModal] = useState<AdminUser | null>(null);
+  const [alertEnabled, setAlertEnabled] = useState(false);
+  const [alertDays, setAlertDays] = useState("7");
+  const [savingAlert, setSavingAlert] = useState(false);
+
   const emailOk = useMemo(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()), [email]);
   const passwordOk = useMemo(() => password.trim().length >= 6, [password]);
+  const canCreate = !!name.trim() && !!email.trim() && !!password.trim() && emailOk && passwordOk;
 
-  // Leer user local
   useEffect(() => {
     if (typeof window === "undefined") return;
-
     const raw = localStorage.getItem("nuvio_user");
     const token = localStorage.getItem("nuvio_token");
-
-    if (!raw || !token) {
-      router.replace("/login");
-      return;
-    }
-
+    if (!raw || !token) { router.replace("/login"); return; }
     try {
       const u = JSON.parse(raw) as StoredUser;
       setMe(u);
-
-      // 🔒 si no es superadmin, lo sacamos del admin
-      if (u.role !== "SUPERADMIN") {
-        router.replace("/dashboard");
-      }
-    } catch {
-      router.replace("/login");
-    }
+      if (u.role !== "SUPERADMIN") router.replace("/dashboard");
+    } catch { router.replace("/login"); }
   }, [router]);
 
   async function refresh() {
     try {
       setLoading(true);
-      setErr(null);
-
-      // api.ts ya devuelve AdminUser[] en tu implementación
       const list = await adminListUsers();
       setUsers(Array.isArray(list) ? list : []);
-    } catch (e: any) {
-      setErr(e?.message || "No se pudo cargar la lista.");
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "No se pudo cargar la lista.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    if (!me) return;
-    if (me.role !== "SUPERADMIN") return;
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (me?.role === "SUPERADMIN") refresh();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me]);
 
   const handleLogout = () => {
-    localStorage.removeItem("nuvio_user");
-    localStorage.removeItem("nuvio_token");
-    localStorage.removeItem("nuvio_business_slug");
-    localStorage.removeItem("nuvio_business_id");
-    localStorage.removeItem("nuvio_business_name");
+    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name"].forEach(k => localStorage.removeItem(k));
     router.push("/login");
   };
 
   const handleCreate = async () => {
-    const n = name.trim();
-    const e = email.trim();
-    const p = password.trim();
-
-    if (!n || !e || !p) return notify.error("Completá nombre, email y password.");
-    if (!emailOk) return notify.error("Email inválido.");
-    if (p.length < 6) return notify.error("El password debe tener al menos 6 caracteres.");
-
+    if (!canCreate) return;
     try {
       setCreating(true);
-      setErr(null);
-
-      await adminCreateUser({ name: n, email: e, password: p, role });
-
-      setName("");
-      setEmail("");
-      setPassword("");
-      setRole("CLIENT_OWNER");
-
-      notify.success("Usuario creado ✅");
+      await adminCreateUser({ name: name.trim(), email: email.trim(), password: password.trim(), role });
+      setName(""); setEmail(""); setPassword(""); setRole("CLIENT_OWNER");
+      setShowCreate(false);
+      notify.success("Usuario creado");
       await refresh();
-    } catch (e: any) {
-      const msg = e?.message || "Error creando usuario.";
-      setErr(msg);
-      notify.error(msg);
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error creando usuario.");
     } finally {
       setCreating(false);
     }
@@ -133,153 +133,633 @@ export default function AdminPage() {
   const toggleStatus = async (u: AdminUser) => {
     const next = u.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
     try {
-      setErr(null);
       await adminSetUserStatus(u.id, next);
-      notify.success(next === "ACTIVE" ? "Usuario activado ✅" : "Usuario desactivado ✅");
+      notify.success(next === "ACTIVE" ? "Usuario activado" : "Usuario desactivado");
       await refresh();
-    } catch (e: any) {
-      const msg = e?.message || "Error cambiando estado.";
-      setErr(msg);
-      notify.error(msg);
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error cambiando estado.");
     }
   };
 
-  // mientras redirige
+  const openPlanModal = (u: AdminUser) => {
+    const biz = u.businesses?.[0];
+    setSelectedPlan((biz?.plan as PlanType) ?? "BASICO");
+    setSelectedExpiry(biz?.planExpiresAt ? biz.planExpiresAt.slice(0, 10) : "");
+    setPlanModal(u);
+  };
+
+  const handleSavePlan = async () => {
+    if (!planModal) return;
+    try {
+      setSavingPlan(true);
+      await adminSetUserPlan(planModal.id, selectedPlan, selectedExpiry || null);
+      notify.success("Plan actualizado");
+      setPlanModal(null);
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando plan.");
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  const openAlertModal = (u: AdminUser) => {
+    const biz = u.businesses?.[0];
+    setAlertEnabled(biz?.paymentAlertEnabled ?? false);
+    // Calcula días restantes si ya hay fecha seteada
+    if (biz?.paymentDueDate) {
+      const days = Math.ceil((new Date(biz.paymentDueDate).getTime() - Date.now()) / 86400000);
+      setAlertDays(String(Math.max(1, days)));
+    } else {
+      setAlertDays("7");
+    }
+    setAlertModal(u);
+  };
+
+  const handleSaveAlert = async () => {
+    if (!alertModal) return;
+    const days = parseInt(alertDays, 10);
+    if (isNaN(days) || days < 1) return notify.error("Ingresá una cantidad de días válida.");
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + days);
+    try {
+      setSavingAlert(true);
+      await adminSetPaymentAlert(alertModal.id, alertEnabled, alertEnabled ? dueDate.toISOString() : null);
+      notify.success(alertEnabled ? "Alerta activada" : "Alerta desactivada");
+      setAlertModal(null);
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando alerta.");
+    } finally {
+      setSavingAlert(false);
+    }
+  };
+
+  const handleSavePassword = async () => {
+    if (!pwModal) return;
+    if (newPassword.length < 6) return notify.error("Mínimo 6 caracteres.");
+    try {
+      setSavingPw(true);
+      await adminSetUserPassword(pwModal.id, newPassword);
+      notify.success("Contraseña actualizada");
+      setPwModal(null);
+      setNewPassword("");
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando contraseña.");
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
   if (!me) return null;
+  if (me.role !== "SUPERADMIN") return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
+      <p>No tenés permisos para ver Admin. <Link className="text-indigo-400 underline" href="/dashboard">Volver</Link></p>
+    </div>
+  );
 
-  // si entró un cliente a /admin, por si el replace tarda
-  if (me.role !== "SUPERADMIN") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
-        <div className="text-center space-y-3">
-          <p>No tenés permisos para ver Admin.</p>
-          <Link className="text-indigo-400 underline" href="/dashboard">
-            Volver al dashboard
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  // --- Design tokens ---
+  const cardCls = isLight
+    ? "rounded-2xl border border-slate-200 bg-white shadow-sm"
+    : "rounded-2xl border border-slate-800/80 bg-slate-950/50";
 
-  const canCreate = !!name.trim() && !!email.trim() && !!password.trim() && emailOk && passwordOk;
+  const inputCls = isLight
+    ? "w-full rounded-xl bg-white border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 placeholder:text-slate-400"
+    : "w-full rounded-xl bg-slate-900/70 border border-slate-800 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/15 placeholder:text-slate-500";
+
+  const labelCls = isLight ? "block text-xs font-medium text-slate-500 mb-1" : "block text-xs font-medium text-slate-400 mb-1";
+
+  const thCls = isLight
+    ? "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500"
+    : "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400";
+
+  const tdCls = isLight ? "px-4 py-3.5" : "px-4 py-3.5";
+
+  const rowCls = isLight
+    ? "border-b border-slate-100 hover:bg-slate-50/70 transition-colors"
+    : "border-b border-slate-800/60 hover:bg-slate-900/40 transition-colors";
+
+  const planBadge = (plan: PlanType) => {
+    const c = isLight ? PLAN_COLORS_LIGHT[plan] : PLAN_COLORS[plan];
+    return `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${c.badge}`;
+  };
+
+  const modalCls = isLight
+    ? "relative rounded-2xl p-6 w-full max-w-md mx-4 border bg-white border-slate-200 shadow-xl"
+    : "relative rounded-2xl p-6 w-full max-w-md mx-4 border bg-slate-950 border-slate-800";
+
+  const planCardCls = (p: PlanType) => {
+    const selected = selectedPlan === p;
+    if (isLight) {
+      return selected
+        ? "cursor-pointer rounded-xl border-2 border-indigo-500 bg-indigo-50 p-3 transition-all"
+        : "cursor-pointer rounded-xl border-2 border-slate-200 bg-slate-50 p-3 transition-all hover:border-slate-300";
+    }
+    return selected
+      ? "cursor-pointer rounded-xl border-2 border-indigo-500 bg-indigo-950/30 p-3 transition-all"
+      : "cursor-pointer rounded-xl border-2 border-slate-800 bg-slate-900/50 p-3 transition-all hover:border-slate-700";
+  };
+
+  const clientUsers = users.filter(u => u.role === "CLIENT_OWNER");
+  const superadmins = users.filter(u => u.role === "SUPERADMIN");
 
   return (
     <PageShell>
       <PageHeader
         title="Admin"
-        subtitle="Crear usuarios, ver lista y activar/desactivar accesos."
+        subtitle={`${clientUsers.length} clientes · ${superadmins.length} admins`}
         user={{ name: me.name, email: me.email }}
         onLogout={handleLogout}
       />
 
       <main className="space-y-6">
-        {err && (
-          <Card>
-            <p className="text-sm text-red-400">{err}</p>
-          </Card>
-        )}
 
-        <div className="flex items-center justify-between">
-          <Link href="/dashboard" className="text-sm text-indigo-300 hover:text-indigo-200 underline">
-            ← Ir al dashboard
+        {/* Barra superior */}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <Link
+            href="/dashboard"
+            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+              isLight
+                ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shadow-sm"
+                : "border-slate-700/60 bg-slate-900/60 text-slate-300 hover:bg-slate-800/60"
+            }`}
+          >
+            ← Dashboard
           </Link>
 
-          <button
-            onClick={refresh}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-          >
-            Recargar
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={refresh}
+              className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+                isLight
+                  ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shadow-sm"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              Recargar
+            </button>
+            <button
+              onClick={() => setShowCreate(v => !v)}
+              className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition-colors"
+            >
+              {showCreate ? "Cancelar" : "+ Nuevo usuario"}
+            </button>
+          </div>
         </div>
 
-        <Card>
-          <h2 className="text-sm font-semibold text-slate-100 mb-3">Crear usuario (solo SUPERADMIN)</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <input
-              className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-              placeholder="Nombre"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <div className="space-y-1">
-              <input
-                className="w-full rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              {!emailOk && email.trim() ? (
-                <p className="text-xs text-red-400">Email inválido.</p>
-              ) : null}
+        {/* Formulario crear usuario */}
+        {showCreate && (
+          <div className={cardCls + " p-5"}>
+            <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+              Crear nuevo usuario
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={labelCls}>Nombre</label>
+                <input className={inputCls} placeholder="Nombre completo" value={name} onChange={e => setName(e.target.value)} />
+              </div>
+              <div>
+                <label className={labelCls}>Email</label>
+                <input className={inputCls} placeholder="email@ejemplo.com" value={email} onChange={e => setEmail(e.target.value)} />
+                {!emailOk && email.trim() && <p className="text-xs text-red-400 mt-1">Email inválido</p>}
+              </div>
+              <div>
+                <label className={labelCls}>Contraseña</label>
+                <input type="password" className={inputCls} placeholder="Mínimo 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                {!passwordOk && password.trim() && <p className="text-xs text-red-400 mt-1">Mínimo 6 caracteres</p>}
+              </div>
+              <div>
+                <label className={labelCls}>Rol</label>
+                <select className={inputCls} value={role} onChange={e => setRole(e.target.value as "CLIENT_OWNER" | "SUPERADMIN")}>
+                  <option value="CLIENT_OWNER">Cliente</option>
+                  <option value="SUPERADMIN">Superadmin</option>
+                </select>
+              </div>
             </div>
-
-            <div className="space-y-1">
-              <input
-                type="password"
-                className="w-full rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-                placeholder="Password (mín 6)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              {!passwordOk && password.trim() ? (
-                <p className="text-xs text-red-400">Mínimo 6 caracteres.</p>
-              ) : null}
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={handleCreate}
+                disabled={creating || !canCreate}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+              >
+                {creating ? "Creando..." : "Crear usuario"}
+              </button>
             </div>
-
-            <select
-              className="rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-              value={role}
-              onChange={(e) => setRole(e.target.value as any)}
-            >
-              <option value="CLIENT_OWNER">CLIENT_OWNER</option>
-              <option value="SUPERADMIN">SUPERADMIN</option>
-            </select>
           </div>
+        )}
 
-          <button
-            onClick={handleCreate}
-            disabled={creating || !canCreate}
-            className="mt-4 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white"
-          >
-            {creating ? "Creando..." : "Crear usuario"}
-          </button>
-        </Card>
+        {/* Stats rápidas */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {(["BASICO","PROFESIONAL","PREMIUM"] as PlanType[]).map(p => {
+            const count = clientUsers.filter(u => (u.businesses?.[0]?.plan ?? "BASICO") === p).length;
+            const c = isLight ? PLAN_COLORS_LIGHT[p] : PLAN_COLORS[p];
+            return (
+              <div key={p} className={`${cardCls} p-4`}>
+                <div className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>{count}</div>
+                <div className={`text-xs font-medium mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>{PLAN_COLORS[p].label}</div>
+                <div className={`mt-2 h-1 rounded-full ${c.dot} opacity-70`} />
+              </div>
+            );
+          })}
+          <div className={`${cardCls} p-4`}>
+            <div className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>{clientUsers.length}</div>
+            <div className={`text-xs font-medium mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>Total clientes</div>
+            <div className={`mt-2 h-1 rounded-full ${isLight ? "bg-emerald-400" : "bg-emerald-500"} opacity-70`} />
+          </div>
+        </div>
 
-        <Card>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-slate-100">Usuarios</h2>
+        {/* Tabla de usuarios */}
+        <div className={cardCls + " overflow-hidden"}>
+          <div className={`border-b px-4 py-3.5 ${isLight ? "border-slate-200" : "border-slate-800"}`}>
+            <h2 className={`text-sm font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>Clientes</h2>
           </div>
 
           {loading ? (
-            <p className="text-sm text-slate-300">Cargando...</p>
-          ) : users.length === 0 ? (
-            <p className="text-sm text-slate-400">No hay usuarios.</p>
+            <div className="px-4 py-8 text-center">
+              <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Cargando...</p>
+            </div>
+          ) : clientUsers.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>No hay clientes aún.</p>
+            </div>
           ) : (
-            <div className="divide-y divide-slate-800">
-              {users.map((u) => (
-                <div key={u.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm text-slate-100 font-medium truncate">
-                      {u.name} <span className="text-slate-400">({u.email})</span>
-                    </div>
-                    <div className="text-xs text-slate-400">
-                      #{u.id} · {u.role} · {u.status}
-                    </div>
-                  </div>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className={isLight ? "bg-slate-50/80" : "bg-slate-900/60"}>
+                  <tr>
+                    <th className={thCls}>Usuario</th>
+                    <th className={thCls}>Plan</th>
+                    <th className={thCls}>Vencimiento</th>
+                    <th className={thCls}>Estado</th>
+                    <th className={thCls + " text-right"}>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {clientUsers.map(u => {
+                    const biz = u.businesses?.[0];
+                    const plan = (biz?.plan as PlanType) ?? "BASICO";
+                    const expiry = biz?.planExpiresAt;
+                    const isExpired = expiry ? new Date(expiry) < new Date() : false;
 
-                  <button
-                    onClick={() => toggleStatus(u)}
-                    className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
-                  >
-                    {u.status === "ACTIVE" ? "Desactivar" : "Activar"}
-                  </button>
+                    return (
+                      <tr key={u.id} className={rowCls}>
+                        <td className={tdCls}>
+                          <div className={`text-sm font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>{u.name}</div>
+                          <div className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>{u.email}</div>
+                          {biz && (
+                            <div className={`text-xs mt-0.5 ${isLight ? "text-slate-400" : "text-slate-500"}`}>{biz.name}</div>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <span className={planBadge(plan)}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${isLight ? PLAN_COLORS_LIGHT[plan].dot : PLAN_COLORS[plan].dot}`} />
+                            {PLAN_COLORS[plan].label}
+                          </span>
+                        </td>
+                        <td className={tdCls}>
+                          {expiry ? (
+                            <span className={`text-xs ${isExpired ? "text-red-400" : isLight ? "text-slate-600" : "text-slate-300"}`}>
+                              {isExpired ? "Vencido · " : ""}{new Date(expiry).toLocaleDateString("es-AR")}
+                            </span>
+                          ) : (
+                            <span className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>Sin vencimiento</span>
+                          )}
+                        </td>
+                        <td className={tdCls}>
+                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                            u.status === "ACTIVE"
+                              ? isLight
+                                ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                                : "border-emerald-800 bg-emerald-950/40 text-emerald-200"
+                              : isLight
+                                ? "border-slate-300 bg-slate-100 text-slate-500"
+                                : "border-slate-700 bg-slate-900/60 text-slate-400"
+                          }`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${u.status === "ACTIVE" ? "bg-emerald-400" : "bg-slate-500"}`} />
+                            {u.status === "ACTIVE" ? "Activo" : "Inactivo"}
+                          </span>
+                        </td>
+                        <td className={tdCls}>
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openPlanModal(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isLight
+                                  ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                                  : "border-indigo-700/50 bg-indigo-950/30 text-indigo-300 hover:bg-indigo-950/60"
+                              }`}
+                            >
+                              Plan
+                            </button>
+                            <button
+                              onClick={() => openAlertModal(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                u.businesses?.[0]?.paymentAlertEnabled
+                                  ? isLight
+                                    ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                    : "border-amber-700/50 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
+                                  : isLight
+                                    ? "border-slate-300 bg-slate-50 text-slate-500 hover:bg-slate-100"
+                                    : "border-slate-700/50 bg-slate-900/40 text-slate-400 hover:bg-slate-800/60"
+                              }`}
+                              title={u.businesses?.[0]?.paymentAlertEnabled ? "Alerta activa" : "Sin alerta"}
+                            >
+                              {u.businesses?.[0]?.paymentAlertEnabled ? "⚠ Alerta" : "Alerta"}
+                            </button>
+                            <button
+                              onClick={() => { setPwModal(u); setNewPassword(""); }}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isLight
+                                  ? "border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                                  : "border-slate-700/50 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
+                              }`}
+                            >
+                              Contraseña
+                            </button>
+                            <button
+                              onClick={() => toggleStatus(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                u.status === "ACTIVE"
+                                  ? isLight
+                                    ? "border-red-300 bg-red-50 text-red-600 hover:bg-red-100"
+                                    : "border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-950/60"
+                                  : isLight
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                    : "border-emerald-800 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-950/60"
+                              }`}
+                            >
+                              {u.status === "ACTIVE" ? "Desactivar" : "Activar"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Superadmins (compacto) */}
+        {superadmins.length > 0 && (
+          <div className={cardCls + " p-4"}>
+            <h2 className={`text-xs font-semibold uppercase tracking-wider mb-3 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+              Superadmins
+            </h2>
+            <div className="space-y-2">
+              {superadmins.map(u => (
+                <div key={u.id} className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className={`text-sm font-medium ${isLight ? "text-slate-700" : "text-slate-200"}`}>{u.name}</span>
+                    <span className={`text-xs ml-2 ${isLight ? "text-slate-400" : "text-slate-500"}`}>{u.email}</span>
+                  </div>
+                  <span className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{u.status}</span>
                 </div>
               ))}
             </div>
-          )}
-        </Card>
+          </div>
+        )}
       </main>
+
+      {/* Modal cambio de plan */}
+      {planModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            {/* Header */}
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Cambiar plan
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {planModal.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setPlanModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Selección de plan */}
+            <div className="grid grid-cols-3 gap-2 mb-5">
+              {(["BASICO","PROFESIONAL","PREMIUM"] as PlanType[]).map(p => (
+                <div
+                  key={p}
+                  className={planCardCls(p)}
+                  onClick={() => setSelectedPlan(p)}
+                >
+                  <div className={`text-xs font-bold mb-1.5 ${
+                    selectedPlan === p
+                      ? isLight ? "text-indigo-700" : "text-indigo-300"
+                      : isLight ? "text-slate-600" : "text-slate-300"
+                  }`}>
+                    {PLAN_COLORS[p].label}
+                  </div>
+                  <div className={`space-y-0.5`}>
+                    {[
+                      { label: `${PLAN_LIMITS[p].maxProducts ?? "∞"} productos`, ok: true },
+                      { label: "Imágenes", ok: PLAN_LIMITS[p].hasImages },
+                      { label: "Destacados", ok: PLAN_LIMITS[p].hasFeatured },
+                      { label: "Editor masivo", ok: PLAN_LIMITS[p].hasBulkEditor },
+                    ].map(f => (
+                      <div key={f.label} className="flex items-center gap-1">
+                        <span className={`text-xs ${f.ok ? "text-emerald-500" : isLight ? "text-slate-300" : "text-slate-600"}`}>
+                          {f.ok ? "✓" : "✗"}
+                        </span>
+                        <span className={`text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>{f.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Fecha de vencimiento */}
+            <div className="mb-5">
+              <label className={labelCls}>Vencimiento (opcional)</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={selectedExpiry}
+                onChange={e => setSelectedExpiry(e.target.value)}
+              />
+              <p className={`text-xs mt-1 ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                Dejá vacío si no tiene fecha de vencimiento.
+              </p>
+            </div>
+
+            {/* Acciones */}
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setPlanModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight
+                    ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSavePlan}
+                disabled={savingPlan}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingPlan ? "Guardando..." : "Guardar plan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal alerta de pago */}
+      {alertModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Alerta de pago
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {alertModal.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setAlertModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Toggle activar/desactivar */}
+            <div className={`flex items-center justify-between rounded-xl border p-4 mb-4 ${
+              isLight ? "border-slate-200 bg-slate-50" : "border-slate-800 bg-slate-900/50"
+            }`}>
+              <div>
+                <div className={`text-sm font-semibold ${isLight ? "text-slate-700" : "text-slate-200"}`}>
+                  Mostrar alerta al usuario
+                </div>
+                <div className={`text-xs mt-0.5 ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                  Aparece como popup al entrar al dashboard
+                </div>
+              </div>
+              <button
+                onClick={() => setAlertEnabled(v => !v)}
+                className={`relative w-11 h-6 rounded-full transition-colors ${
+                  alertEnabled ? "bg-amber-500" : isLight ? "bg-slate-300" : "bg-slate-700"
+                }`}
+              >
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  alertEnabled ? "left-5" : "left-0.5"
+                }`} />
+              </button>
+            </div>
+
+            {/* Días hasta vencimiento */}
+            {alertEnabled && (
+              <div className="mb-5">
+                <label className={labelCls}>Días hasta vencimiento del acceso</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="number"
+                    min="1"
+                    max="365"
+                    className={inputCls}
+                    value={alertDays}
+                    onChange={e => setAlertDays(e.target.value)}
+                  />
+                  <span className={`text-sm shrink-0 ${isLight ? "text-slate-500" : "text-slate-400"}`}>días</span>
+                </div>
+                <p className={`text-xs mt-1.5 ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                  El popup le mostrará al usuario que tiene <strong>{alertDays || "?"}</strong> día{alertDays === "1" ? "" : "s"} para regularizar su pago antes de que se deshabilite su cuenta.
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setAlertModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight ? "border-slate-200 text-slate-600 hover:bg-slate-50" : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveAlert}
+                disabled={savingAlert}
+                className="rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingAlert ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal cambio de contraseña */}
+      {pwModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Cambiar contraseña
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {pwModal.name} · {pwModal.email}
+                </p>
+              </div>
+              <button
+                onClick={() => setPwModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mb-5">
+              <label className={labelCls}>Nueva contraseña</label>
+              <input
+                type="password"
+                className={inputCls}
+                placeholder="Mínimo 6 caracteres"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
+                autoFocus
+              />
+              {newPassword.length > 0 && newPassword.length < 6 && (
+                <p className="text-xs text-red-400 mt-1">Mínimo 6 caracteres.</p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setPwModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight
+                    ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSavePassword}
+                disabled={savingPw || newPassword.length < 6}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingPw ? "Guardando..." : "Guardar contraseña"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageShell>
   );
 }

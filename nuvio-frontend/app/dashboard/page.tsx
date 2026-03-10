@@ -82,6 +82,8 @@ export default function DashboardPage() {
   const isLight = theme === "light";
 
   const [hydrated, setHydrated] = useState(false);
+  const [showPaymentAlert, setShowPaymentAlert] = useState(false);
+  const [paymentDaysLeft, setPaymentDaysLeft] = useState(0);
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -124,6 +126,12 @@ export default function DashboardPage() {
     try {
       const u = JSON.parse(raw) as StoredUser;
       setUser(u);
+      // Chequear alerta de pago
+      if ((u as any).paymentAlertEnabled && (u as any).paymentDueDate) {
+        const days = Math.ceil((new Date((u as any).paymentDueDate).getTime() - Date.now()) / 86400000);
+        setPaymentDaysLeft(Math.max(0, days));
+        setShowPaymentAlert(true);
+      }
     } catch (e) {
       console.error("Error leyendo nuvio_user:", e);
       router.replace("/login");
@@ -528,6 +536,46 @@ export default function DashboardPage() {
           </div>
         </Card>
       </main>
+
+      {/* ── Popup alerta de pago pendiente ── */}
+      {showPaymentAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="relative w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
+            {/* Header rojo */}
+            <div className="bg-red-600 px-6 pt-6 pb-4 text-center">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/20 mb-3">
+                <span className="text-2xl">⚠️</span>
+              </div>
+              <h2 className="text-white text-lg font-bold uppercase tracking-wide">
+                Pago Pendiente
+              </h2>
+            </div>
+
+            {/* Cuerpo blanco */}
+            <div className="bg-white px-6 py-5 text-center">
+              <p className="text-slate-700 text-sm leading-relaxed">
+                Disponés de{" "}
+                <strong className="text-red-600 text-base">
+                  {paymentDaysLeft} día{paymentDaysLeft !== 1 ? "s" : ""}
+                </strong>{" "}
+                para regularizar tu pago pendiente y continuar operando.
+                <br />
+                Una vez finalizado este plazo, tu cuenta se deshabilitará automáticamente.
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-white px-6 pb-6 flex justify-center">
+              <button
+                onClick={() => setShowPaymentAlert(false)}
+                className="rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 transition-colors"
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PageShell>
   );
 }

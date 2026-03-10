@@ -69,7 +69,7 @@ export async function loginRequest(email: string, password: string) {
 
   const data = (await res.json()) as {
     token: string;
-    user: { id: number; name: string; email: string; role: string; status?: string };
+    user: { id: number; name: string; email: string; role: string; status?: string; plan?: PlanType | null; planExpiresAt?: string | null; paymentAlertEnabled?: boolean; paymentDueDate?: string | null };
   };
 
   if (typeof window !== "undefined") {
@@ -194,6 +194,19 @@ export async function ensureBusinessCtx(): Promise<BusinessCtx> {
   ADMIN
 ========================= */
 
+export type PlanType = "BASICO" | "PROFESIONAL" | "PREMIUM";
+
+export type AdminBusiness = {
+  id: number;
+  name: string;
+  slug: string;
+  plan: PlanType;
+  planExpiresAt: string | null;
+  isActive: boolean;
+  paymentAlertEnabled?: boolean;
+  paymentDueDate?: string | null;
+};
+
 export type AdminUser = {
   id: number;
   name: string;
@@ -201,6 +214,19 @@ export type AdminUser = {
   role: "SUPERADMIN" | "CLIENT_OWNER";
   status: "ACTIVE" | "INACTIVE";
   createdAt?: string;
+  businesses?: AdminBusiness[];
+};
+
+export const PLAN_LIMITS: Record<PlanType, {
+  maxProducts: number | null;
+  hasImages: boolean;
+  hasFeatured: boolean;
+  hasBulkEditor: boolean;
+  label: string;
+}> = {
+  BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, label: "Básico" },
+  PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Profesional" },
+  PREMIUM:     { maxProducts: null, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Premium" },
 };
 
 export async function adminListUsers(): Promise<AdminUser[]> {
@@ -230,6 +256,39 @@ export async function adminSetUserStatus(
     body: JSON.stringify({ status }),
   });
   return data.user;
+}
+
+export async function adminSetUserPlan(
+  userId: number,
+  plan: PlanType,
+  planExpiresAt: string | null
+): Promise<AdminBusiness> {
+  const data = await apiFetch<{ business: AdminBusiness }>(`/api/admin/users/${userId}/plan`, {
+    method: "PATCH",
+    body: JSON.stringify({ plan, planExpiresAt }),
+  });
+  return data.business;
+}
+
+export async function adminSetPaymentAlert(
+  userId: number,
+  enabled: boolean,
+  paymentDueDate: string | null
+): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/payment-alert`, {
+    method: "PATCH",
+    body: JSON.stringify({ enabled, paymentDueDate }),
+  });
+}
+
+export async function adminSetUserPassword(
+  userId: number,
+  password: string
+): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/password`, {
+    method: "PATCH",
+    body: JSON.stringify({ password }),
+  });
 }
 
 /* =========================

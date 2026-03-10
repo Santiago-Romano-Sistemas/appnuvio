@@ -42,6 +42,24 @@ export async function login(req, res) {
 
     const token = generateToken(user);
 
+    // Obtener plan del negocio (solo para CLIENT_OWNER)
+    let plan = null;
+    let planExpiresAt = null;
+    let paymentAlertEnabled = false;
+    let paymentDueDate = null;
+    if (user.role === "CLIENT_OWNER") {
+      const business = await prisma.business.findFirst({
+        where: { ownerId: user.id },
+        select: { plan: true, planExpiresAt: true, paymentAlertEnabled: true, paymentDueDate: true },
+      });
+      if (business) {
+        plan = business.plan;
+        planExpiresAt = business.planExpiresAt;
+        paymentAlertEnabled = business.paymentAlertEnabled;
+        paymentDueDate = business.paymentDueDate;
+      }
+    }
+
     return res.json({
       user: {
         id: user.id,
@@ -49,6 +67,10 @@ export async function login(req, res) {
         email: user.email,
         role: user.role,
         status: user.status,
+        plan,
+        planExpiresAt,
+        paymentAlertEnabled,
+        paymentDueDate,
       },
       token,
     });
