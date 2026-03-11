@@ -129,10 +129,12 @@ export default function DashboardPage() {
       // Chequear alerta de pago (solo una vez por sesión)
       if ((u as any).paymentAlertEnabled && (u as any).paymentDueDate) {
         const days = Math.ceil((new Date((u as any).paymentDueDate).getTime() - Date.now()) / 86400000);
-        setPaymentDaysLeft(Math.max(0, days));
-        if (!sessionStorage.getItem("nuvio_payment_alert_shown")) {
-          setShowPaymentAlert(true);
-          sessionStorage.setItem("nuvio_payment_alert_shown", "1");
+        if (days > 0) {
+          setPaymentDaysLeft(days);
+          if (!sessionStorage.getItem("nuvio_payment_alert_shown")) {
+            setShowPaymentAlert(true);
+            sessionStorage.setItem("nuvio_payment_alert_shown", "1");
+          }
         }
       }
     } catch (e) {
