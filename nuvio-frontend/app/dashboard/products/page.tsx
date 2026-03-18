@@ -110,7 +110,10 @@ export default function ProductsPage() {
     try {
       const u = JSON.parse(raw) as StoredUser;
       setUser(u);
-      setPlan((u as any)?.plan ?? "BASICO");
+      const expires = (u as any)?.planExpiresAt;
+      const effectivePlan: PlanType =
+        expires && new Date(expires) <= new Date() ? "BASICO" : ((u as any)?.plan ?? "BASICO");
+      setPlan(effectivePlan);
 
       if (u?.role === "SUPERADMIN") router.replace("/admin");
     } catch {
@@ -721,6 +724,7 @@ export default function ProductsPage() {
                         {/* ✨ MÓDULO 5: Destacado y disponibilidad */}
             <div className="md:col-span-12">
               <div className="flex gap-4">
+                {PLAN_LIMITS[plan].hasFeatured && (
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -730,6 +734,7 @@ export default function ProductsPage() {
                   />
                   <span className="text-sm text-slate-300">⭐ Producto destacado</span>
                 </label>
+                )}
 
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -992,11 +997,13 @@ export default function ProductsPage() {
               )}
 
               <div className="flex flex-wrap gap-4 pt-1">
+                {PLAN_LIMITS[plan].hasFeatured && (
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={editIsFeatured} onChange={(e) => setEditIsFeatured(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
                   <span className="text-sm text-slate-300">⭐ Destacado</span>
                 </label>
+                )}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={editIsAvailable} onChange={(e) => setEditIsAvailable(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />

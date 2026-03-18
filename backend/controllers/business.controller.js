@@ -109,10 +109,9 @@ export const updateMyBusiness = async (req, res) => {
 
     const userId = req.user.id;
     const { 
-      name, 
-      whatsapp, 
-      address, 
-      isActive, 
+      name,
+      whatsapp,
+      address,
       slug,
       // ✨ Campos nuevos del Módulo 4
       description,
@@ -164,7 +163,7 @@ export const updateMyBusiness = async (req, res) => {
       whatsapp: whatsapp !== undefined ? whatsapp : business.whatsapp,
       address: address !== undefined ? address : business.address,
       slug: nextSlug,
-      isActive: req.user.role === "SUPERADMIN" && typeof isActive === "boolean" ? isActive : business.isActive,
+      isActive: business.isActive,
     };
 
     // ✨ Agregar campos nuevos si están presentes

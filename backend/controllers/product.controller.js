@@ -53,6 +53,8 @@ export async function createProduct(req, res) {
       imageUrl,
       deliveryModes,
       isOnSale,
+      isFeatured,
+      isAvailable,
     } = req.body;
 
     if (!businessId) return res.status(400).json({ message: "businessId inválido" });
@@ -78,6 +80,8 @@ export async function createProduct(req, res) {
         imageUrl: imageUrl ?? null,
         deliveryModes: Array.isArray(deliveryModes) ? deliveryModes : [],
         isOnSale: isOnSale ?? false,
+        isFeatured: isFeatured ?? false,
+        isAvailable: isAvailable ?? true,
       },
     });
 

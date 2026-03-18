@@ -7,10 +7,10 @@ async function assertCanAccessBusiness(req, businessId) {
 
   const business = await prisma.business.findUnique({
     where: { id: businessId },
-    select: { ownerId: true, isActive: true },
+    select: { ownerId: true },
   });
 
-  if (!business || business.isActive === false) {
+  if (!business) {
     const err = new Error("BUSINESS_NOT_FOUND");
     err.status = 404;
     throw err;

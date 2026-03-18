@@ -90,7 +90,8 @@ export default function BulkEditorPage() {
       const u = JSON.parse(raw);
       setUser(u);
       if (u?.role === "SUPERADMIN") router.replace("/admin");
-      const plan = (u?.plan ?? "BASICO") as PlanType;
+      const expires = u?.planExpiresAt;
+      const plan = (expires && new Date(expires) <= new Date() ? "BASICO" : (u?.plan ?? "BASICO")) as PlanType;
       if (!PLAN_LIMITS[plan].hasBulkEditor) router.replace("/dashboard");
     } catch {
       router.replace("/login");

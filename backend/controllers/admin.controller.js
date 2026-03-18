@@ -172,6 +172,32 @@ export async function setPaymentAlert(req, res) {
   }
 }
 
+export async function setBusinessActive(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    const { isActive } = req.body;
+
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+    if (typeof isActive !== "boolean") {
+      return res.status(400).json({ message: "isActive debe ser true o false" });
+    }
+
+    const business = await prisma.business.findFirst({ where: { ownerId: userId } });
+    if (!business) return res.status(404).json({ message: "El usuario no tiene un negocio asociado" });
+
+    const updated = await prisma.business.update({
+      where: { id: business.id },
+      data: { isActive },
+      select: { id: true, isActive: true },
+    });
+
+    return res.json({ business: updated });
+  } catch (e) {
+    console.error("setBusinessActive:", e);
+    return res.status(500).json({ message: "Error actualizando estado del negocio" });
+  }
+}
+
 export async function setUserPlan(req, res) {
   try {
     const userId = Number(req.params.id);

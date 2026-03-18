@@ -14,6 +14,7 @@ import {
   adminSetUserPlan,
   adminSetUserPassword,
   adminSetPaymentAlert,
+  adminSetBusinessActive,
   PLAN_LIMITS,
   type AdminUser,
   type PlanType,
@@ -128,6 +129,18 @@ export default function AdminPage() {
       notify.error((e as Error)?.message || "Error creando usuario.");
     } finally {
       setCreating(false);
+    }
+  };
+
+  const toggleBusinessActive = async (u: AdminUser) => {
+    const business = u.businesses?.[0];
+    if (!business) return notify.error("Este usuario no tiene negocio.");
+    try {
+      await adminSetBusinessActive(u.id, !business.isActive);
+      notify.success(business.isActive ? "Menú desactivado" : "Menú activado");
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error cambiando estado del menú.");
     }
   };
 
@@ -477,6 +490,22 @@ export default function AdminPage() {
                             >
                               Contraseña
                             </button>
+                            {u.businesses?.[0] && (
+                            <button
+                              onClick={() => toggleBusinessActive(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                u.businesses[0].isActive
+                                  ? isLight
+                                    ? "border-orange-300 bg-orange-50 text-orange-600 hover:bg-orange-100"
+                                    : "border-orange-700/50 bg-orange-950/30 text-orange-300 hover:bg-orange-950/60"
+                                  : isLight
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                    : "border-emerald-800 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-950/60"
+                              }`}
+                            >
+                              {u.businesses[0].isActive ? "Bajar menú" : "Subir menú"}
+                            </button>
+                            )}
                             <button
                               onClick={() => toggleStatus(u)}
                               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${

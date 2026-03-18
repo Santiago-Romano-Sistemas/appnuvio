@@ -115,6 +115,7 @@ export async function getMyBusiness() {
     address: string | null;
     whatsapp?: string | null;
     isActive?: boolean;
+    menuConfig?: Record<string, any>;
   }>("/api/business/me");
 }
 
@@ -300,6 +301,16 @@ export async function adminSetUserPassword(
   await apiFetch(`/api/admin/users/${userId}/password`, {
     method: "PATCH",
     body: JSON.stringify({ password }),
+  });
+}
+
+export async function adminSetBusinessActive(
+  userId: number,
+  isActive: boolean
+): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/business-active`, {
+    method: "PATCH",
+    body: JSON.stringify({ isActive }),
   });
 }
 
