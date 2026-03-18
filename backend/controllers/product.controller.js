@@ -70,7 +70,7 @@ export async function createProduct(req, res) {
         price: toDecimal(price),
         cost: toDecimal(cost),
         description: description ?? null,
-        stock: typeof stock === "number" ? stock : stock === null ? null : 0,
+        stock: stock != null ? Number(stock) : null,
         sortOrder: typeof sortOrder === "number" ? sortOrder : 0,
         status: status ?? "ACTIVE",
         categoryId: categoryId ? Number(categoryId) : null,
@@ -220,7 +220,6 @@ export async function updateProduct(req, res) {
 // DELETE /api/products/:id  -> HARD DELETE seguro
 export const deleteProduct = async (req, res) => {
   try {
-    const userId = req.user.id;
     const productId = Number(req.params.id);
 
     if (Number.isNaN(productId)) {
@@ -232,11 +231,13 @@ export const deleteProduct = async (req, res) => {
       include: { business: true },
     });
 
-    if (!product || product.business.ownerId !== userId) {
+    if (!product) {
       return res
         .status(404)
         .json({ message: "Producto no encontrado o no te pertenece" });
     }
+
+    await assertCanAccessBusiness(req, product.business.id);
 
     const tx = [];
 

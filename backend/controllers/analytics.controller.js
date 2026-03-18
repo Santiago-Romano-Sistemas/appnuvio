@@ -76,7 +76,7 @@ export async function getAnalyticsSummary(req, res) {
       select: { ownerId: true },
     });
 
-    if (!business || business.ownerId !== req.user.id) {
+    if (!business || (req.user.role !== "SUPERADMIN" && business.ownerId !== req.user.id)) {
       return res.status(403).json({ message: "No autorizado" });
     }
 

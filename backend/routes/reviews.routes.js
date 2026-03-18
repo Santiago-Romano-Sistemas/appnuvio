@@ -57,11 +57,15 @@ router.post("/:slug", async (req, res) => {
 
     const business = await prisma.business.findUnique({
       where: { slug },
-      select: { id: true, isActive: true },
+      select: { id: true, isActive: true, menuConfig: true },
     });
 
     if (!business || !business.isActive) {
       return res.status(404).json({ message: "Negocio no encontrado" });
+    }
+
+    if (business.menuConfig?.reviewsEnabled === false) {
+      return res.status(403).json({ message: "Las reseñas están deshabilitadas para este negocio" });
     }
 
     // Obtener IP real (proxy-aware)
