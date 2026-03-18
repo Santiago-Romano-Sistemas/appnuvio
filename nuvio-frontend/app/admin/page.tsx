@@ -110,8 +110,9 @@ export default function AdminPage() {
   }, [me]);
 
   const handleLogout = () => {
-    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name"].forEach(k => localStorage.removeItem(k));
-    router.push("/login");
+    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name","nuvio_business_logo"].forEach(k => localStorage.removeItem(k));
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
   };
 
   const handleCreate = async () => {

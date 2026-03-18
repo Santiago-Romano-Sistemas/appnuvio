@@ -104,6 +104,8 @@ export default function AccountSettingsPage() {
     localStorage.removeItem("nuvio_business_slug");
     localStorage.removeItem("nuvio_business_id");
     localStorage.removeItem("nuvio_business_name");
+    localStorage.removeItem("nuvio_business_logo");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
     router.replace("/login");
   };
 

@@ -124,7 +124,9 @@ export default function ProductsPage() {
     localStorage.removeItem("nuvio_business_slug");
     localStorage.removeItem("nuvio_business_id");
     localStorage.removeItem("nuvio_business_name");
-    router.push("/login");
+    localStorage.removeItem("nuvio_business_logo");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
   };
 
   // ✨ NUEVO: Cargar secciones cuando cambia la categoría (crear)

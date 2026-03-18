@@ -130,9 +130,10 @@ export default function QRPage() {
   }, [theme]);
 
   const handleLogout = () => {
-    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name"]
+    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name","nuvio_business_logo"]
       .forEach((k) => localStorage.removeItem(k));
-    router.push("/login");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
   };
 
   // ── Generar QR + composición con logo ────────────────────────────────────
