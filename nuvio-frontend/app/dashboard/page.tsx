@@ -100,10 +100,6 @@ export default function DashboardPage() {
   const [editSlug, setEditSlug] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [editWhatsapp, setEditWhatsapp] = useState("");
-  const [editIsActive, setEditIsActive] = useState(true);
-
-  const canToggleBusiness = user?.role === "SUPERADMIN";
-
   const publicUrl = useMemo(() => {
     return business?.slug ? publicMenuUrl(business.slug) : null;
   }, [business?.slug]);
@@ -170,7 +166,6 @@ export default function DashboardPage() {
       setEditSlug(b.slug ?? "");
       setEditAddress(b.address ?? "");
       setEditWhatsapp(b.whatsapp ?? "");
-      setEditIsActive(b.isActive ?? true);
     } catch (e) {
       console.error(e);
       setError("No se pudo cargar el negocio o el menú.");
@@ -233,9 +228,6 @@ export default function DashboardPage() {
         whatsapp: editWhatsapp.trim() ? editWhatsapp.trim() : null,
       };
 
-      // ✅ solo SUPERADMIN puede tocar isActive
-      if (canToggleBusiness) payload.isActive = !!editIsActive;
-
       await updateMyBusiness(payload);
 
       notify.success("Negocio actualizado ✅");
@@ -244,29 +236,6 @@ export default function DashboardPage() {
     } catch (e: any) {
       console.error(e);
       const msg = e?.message || "No se pudo guardar.";
-      setError(msg);
-      notify.error(msg);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function toggleBusinessActive() {
-    if (!business) return;
-    if (!canToggleBusiness) return;
-
-    const next = !(business.isActive ?? true);
-
-    try {
-      setSaving(true);
-      setError(null);
-
-      await updateMyBusiness({ isActive: next } as any);
-
-      notify.success(next ? "Negocio activado ✅" : "Negocio desactivado ✅");
-      await loadAll();
-    } catch (e: any) {
-      const msg = e?.message || "No se pudo cambiar el estado del negocio.";
       setError(msg);
       notify.error(msg);
     } finally {
@@ -416,16 +385,6 @@ export default function DashboardPage() {
                   </>
                 )}
 
-                {canToggleBusiness && (
-                  <button
-                    onClick={toggleBusinessActive}
-                    disabled={saving}
-                    className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 disabled:opacity-60 transition-colors"
-                  >
-                    {saving ? "…" : (business?.isActive ?? true) ? "Desactivar" : "Activar"}
-                  </button>
-                )}
-
                 <button
                   onClick={() => setEditMode((v) => !v)}
                   disabled={saving}
@@ -484,24 +443,12 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="md:col-span-4 flex items-end gap-2">
-                  {canToggleBusiness ? (
-                    <label className="inline-flex items-center gap-2 text-sm text-slate-200">
-                      <input
-                        type="checkbox"
-                        checked={editIsActive}
-                        onChange={(e) => setEditIsActive(e.target.checked)}
-                        className="h-4 w-4"
-                      />
-                      Negocio activo
-                    </label>
-                  ) : (
-                    <div className="text-xs text-slate-500">
-                      Estado:{" "}
-                      <span className="font-mono text-slate-300">
-                        {(business?.isActive ?? true) ? "ACTIVO" : "INACTIVO"}
-                      </span>
-                    </div>
-                  )}
+                  <div className="text-xs text-slate-500">
+                    Estado:{" "}
+                    <span className="font-mono text-slate-300">
+                      {(business?.isActive ?? true) ? "ACTIVO" : "INACTIVO"}
+                    </span>
+                  </div>
 
                   <button
                     onClick={onSaveBusiness}

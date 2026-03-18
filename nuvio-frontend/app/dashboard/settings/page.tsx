@@ -8,7 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 
-import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, changePassword } from "@/lib/api";
+import { getMyBusiness, updateMyBusiness, changePassword } from "@/lib/api";
 import { notify } from "@/lib/notify";
 
 // ── Monedas ──────────────────────────────────────────────────────────────────
@@ -82,7 +82,6 @@ export default function AccountSettingsPage() {
     (async () => {
       try {
         setLoading(true);
-        await ensureBusinessCtx();
         const b = await getMyBusiness();
         const mc = (b as any).menuConfig ?? {};
         setCurrency(mc.currency || "PESOS ARGENTINOS ($)");

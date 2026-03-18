@@ -31,7 +31,7 @@ export default function BulkEditorPage() {
   const isLight = theme === "light";
 
   // Auth
-  const [user, setUser] = useState<{ role: string } | null>(null);
+  const [user, setUser] = useState<{ role: string; name: string; email: string } | null>(null);
 
   // Data
   const [products, setProducts] = useState<ProductWithCategory[]>([]);
@@ -96,6 +96,17 @@ export default function BulkEditorPage() {
       router.replace("/login");
     }
   }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("nuvio_user");
+    localStorage.removeItem("nuvio_token");
+    localStorage.removeItem("nuvio_business_slug");
+    localStorage.removeItem("nuvio_business_id");
+    localStorage.removeItem("nuvio_business_name");
+    localStorage.removeItem("nuvio_business_logo");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
+  };
 
   // Cargar datos inicial
   useEffect(() => {
@@ -280,6 +291,8 @@ export default function BulkEditorPage() {
       <PageHeader
         title="Editor Masivo de Productos"
         subtitle="Filtros + tabla + panel lateral para editar rápido."
+        user={user ? { name: user.name, email: user.email } : undefined}
+        onLogout={handleLogout}
       />
 
       <div className="space-y-4">

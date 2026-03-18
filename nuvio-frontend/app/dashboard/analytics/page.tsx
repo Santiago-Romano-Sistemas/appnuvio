@@ -130,7 +130,10 @@ export default function AnalyticsPage() {
   }, [periodViews, periodClicks]);
 
   const filteredDays = useMemo(() => {
-    if (period === "today") return viewsByDay.slice(-1);
+    if (period === "today") {
+      const today = new Date().toISOString().split("T")[0];
+      return viewsByDay.filter(d => d.date === today);
+    }
     if (period === "7d") return viewsByDay.slice(-7);
     if (period === "30d") return viewsByDay.slice(-30);
     return viewsByDay;

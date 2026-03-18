@@ -29,13 +29,16 @@ export default function LoginPage() {
       if (data.user.role === "SUPERADMIN") {
         localStorage.removeItem("nuvio_business_slug");
         localStorage.removeItem("nuvio_business_id");
-        router.push("/admin");
+        localStorage.removeItem("nuvio_business_name");
+        localStorage.removeItem("nuvio_business_logo");
+        router.replace("/admin");
         return;
       }
 
       const business = await getMyBusiness();
       localStorage.setItem("nuvio_business_slug", business.slug);
       localStorage.setItem("nuvio_business_id", String(business.id));
+      localStorage.setItem("nuvio_business_name", business.name);
 
       router.push("/dashboard");
     } catch (err: any) {

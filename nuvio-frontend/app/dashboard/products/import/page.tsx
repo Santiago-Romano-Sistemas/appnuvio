@@ -1,11 +1,12 @@
 // app/dashboard/products/import/page.tsx
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { PageShell } from "@/components/layout/PageShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 
 import { notify } from "@/lib/notify";
@@ -29,9 +30,12 @@ type Summary = {
   productsToUpdate: string[];
 };
 
+type StoredUser = { name: string; email: string };
+
 export default function ImportProductsPage() {
   const router = useRouter();
 
+  const [user, setUser] = useState<StoredUser | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<PreviewRow[]>([]);
@@ -42,6 +46,30 @@ export default function ImportProductsPage() {
     () => process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001",
     []
   );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = localStorage.getItem("nuvio_user");
+    if (!raw) return router.replace("/login");
+    try {
+      const u = JSON.parse(raw);
+      if (u?.role === "SUPERADMIN") { router.replace("/admin"); return; }
+      setUser({ name: u.name, email: u.email });
+    } catch {
+      router.replace("/login");
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("nuvio_user");
+    localStorage.removeItem("nuvio_token");
+    localStorage.removeItem("nuvio_business_slug");
+    localStorage.removeItem("nuvio_business_id");
+    localStorage.removeItem("nuvio_business_name");
+    localStorage.removeItem("nuvio_business_logo");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
+  };
 
   const resetAll = () => {
     setFile(null);
@@ -193,26 +221,12 @@ export default function ImportProductsPage() {
 
   return (
     <PageShell>
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-slate-100">
-              Importar productos
-            </h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Cargá múltiples productos en un solo paso con un archivo Excel.
-            </p>
-          </div>
-
-          <Link
-            href="/dashboard/products"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
-          >
-            📦 Volver a Productos
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Importar productos"
+        subtitle="Cargá múltiples productos en un solo paso con un archivo Excel."
+        user={user ?? undefined}
+        onLogout={handleLogout}
+      />
 
       {/* Steps */}
       <Card>
