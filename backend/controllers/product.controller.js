@@ -444,6 +444,10 @@ export async function importProductsFromExcel(req, res) {
       const row = rows[i];
       const rowNumber = i + 2; // +2 porque Excel empieza en 1 y hay header
 
+      // Saltar filas completamente vacías
+      const isEmpty = Object.values(row).every(v => v === null || v === undefined || String(v).trim() === "");
+      if (isEmpty) continue;
+
       // Validar campos obligatorios
       if (!row.categoria || String(row.categoria).trim() === "") {
         errors.push(`Fila ${rowNumber}: Categoría es obligatoria`);
