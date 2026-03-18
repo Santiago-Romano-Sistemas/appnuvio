@@ -102,10 +102,8 @@ export default function DashboardPage() {
   const [editWhatsapp, setEditWhatsapp] = useState("");
   const [editIsActive, setEditIsActive] = useState(true);
 
-  //////////////////////////////// posible linea para borrar
   const canToggleBusiness = user?.role === "SUPERADMIN";
-  //////////////////////////////////////
-  
+
   const publicUrl = useMemo(() => {
     return business?.slug ? publicMenuUrl(business.slug) : null;
   }, [business?.slug]);
@@ -202,6 +200,7 @@ export default function DashboardPage() {
     window.localStorage.removeItem("nuvio_business_slug");
     window.localStorage.removeItem("nuvio_business_id");
     window.localStorage.removeItem("nuvio_business_name");
+    window.localStorage.removeItem("nuvio_business_logo");
     router.replace("/login");
   };
 

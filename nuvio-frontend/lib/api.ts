@@ -36,6 +36,15 @@ async function apiFetch<T>(path: string, options: RequestInit = {}) {
   });
 
   if (!res.ok) {
+    if (res.status === 401) {
+      localStorage.removeItem("nuvio_token");
+      localStorage.removeItem("nuvio_user");
+      localStorage.removeItem("nuvio_business_slug");
+      localStorage.removeItem("nuvio_business_id");
+      localStorage.removeItem("nuvio_business_name");
+      localStorage.removeItem("nuvio_business_logo");
+      window.location.href = "/login";
+    }
     const errText = await readErrorText(res);
     throw new Error(`HTTP ${res.status}${errText ? ` - ${errText}` : ""}`);
   }
