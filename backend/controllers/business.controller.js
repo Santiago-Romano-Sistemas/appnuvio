@@ -56,7 +56,7 @@ export const getMyBusiness = async (req, res) => {
     const userId = req.user.id;
 
     const business = await prisma.business.findFirst({
-      where: { ownerId: userId, isActive: true },
+      where: { ownerId: userId },
       select: {
         id: true,
         name: true,
@@ -164,7 +164,7 @@ export const updateMyBusiness = async (req, res) => {
       whatsapp: whatsapp !== undefined ? whatsapp : business.whatsapp,
       address: address !== undefined ? address : business.address,
       slug: nextSlug,
-      isActive: typeof isActive === "boolean" ? isActive : business.isActive,
+      isActive: req.user.role === "SUPERADMIN" && typeof isActive === "boolean" ? isActive : business.isActive,
     };
 
     // ✨ Agregar campos nuevos si están presentes
