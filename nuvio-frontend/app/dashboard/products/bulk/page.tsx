@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import {
   listProductsBulk,
   updateProductsBulk,
+  deleteProduct,
   listCategories,
   PLAN_LIMITS,
   type ProductWithCategory,
@@ -17,7 +18,11 @@ import {
   type PlanType,
 } from "@/lib/api";
 
+import Swal from "sweetalert2";
+import withReactContent from "sweetalert2-react-content";
 import { notify } from "@/lib/notify";
+
+const MySwal = withReactContent(Swal);
 import { resolveMediaUrl } from "@/lib/media";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -490,18 +495,28 @@ export default function BulkEditorPage() {
 
                 <button
                   onClick={async () => {
-                    if (!window.confirm(`¿Eliminar ${selectedIds.size} producto(s)?`)) return;
-                    
+                    const count = selectedIds.size;
+                    const res = await MySwal.fire({
+                      title: `¿Eliminar ${count} producto${count > 1 ? "s" : ""} definitivamente?`,
+                      text: "Esto los borra de la base de datos (no se puede deshacer).",
+                      icon: "warning",
+                      showCancelButton: true,
+                      confirmButtonText: "Sí, eliminar",
+                      cancelButtonText: "Cancelar",
+                    });
+                    if (!res.isConfirmed) return;
                     try {
-                      // Necesitarías implementar deleteProductsBulk en tu API
-                      notify.error("Función eliminar no implementada aún");
+                      await Promise.all([...selectedIds].map((id) => deleteProduct(id)));
+                      setProducts((prev) => prev.filter((p) => !selectedIds.has(p.id)));
+                      setSelectedIds(new Set());
+                      notify.success(`${count} producto${count > 1 ? "s eliminados" : " eliminado"} ✅`);
                     } catch (err: any) {
                       notify.error(err.message || "Error eliminando productos");
                     }
                   }}
                   className="rounded-xl border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-200 hover:bg-red-950/60"
                 >
-                  Eliminar
+                  🗑️ Eliminar
                 </button>
 
                 <button
