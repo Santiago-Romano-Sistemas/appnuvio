@@ -15,6 +15,7 @@ import {
   adminSetUserPassword,
   adminSetPaymentAlert,
   adminSetBusinessActive,
+  adminUpdateUserEmail,
   PLAN_LIMITS,
   type AdminUser,
   type PlanType,
@@ -70,6 +71,11 @@ export default function AdminPage() {
   const [pwModal, setPwModal] = useState<AdminUser | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [savingPw, setSavingPw] = useState(false);
+
+  // Modal email
+  const [emailModal, setEmailModal] = useState<AdminUser | null>(null);
+  const [newEmail, setNewEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
 
   // Modal alerta de pago
   const [alertModal, setAlertModal] = useState<AdminUser | null>(null);
@@ -206,6 +212,23 @@ export default function AdminPage() {
       notify.error((e as Error)?.message || "Error actualizando alerta.");
     } finally {
       setSavingAlert(false);
+    }
+  };
+
+  const handleSaveEmail = async () => {
+    if (!emailModal) return;
+    if (!newEmail.includes("@")) return notify.error("Email inválido.");
+    try {
+      setSavingEmail(true);
+      await adminUpdateUserEmail(emailModal.id, newEmail.trim());
+      notify.success("Email actualizado");
+      setEmailModal(null);
+      setNewEmail("");
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando email.");
+    } finally {
+      setSavingEmail(false);
     }
   };
 
@@ -490,6 +513,16 @@ export default function AdminPage() {
                             >
                               Contraseña
                             </button>
+                            <button
+                              onClick={() => { setEmailModal(u); setNewEmail(u.email); }}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isLight
+                                  ? "border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                                  : "border-slate-700/50 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
+                              }`}
+                            >
+                              Email
+                            </button>
                             {u.businesses?.[0] && (
                             <button
                               onClick={() => toggleBusinessActive(u)}
@@ -726,6 +759,62 @@ export default function AdminPage() {
                 className="rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
               >
                 {savingAlert ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal cambio de email */}
+      {emailModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Cambiar email
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {emailModal.name} · {emailModal.email}
+                </p>
+              </div>
+              <button
+                onClick={() => setEmailModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mb-5">
+              <label className={labelCls}>Nuevo email</label>
+              <input
+                type="email"
+                className={inputCls}
+                placeholder="nuevo@email.com"
+                value={newEmail}
+                onChange={e => setNewEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setEmailModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight
+                    ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveEmail}
+                disabled={savingEmail || !newEmail.includes("@")}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingEmail ? "Guardando..." : "Guardar email"}
               </button>
             </div>
           </div>

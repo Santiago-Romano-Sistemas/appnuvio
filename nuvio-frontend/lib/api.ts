@@ -314,6 +314,13 @@ export async function adminSetBusinessActive(
   });
 }
 
+export async function adminUpdateUserEmail(userId: number, email: string): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/email`, {
+    method: "PATCH",
+    body: JSON.stringify({ email }),
+  });
+}
+
 /* =========================
   CATEGORIES / PRODUCTS
 ========================= */

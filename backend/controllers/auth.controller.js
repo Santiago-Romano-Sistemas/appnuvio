@@ -1,7 +1,11 @@
 // controllers/auth.controller.js
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
+import { Resend } from "resend";
 import prisma from "../prismaClient.js";
+
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
@@ -84,6 +88,154 @@ export async function login(req, res) {
 export async function me(req, res) {
   // viene del middleware: req.user = payload del token
   return res.json({ user: req.user });
+}
+
+// POST /api/auth/forgot-password
+export async function forgotPassword(req, res) {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: "El email es obligatorio." });
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: email.toLowerCase(), mode: "insensitive" } },
+    });
+
+    // No revelar si el usuario existe
+    if (!user) {
+      return res.json({ message: "Si el email existe, recibirás un correo con instrucciones." });
+    }
+
+    // Eliminar tokens previos de este usuario
+    await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
+
+    // Generar token aleatorio
+    const token = crypto.randomBytes(32).toString("hex");
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+
+    await prisma.passwordResetToken.create({
+      data: { token, userId: user.id, expiresAt },
+    });
+
+    const resetLink = `https://app.nuviostudio.com/reset-password?token=${token}`;
+
+    await resend.emails.send({
+      from: "Nuvio Studio <noreply@nuviostudio.com>",
+      to: user.email,
+      subject: "Recuperá tu contraseña — Nuvio Studio",
+      html: `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recuperar contraseña</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0f172a;font-family:system-ui,-apple-system,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f172a;padding:40px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background-color:#1e293b;border-radius:16px;border:1px solid #334155;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="padding:32px 40px 24px;border-bottom:1px solid #334155;">
+              <table cellpadding="0" cellspacing="0">
+                <tr>
+                  <td>
+                    <span style="font-size:20px;font-weight:700;color:#f8fafc;letter-spacing:-0.5px;">Nuvio Studio</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px 40px;">
+              <p style="margin:0 0 8px;font-size:22px;font-weight:700;color:#f8fafc;">Recuperá tu contraseña</p>
+              <p style="margin:0 0 24px;font-size:15px;color:#94a3b8;line-height:1.6;">
+                Recibimos una solicitud para restablecer la contraseña de tu cuenta. Hacé clic en el botón de abajo para crear una nueva contraseña.
+              </p>
+              <table cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+                <tr>
+                  <td>
+                    <a href="${resetLink}" style="display:inline-block;background:linear-gradient(to right,#4f46e5,#7c3aed);color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:14px 28px;border-radius:12px;">
+                      Restablecer contraseña
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 8px;font-size:13px;color:#64748b;line-height:1.6;">
+                Si el botón no funciona, copiá y pegá este enlace en tu navegador:
+              </p>
+              <p style="margin:0 0 24px;font-size:12px;color:#475569;word-break:break-all;">
+                <a href="${resetLink}" style="color:#6366f1;">${resetLink}</a>
+              </p>
+              <div style="background-color:#0f172a;border-radius:10px;padding:14px 18px;border:1px solid #334155;">
+                <p style="margin:0;font-size:13px;color:#64748b;">
+                  Este enlace expira en <strong style="color:#94a3b8;">1 hora</strong>. Si no solicitaste este cambio, podés ignorar este correo — tu contraseña no será modificada.
+                </p>
+              </div>
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 40px;border-top:1px solid #334155;">
+              <p style="margin:0;font-size:12px;color:#475569;text-align:center;">
+                © ${new Date().getFullYear()} Nuvio Studio · Este es un correo automático, por favor no respondas.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+      `.trim(),
+    });
+
+    return res.json({ message: "Si el email existe, recibirás un correo con instrucciones." });
+  } catch (error) {
+    console.error("Error en forgotPassword:", error);
+    return res.status(500).json({ message: "Error al procesar la solicitud." });
+  }
+}
+
+// POST /api/auth/reset-password
+export async function resetPassword(req, res) {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ message: "Token y contraseña son obligatorios." });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres." });
+    }
+
+    const record = await prisma.passwordResetToken.findUnique({
+      where: { token },
+      include: { user: true },
+    });
+
+    if (!record || record.expiresAt < new Date()) {
+      return res.status(400).json({ message: "El enlace expiró o no es válido." });
+    }
+
+    const hashed = await bcrypt.hash(password, 10);
+
+    await prisma.user.update({
+      where: { id: record.userId },
+      data: { password: hashed },
+    });
+
+    await prisma.passwordResetToken.delete({ where: { token } });
+
+    return res.json({ message: "Contraseña actualizada correctamente." });
+  } catch (error) {
+    console.error("Error en resetPassword:", error);
+    return res.status(500).json({ message: "Error al restablecer la contraseña." });
+  }
 }
 
 // PATCH /api/auth/change-password (autenticado)

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginRequest, getMyBusiness } from "../../lib/api";
 
@@ -193,6 +194,18 @@ export default function LoginPage() {
               {error}
             </div>
           )}
+
+          {/* ¿Olvidaste tu contraseña? */}
+          <div className="text-right -mt-1">
+            <Link
+              href="/forgot-password"
+              className={`text-xs transition-colors ${
+                dark ? "text-slate-500 hover:text-slate-300" : "text-slate-400 hover:text-slate-600"
+              }`}
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
 
           {/* Botón submit */}
           <button

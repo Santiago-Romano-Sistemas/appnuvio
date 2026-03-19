@@ -30,15 +30,25 @@ enum ProductStatus {
 }
 
 model User {
-  id         Int        @id @default(autoincrement())
-  name       String
-  email      String     @unique
-  password   String
-  role       UserRole   @default(CLIENT_OWNER)
-  status     UserStatus @default(ACTIVE)
-  businesses Business[] @relation("OwnerBusinesses")
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @default(now()) @updatedAt
+  id          Int                  @id @default(autoincrement())
+  name        String
+  email       String               @unique
+  password    String
+  role        UserRole             @default(CLIENT_OWNER)
+  status      UserStatus           @default(ACTIVE)
+  businesses  Business[]           @relation("OwnerBusinesses")
+  resetTokens PasswordResetToken[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @default(now()) @updatedAt
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }
 
 model Business {

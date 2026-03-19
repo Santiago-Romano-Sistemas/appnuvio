@@ -198,6 +198,33 @@ export async function setBusinessActive(req, res) {
   }
 }
 
+export async function adminUpdateUserEmail(req, res) {
+  try {
+    const { id } = req.params;
+    const { email } = req.body;
+
+    if (!email || !email.includes("@")) {
+      return res.status(400).json({ message: "Email inválido." });
+    }
+
+    const existing = await prisma.user.findFirst({
+      where: { email: email.toLowerCase(), NOT: { id: Number(id) } },
+    });
+    if (existing) return res.status(409).json({ message: "Ese email ya está en uso." });
+
+    const user = await prisma.user.update({
+      where: { id: Number(id) },
+      data: { email: email.toLowerCase() },
+      select: { id: true, name: true, email: true, role: true, status: true },
+    });
+
+    return res.json({ message: "Email actualizado.", user });
+  } catch (e) {
+    console.error("adminUpdateUserEmail:", e);
+    return res.status(500).json({ message: "Error actualizando email." });
+  }
+}
+
 export async function setUserPlan(req, res) {
   try {
     const userId = Number(req.params.id);
