@@ -39,6 +39,7 @@ export default function ImportProductsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<PreviewRow[]>([]);
+  const [allRows, setAllRows] = useState<PreviewRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
@@ -74,6 +75,7 @@ export default function ImportProductsPage() {
   const resetAll = () => {
     setFile(null);
     setPreview([]);
+    setAllRows([]);
     setSummary(null);
     setStep(1);
   };
@@ -133,6 +135,7 @@ export default function ImportProductsPage() {
 
       const data = await response.json();
       setPreview(data.preview || []);
+      setAllRows(data.rows || []);
       setSummary(data.summary);
       setStep(2);
       notify.success("Archivo procesado exitosamente");
@@ -151,7 +154,7 @@ export default function ImportProductsPage() {
       const business = await ensureBusinessCtx();
       const token = localStorage.getItem("nuvio_token");
 
-      const rows = preview.map((p) => ({
+      const rows = allRows.map((p) => ({
         categoryName: p.categoryName,
         sectionName: p.sectionName,
         productName: p.productName,
@@ -446,7 +449,9 @@ export default function ImportProductsPage() {
                 <div>
                   <h3 className="text-sm font-semibold text-slate-100">Vista previa</h3>
                   <p className="mt-1 text-xs text-slate-400">
-                    {preview.length} productos (revisá antes de confirmar).
+                    {allRows.length > 10
+                      ? `Mostrando 10 de ${allRows.length} productos (revisá antes de confirmar).`
+                      : `${allRows.length} productos (revisá antes de confirmar).`}
                   </p>
                 </div>
                 <div className="text-xs text-slate-500">

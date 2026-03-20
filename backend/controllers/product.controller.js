@@ -540,7 +540,8 @@ export async function importProductsFromExcel(req, res) {
     return res.json({
       message: "Archivo procesado exitosamente",
       summary,
-      preview: validRows.slice(0, 10), // Primeros 10 para preview
+      preview: validRows.slice(0, 10),
+      rows: validRows,
     });
   } catch (e) {
     console.error("importProductsFromExcel:", e);
@@ -569,6 +570,20 @@ export async function confirmImportProducts(req, res) {
     }
 
     await assertCanAccessBusiness(req, businessId);
+
+    // Verificar límite de plan
+    const business = await prisma.business.findUnique({
+      where: { id: businessId },
+      select: { plan: true },
+    });
+    const IMPORT_LIMITS = { BASICO: 50, PROFESIONAL: 100, PREMIUM: 250 };
+    const planLimit = IMPORT_LIMITS[business?.plan ?? "BASICO"] ?? 50;
+    const currentCount = await prisma.product.count({ where: { businessId } });
+    if (currentCount + rows.length > planLimit) {
+      return res.status(400).json({
+        message: `Tu plan ${business?.plan ?? "BASICO"} permite hasta ${planLimit} productos en total. Actualmente tenés ${currentCount} y estás intentando importar ${rows.length} más (total: ${currentCount + rows.length}).`,
+      });
+    }
 
     // Agrupar por categoría
     const categoriesMap = new Map();
