@@ -195,7 +195,27 @@ export default function CategoriesPage() {
     }
   }
 
-  function startCatEdit(cat: Category) {
+  async function startCatEdit(cat: Category) {
+    if (cat.isActive) {
+      const res = await MySwal.fire({
+        title: "¿Desactivar mientras editás?",
+        text: "Se recomienda desactivar la categoría para que los clientes no vean datos desactualizados durante la edición.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Desactivar y editar",
+        cancelButtonText: "Editar sin desactivar",
+        confirmButtonColor: "#6366f1",
+      });
+      if (res.isConfirmed) {
+        try {
+          await updateCategory(cat.id, { isActive: false });
+          setCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, isActive: false } : c));
+        } catch {
+          notify.error("No se pudo desactivar la categoría");
+        }
+      }
+    }
+
     setEditingCatId(cat.id);
     setEditCatName(cat.name);
     setEditCatSortOrder(String(cat.sortOrder ?? 1));

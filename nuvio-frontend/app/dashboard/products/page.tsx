@@ -300,17 +300,36 @@ export default function ProductsPage() {
     }
   }
 
-  function startEdit(p: Product) {
+  async function startEdit(p: Product) {
+    if (p.status === "ACTIVE") {
+      const res = await MySwal.fire({
+        title: "¿Desactivar mientras editás?",
+        text: "Se recomienda desactivar el producto para que los clientes no vean datos desactualizados durante la edición.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Desactivar y editar",
+        cancelButtonText: "Editar sin desactivar",
+        confirmButtonColor: "#6366f1",
+      });
+      if (res.isConfirmed) {
+        try {
+          await updateProduct(p.id, { status: "INACTIVE" } as any);
+          setProducts((prev) => prev.map((x) => x.id === p.id ? { ...x, status: "INACTIVE" } : x));
+        } catch {
+          notify.error("No se pudo desactivar el producto");
+        }
+      }
+    }
+
     setEditingId(p.id);
     setEditName(p.name);
     setEditPrice(p.price == null ? "" : String(p.price));
     setEditCost((p as any).cost == null ? "" : String((p as any).cost));
     setEditCategoryId(p.categoryId == null ? "" : String(p.categoryId));
-    setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId)); // ✨ NUEVO
+    setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId));
     setEditDescription(p.description ?? "");
     setEditSortOrder(p.sortOrder == null ? "1" : String(p.sortOrder));
     setEditImageUrl((p.imageUrl as any) ?? "");
-
     setEditIsFeatured((p as any).isFeatured ?? false);
     setEditIsAvailable((p as any).isAvailable ?? true);
     setEditDeliveryModes((p as any).deliveryModes ?? []);

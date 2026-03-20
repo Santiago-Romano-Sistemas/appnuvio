@@ -24,14 +24,14 @@ export const intField = (min, max) =>
 
 export const categoryCreateSchema = z.object({
   name: z.string().trim().min(1, "name es obligatorio").max(120),
-  imageUrl: z.string().trim().url("imageUrl debe ser URL válida").nullable().optional(),
+  imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
   sortOrder: intField(0, 10000).optional(),
   isActive: z.boolean().optional(),
 });
 
 export const categoryUpdateSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
-  imageUrl: z.string().trim().url("imageUrl debe ser URL válida").nullable().optional(),
+  imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
   sortOrder: intField(0, 10000).optional(),
   isActive: z.boolean().optional(),
 });
