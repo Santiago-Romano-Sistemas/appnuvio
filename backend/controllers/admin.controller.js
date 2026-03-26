@@ -52,7 +52,9 @@ export async function createUser(req, res) {
         .json({ message: "name, email, password son obligatorios" });
     }
 
-    const existing = await prisma.user.findUnique({ where: { email } });
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (existing) return res.status(409).json({ message: "El email ya existe" });
 
     const hashed = await bcrypt.hash(password, 10);
@@ -60,7 +62,7 @@ export async function createUser(req, res) {
     const user = await prisma.user.create({
       data: {
         name,
-        email,
+        email: normalizedEmail,
         password: hashed,
         role: role ?? "CLIENT_OWNER",
         status: "ACTIVE",

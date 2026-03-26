@@ -234,7 +234,8 @@ async function executeTool(name, args, businessId, business = null) {
 export const chat = async (req, res) => {
   try {
     const userId = req.user?.id;
-    const { message, history = [] } = req.body;
+    const { message, history } = req.body;
+    const safeHistory = Array.isArray(history) ? history.slice(-20) : [];
 
     if (!message?.trim()) {
       return res.status(400).json({ message: "El mensaje no puede estar vacío" });
@@ -265,7 +266,7 @@ export const chat = async (req, res) => {
 
     // Armar system prompt + llamada a Gemini
     const systemPrompt = buildSystemPrompt(business, products, categories);
-    const { model, contents } = await callGemini(systemPrompt, history, message.trim());
+    const { model, contents } = await callGemini(systemPrompt, safeHistory, message.trim());
 
     // Loop de tool calling
     const allContents = [...contents];
