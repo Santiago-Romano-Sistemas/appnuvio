@@ -6,7 +6,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const MAX_TOOL_ITERATIONS = 6;
 
 // ─── Ejecutor de herramientas ─────────────────────────────────────────────────
-async function executeTool(name, args, businessId) {
+async function executeTool(name, args, businessId, business = null) {
   switch (name) {
     case "listar_productos": {
       const products = await prisma.product.findMany({
@@ -41,6 +41,16 @@ async function executeTool(name, args, businessId) {
     case "crear_producto": {
       const { name, price, description, categoryName, status } = args;
       if (!name) return { success: false, error: "El nombre es obligatorio" };
+
+      // AI-BUG-04: verificar límite de plan antes de crear
+      if (business) {
+        const PLAN_LIMITS = { BASICO: 100, PROFESIONAL: 200, PREMIUM: 500 };
+        const limit = PLAN_LIMITS[business.plan ?? "BASICO"] ?? 100;
+        const currentCount = await prisma.product.count({ where: { businessId } });
+        if (currentCount >= limit) {
+          return { success: false, error: `Tu plan ${business.plan ?? "BASICO"} permite hasta ${limit} productos. Ya tenés ${currentCount}.` };
+        }
+      }
 
       let categoryId = null;
       if (categoryName) {
@@ -116,6 +126,10 @@ async function executeTool(name, args, businessId) {
         updateData.categoryId = cat ? cat.id : null;
       }
 
+      // AI-BUG-01: verificar que el producto pertenece al negocio antes de actualizar
+      const owned = await prisma.product.findFirst({ where: { id: productId, businessId } });
+      if (!owned) return { success: false, error: "Producto no encontrado o no te pertenece" };
+
       const product = await prisma.product.update({
         where: { id: productId },
         data: updateData,
@@ -136,6 +150,10 @@ async function executeTool(name, args, businessId) {
         categoryId = c.id;
       }
       if (!categoryId) return { success: false, error: "Necesito el ID o el nombre de la categoría" };
+
+      // AI-BUG-01: verificar ownership antes de actualizar
+      const ownedCat = await prisma.category.findFirst({ where: { id: categoryId, businessId } });
+      if (!ownedCat) return { success: false, error: "Categoría no encontrada o no te pertenece" };
 
       const updateData = {};
       if (name !== undefined) updateData.name = String(name).trim();
@@ -167,7 +185,13 @@ async function executeTool(name, args, businessId) {
         return { success: false, error: "Producto no encontrado o no te pertenece" };
       }
 
-      await prisma.product.delete({ where: { id: productId } });
+      // AI-BUG-03: usar transacción igual que deleteProduct controller
+      const tx = [];
+      if (prisma.orderItem?.updateMany) {
+        tx.push(prisma.orderItem.updateMany({ where: { productId }, data: { productId: null } }));
+      }
+      tx.push(prisma.product.delete({ where: { id: productId } }));
+      await prisma.$transaction(tx);
       return { success: true, deleted: product.name };
     }
 
@@ -271,7 +295,8 @@ export const chat = async (req, res) => {
           const toolResult = await executeTool(
             p.functionCall.name,
             p.functionCall.args,
-            business.id
+            business.id,
+            business
           );
           actions.push({
             tool: p.functionCall.name,

@@ -1,14 +1,24 @@
 // routes/ai.routes.js
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { chat, menuChat } from "../controllers/ai.controller.js";
 
 const router = Router();
 
+// AI-BUG-02: rate limit para el mesero público — 20 req/min por IP
+const waiterLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Demasiadas consultas. Esperá un momento e intentá de nuevo." },
+});
+
 // POST /api/ai/chat  (dueño, requiere auth)
 router.post("/chat", requireAuth, chat);
 
 // POST /api/ai/menu-chat/:slug  (comensal, público)
-router.post("/menu-chat/:slug", menuChat);
+router.post("/menu-chat/:slug", waiterLimiter, menuChat);
 
 export default router;

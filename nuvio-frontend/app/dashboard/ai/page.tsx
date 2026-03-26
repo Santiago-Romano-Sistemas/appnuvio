@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { sendAIChat, type AIChatMessage, type AIAction } from "@/lib/api";
 import { useTheme } from "@/context/ThemeContext";
+
+type StoredUser = { name: string; email: string };
 
 // ─── Acciones rápidas ─────────────────────────────────────────────────────────
 const QUICK_ACTIONS = [
@@ -97,6 +100,32 @@ const STORAGE_KEY = "nuvio_ai_chat";
 export default function AIDashboardPage() {
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const router = useRouter();
+  const [user, setUser] = useState<StoredUser | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = localStorage.getItem("nuvio_user");
+    if (!raw) return void router.replace("/login");
+    try {
+      const u = JSON.parse(raw);
+      if (u?.role === "SUPERADMIN") { router.replace("/admin"); return; }
+      setUser({ name: u.name, email: u.email });
+    } catch {
+      router.replace("/login");
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem("nuvio_user");
+    localStorage.removeItem("nuvio_token");
+    localStorage.removeItem("nuvio_business_slug");
+    localStorage.removeItem("nuvio_business_id");
+    localStorage.removeItem("nuvio_business_name");
+    localStorage.removeItem("nuvio_business_logo");
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
+  };
 
   const [messages, setMessages] = useState<Array<AIChatMessage & { actions?: AIAction[] }>>([WELCOME_MSG]);
   const [input, setInput] = useState("");
@@ -191,7 +220,7 @@ export default function AIDashboardPage() {
       {/* sm+: descuenta solo padding(56) = 56px */}
       <div className="flex flex-col gap-3 h-[calc(100dvh-96px)] sm:h-[calc(100dvh-56px)]">
 
-        <PageHeader title="Asistente IA" subtitle="Gestioná tu catálogo y resolvé dudas con inteligencia artificial" />
+        <PageHeader title="Asistente IA" subtitle="Gestioná tu catálogo y resolvé dudas con inteligencia artificial" user={user ?? undefined} onLogout={handleLogout} />
 
         {/* Sección del chat: ocupa todo el espacio restante */}
         <div className="flex flex-col flex-1 min-h-0 max-w-3xl w-full mx-auto gap-2">
