@@ -14,6 +14,7 @@ import uploadRoutes from "./routes/upload.routes.js";
 import sectionRoutes from "./routes/section.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import reviewsRoutes from "./routes/reviews.routes.js";
+import aiRoutes from "./routes/ai.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -59,6 +60,7 @@ app.use("/api", uploadRoutes);
 
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/reviews", reviewsRoutes);
+app.use("/api/ai", aiRoutes);
 
 // Global error handler — siempre al final, después de todas las rutas
 app.use((err, _req, res, _next) => {
