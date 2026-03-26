@@ -239,7 +239,7 @@ export const PLAN_LIMITS: Record<PlanType, {
 }> = {
   BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, label: "Básico" },
   PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Profesional" },
-  PREMIUM:     { maxProducts: null, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Premium" },
+  PREMIUM:     { maxProducts: 1000, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Premium" },
 };
 
 export async function adminListUsers(): Promise<AdminUser[]> {

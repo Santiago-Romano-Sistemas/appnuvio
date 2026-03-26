@@ -65,6 +65,24 @@ export async function createProduct(req, res) {
 
     await assertCanAccessBusiness(req, businessId);
 
+    // Verificar límite de plan
+    if (req.user.role !== "SUPERADMIN") {
+      const business = await prisma.business.findUnique({
+        where: { id: businessId },
+        select: { plan: true },
+      });
+      const PLAN_LIMITS = { BASICO: 100, PROFESIONAL: 300, PREMIUM: 1000 };
+      const limit = PLAN_LIMITS[business?.plan ?? "BASICO"] ?? 100;
+      if (limit !== null) {
+        const currentCount = await prisma.product.count({ where: { businessId } });
+        if (currentCount >= limit) {
+          return res.status(403).json({
+            message: `Tu plan ${business?.plan ?? "BASICO"} permite hasta ${limit} productos. Ya tenés ${currentCount}.`,
+          });
+        }
+      }
+    }
+
     const product = await prisma.product.create({
       data: {
         businessId,
@@ -576,10 +594,10 @@ export async function confirmImportProducts(req, res) {
       where: { id: businessId },
       select: { plan: true },
     });
-    const IMPORT_LIMITS = { BASICO: 50, PROFESIONAL: 100, PREMIUM: 250 };
-    const planLimit = IMPORT_LIMITS[business?.plan ?? "BASICO"] ?? 50;
+    const PLAN_LIMITS = { BASICO: 100, PROFESIONAL: 300, PREMIUM: 1000 };
+    const planLimit = PLAN_LIMITS[business?.plan ?? "BASICO"] ?? 100;
     const currentCount = await prisma.product.count({ where: { businessId } });
-    if (currentCount + rows.length > planLimit) {
+    if (planLimit !== null && currentCount + rows.length > planLimit) {
       return res.status(400).json({
         message: `Tu plan ${business?.plan ?? "BASICO"} permite hasta ${planLimit} productos en total. Actualmente tenés ${currentCount} y estás intentando importar ${rows.length} más (total: ${currentCount + rows.length}).`,
       });
