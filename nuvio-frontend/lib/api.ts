@@ -602,3 +602,25 @@ export async function updateSection(
 export async function deleteSection(sectionId: number): Promise<void> {
   await apiFetch<void>(`/api/sections/${sectionId}`, { method: "DELETE" });
 }
+
+/* =========================
+  AI CHAT
+========================= */
+
+export type AIChatMessage = { role: "user" | "assistant"; content: string };
+
+export type AIAction = {
+  tool: string;
+  args: Record<string, any>;
+  result: Record<string, any>;
+};
+
+export async function sendAIChat(
+  message: string,
+  history: AIChatMessage[]
+): Promise<{ message: string; actions: AIAction[] }> {
+  return apiFetch("/api/ai/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, history }),
+  });
+}

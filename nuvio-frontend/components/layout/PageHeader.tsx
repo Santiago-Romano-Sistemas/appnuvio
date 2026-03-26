@@ -38,7 +38,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? "U";
 
   const btnNeutral = isLight
-    ? "h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 shadow-sm transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium"
+    ? "h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 hover:text-slate-900 shadow-sm transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium"
     : "h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium";
 
   return (

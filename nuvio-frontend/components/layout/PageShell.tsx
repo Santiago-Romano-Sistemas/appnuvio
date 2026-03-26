@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { label: "Editor Masivo",    href: "/dashboard/products/bulk", icon: "📝",  planGated: true  },
   { label: "Analítica",        href: "/dashboard/analytics",     icon: "📊",  planGated: false },
   { label: "QR",               href: "/dashboard/qr",            icon: "📱",  planGated: false },
+  { label: "Asistente IA",     href: "/dashboard/ai",            icon: "✨",  planGated: false },
 ];
 
 const NAV_CONFIG = [
@@ -81,12 +82,12 @@ export function PageShell({ children }: PageShellProps) {
         : `${base} bg-indigo-600 text-white shadow-sm`;
     }
     return isLight
-      ? `${base} text-slate-600 hover:bg-slate-100 hover:text-slate-900`
+      ? `${base} text-slate-700 hover:bg-slate-100 hover:text-slate-900`
       : `${base} text-slate-400 hover:bg-slate-800/70 hover:text-slate-100`;
   };
 
   const actionLinkClass = isLight
-    ? "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+    ? "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all text-slate-700 hover:bg-slate-100 hover:text-slate-900"
     : "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all text-slate-400 hover:bg-slate-800/70 hover:text-slate-100";
 
   const lockedLinkClass = isLight

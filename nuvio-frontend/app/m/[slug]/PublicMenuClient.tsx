@@ -6,6 +6,189 @@ import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import ReviewsSection from "./ReviewsSection";
 
+// ── Mesero Virtual ─────────────────────────────────────────────────────────────
+type WaiterMessage = { role: "user" | "assistant"; content: string };
+
+function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessName: string; theme: "dark" | "light" | "warm" }) {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<WaiterMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const storageKey = `nuvio_waiter_${slug}`;
+  const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+  const welcomeMsg: WaiterMessage = {
+    role: "assistant",
+    content: `¡Hola! Soy el asistente de **${businessName}**. Puedo ayudarte con preguntas sobre el menú, ingredientes, horarios y más. ¿En qué te ayudo?`,
+  };
+
+  // Cargar historial de sesión
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          return;
+        }
+      }
+    } catch {}
+    setMessages([welcomeMsg]);
+  }, [slug]);
+
+  // Guardar en sesión
+  useEffect(() => {
+    if (messages.length > 0) {
+      try { sessionStorage.setItem(storageKey, JSON.stringify(messages)); } catch {}
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    if (open) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [open, messages, loading]);
+
+  async function send() {
+    const text = input.trim();
+    if (!text || loading) return;
+    setInput("");
+
+    const userMsg: WaiterMessage = { role: "user", content: text };
+    const next = [...messages, userMsg];
+    setMessages(next);
+    setLoading(true);
+
+    try {
+      const history = next.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+      const res = await fetch(`${API_BASE}/api/ai/menu-chat/${slug}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history }),
+      });
+      const data = await res.json();
+      setMessages(prev => [...prev, { role: "assistant", content: data.message || "No pude responder. Intentá de nuevo." }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "Ocurrió un error. Intentá de nuevo." }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Colores según tema
+  const isDark = theme === "dark";
+  const isWarm = theme === "warm";
+  const panelBg  = isDark ? "bg-slate-900 border-slate-700"  : isWarm ? "bg-amber-50 border-amber-200"  : "bg-white border-gray-200";
+  const headerBg = isDark ? "bg-slate-800"                   : isWarm ? "bg-amber-100"                   : "bg-indigo-600";
+  const headerTx = isDark ? "text-slate-100"                 : isWarm ? "text-amber-900"                  : "text-white";
+  const msgsBg   = isDark ? "bg-slate-950/50"                : isWarm ? "bg-amber-50/80"                  : "bg-gray-50";
+  const inputBg  = isDark ? "bg-slate-800 border-slate-600 text-slate-100 placeholder:text-slate-500" : isWarm ? "bg-white border-amber-300 text-amber-900 placeholder:text-amber-400" : "bg-white border-gray-300 text-gray-900 placeholder:text-gray-400";
+  const userBubble = "bg-indigo-600 text-white";
+  const aiBubble = isDark ? "bg-slate-700 text-slate-100" : isWarm ? "bg-amber-200 text-amber-900" : "bg-gray-200 text-gray-800";
+
+  function renderText(text: string) {
+    return text.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
+      p.startsWith("**") && p.endsWith("**")
+        ? <strong key={i}>{p.slice(2, -2)}</strong>
+        : <span key={i}>{p}</span>
+    );
+  }
+
+  return (
+    <>
+      {/* Panel de chat */}
+      {open && (
+        <div className={`fixed bottom-20 left-4 z-40 w-[calc(100vw-2rem)] sm:w-96 rounded-2xl border shadow-2xl flex flex-col overflow-hidden ${panelBg}`} style={{ maxHeight: "70vh" }}>
+          {/* Header */}
+          <div className={`flex items-center justify-between px-4 py-3 ${headerBg}`}>
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-sm">🤖</div>
+              <div>
+                <p className={`text-sm font-semibold leading-tight ${headerTx}`}>Asistente del local</p>
+                <p className={`text-xs opacity-70 ${headerTx}`}>{businessName}</p>
+              </div>
+            </div>
+            <button onClick={() => setOpen(false)} className={`w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/10 ${headerTx}`}>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Mensajes */}
+          <div className={`flex-1 overflow-y-auto p-3 space-y-3 ${msgsBg}`} style={{ minHeight: 200 }}>
+            {messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div className={`max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-relaxed ${m.role === "user" ? `${userBubble} rounded-tr-sm` : `${aiBubble} rounded-tl-sm`}`}>
+                  {m.content.split("\n").map((line, j) => (
+                    <span key={j}>{renderText(line)}{j < m.content.split("\n").length - 1 && <br />}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex justify-start">
+                <div className={`px-3 py-2.5 rounded-2xl rounded-tl-sm ${aiBubble}`}>
+                  <div className="flex gap-1 items-center">
+                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce [animation-delay:0ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce [animation-delay:150ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-60 animate-bounce [animation-delay:300ms]" />
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input */}
+          <div className={`p-3 border-t ${isDark ? "border-slate-700" : isWarm ? "border-amber-200" : "border-gray-200"}`}>
+            <div className="flex gap-2">
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && send()}
+                placeholder="Escribí tu pregunta..."
+                className={`flex-1 text-sm px-3 py-2 rounded-lg border outline-none focus:ring-2 focus:ring-indigo-500 ${inputBg}`}
+              />
+              <button
+                onClick={send}
+                disabled={loading || !input.trim()}
+                className="w-9 h-9 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white flex items-center justify-center shrink-0 transition-all"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </button>
+            </div>
+            <p className="text-center text-xs opacity-30 mt-1.5">Powered by Nuvio AI</p>
+          </div>
+        </div>
+      )}
+
+      {/* Botón flotante */}
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="fixed bottom-5 left-5 z-30 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center transition-all"
+      >
+        {open ? (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        ) : (
+          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+        )}
+      </button>
+    </>
+  );
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
 function symbolFromCurrencyLabel(label: string | null | undefined): string {
@@ -872,6 +1055,8 @@ export default function PublicMenuClient({
           </p>
         </footer>
       </div>
+
+      <VirtualWaiter slug={slug} businessName={business.name} theme={theme} />
 
       {/* Floating cart button */}
       <button
