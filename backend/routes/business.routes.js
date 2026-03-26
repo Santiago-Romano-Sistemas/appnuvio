@@ -20,7 +20,7 @@ router.get("/me/share", requireAuth, async (req, res) => {
     }
 
     const business = await prisma.business.findFirst({
-      where: { ownerId: req.user.id, isActive: true },
+      where: { ownerId: req.user.id },
       select: { id: true, name: true, slug: true, whatsapp: true },
     });
 

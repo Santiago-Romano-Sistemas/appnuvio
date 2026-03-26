@@ -45,6 +45,16 @@ export async function trackProductClick(req, res) {
       return res.status(400).json({ message: "businessId requerido" });
     }
 
+    // BUG-03: verificar que productId pertenece al negocio
+    const numProductId = productId ? Number(productId) : null;
+    if (numProductId) {
+      const product = await prisma.product.findFirst({
+        where: { id: numProductId, businessId: Number(businessId) },
+        select: { id: true },
+      });
+      if (!product) return res.status(400).json({ message: "Producto no encontrado" });
+    }
+
     // Extraer metadata
     const userAgent = req.headers["user-agent"] || null;
     const ipAddress = req.ip || req.connection.remoteAddress || null;
@@ -52,7 +62,7 @@ export async function trackProductClick(req, res) {
     await prisma.productClick.create({
       data: {
         businessId: Number(businessId),
-        productId: productId ? Number(productId) : null,
+        productId: numProductId,
         userAgent,
         ipAddress,
       },
