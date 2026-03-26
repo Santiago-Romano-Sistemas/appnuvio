@@ -106,7 +106,8 @@ export default function AIDashboardPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const raw = localStorage.getItem("nuvio_user");
-    if (!raw) return void router.replace("/login");
+    const token = localStorage.getItem("nuvio_token");
+    if (!raw || !token) { router.replace("/login"); return; }
     try {
       const u = JSON.parse(raw);
       if (u?.role === "SUPERADMIN") { router.replace("/admin"); return; }
@@ -123,6 +124,7 @@ export default function AIDashboardPage() {
     localStorage.removeItem("nuvio_business_id");
     localStorage.removeItem("nuvio_business_name");
     localStorage.removeItem("nuvio_business_logo");
+    localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem("nuvio_payment_alert_shown");
     router.replace("/login");
   };

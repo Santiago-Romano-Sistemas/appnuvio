@@ -44,11 +44,13 @@ async function executeTool(name, args, businessId, business = null) {
 
       // AI-BUG-04: verificar límite de plan antes de crear
       if (business) {
-        const PLAN_LIMITS = { BASICO: 100, PROFESIONAL: 200, PREMIUM: 500 };
+        const PLAN_LIMITS = { BASICO: 100, PROFESIONAL: 300, PREMIUM: null };
         const limit = PLAN_LIMITS[business.plan ?? "BASICO"] ?? 100;
-        const currentCount = await prisma.product.count({ where: { businessId } });
-        if (currentCount >= limit) {
-          return { success: false, error: `Tu plan ${business.plan ?? "BASICO"} permite hasta ${limit} productos. Ya tenés ${currentCount}.` };
+        if (limit !== null) {
+          const currentCount = await prisma.product.count({ where: { businessId } });
+          if (currentCount >= limit) {
+            return { success: false, error: `Tu plan ${business.plan ?? "BASICO"} permite hasta ${limit} productos. Ya tenés ${currentCount}.` };
+          }
         }
       }
 
