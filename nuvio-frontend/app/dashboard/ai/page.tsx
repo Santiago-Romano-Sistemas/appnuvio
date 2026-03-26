@@ -186,46 +186,51 @@ export default function AIDashboardPage() {
 
   return (
     <PageShell>
-      <PageHeader title="Asistente IA" subtitle="Gestioná tu catálogo y resolvé dudas con inteligencia artificial" />
+      {/* Contenedor principal: ocupa todo el espacio disponible del viewport */}
+      {/* Mobile: descuenta topbar(56) + padding(40) = 96px */}
+      {/* sm+: descuenta solo padding(56) = 56px */}
+      <div className="flex flex-col gap-3 h-[calc(100dvh-96px)] sm:h-[calc(100dvh-56px)]">
 
-      <div className="mt-4 flex flex-col max-w-3xl mx-auto h-[calc(100svh-310px)] sm:h-[calc(100svh-260px)] lg:h-[calc(100vh-220px)]" style={{ minHeight: 320 }}>
+        <PageHeader title="Asistente IA" subtitle="Gestioná tu catálogo y resolvé dudas con inteligencia artificial" />
 
-        {/* Acciones rápidas + botón Nuevo chat */}
-        <div className="flex items-center gap-2 mb-3 shrink-0">
-          <div className="flex gap-2 overflow-x-auto flex-1 min-w-0 pb-1" style={{ scrollbarWidth: "none" }}>
-            {QUICK_ACTIONS.map((qa) => (
-              <button
-                key={qa.label}
-                onClick={() => sendMessage(qa.prompt)}
-                disabled={loading}
-                className={`shrink-0 text-xs px-3 py-1.5 rounded-full border transition-all disabled:opacity-40 ${
-                  isLight
-                    ? "border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-                    : "border-indigo-700 text-indigo-300 hover:bg-indigo-900/30"
-                }`}
-              >
-                {qa.label}
-              </button>
-            ))}
+        {/* Sección del chat: ocupa todo el espacio restante */}
+        <div className="flex flex-col flex-1 min-h-0 max-w-3xl w-full mx-auto gap-2">
+
+          {/* Fila: acciones rápidas + botón Nuevo chat */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex gap-2 overflow-x-auto flex-1 min-w-0 pb-0.5" style={{ scrollbarWidth: "none" }}>
+              {QUICK_ACTIONS.map((qa) => (
+                <button
+                  key={qa.label}
+                  onClick={() => sendMessage(qa.prompt)}
+                  disabled={loading}
+                  className={`shrink-0 text-xs px-3 py-1.5 rounded-full border transition-all disabled:opacity-40 ${
+                    isLight
+                      ? "border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+                      : "border-indigo-700 text-indigo-300 hover:bg-indigo-900/30"
+                  }`}
+                >
+                  {qa.label}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={handleNewChat}
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                isLight
+                  ? "bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100"
+                  : "bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 hover:bg-indigo-600/30"
+              }`}
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              + Nuevo
+            </button>
           </div>
-          <button
-            onClick={handleNewChat}
-            className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              isLight
-                ? "bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100"
-                : "bg-indigo-600/20 border border-indigo-500/50 text-indigo-300 hover:bg-indigo-600/30"
-            }`}
-          >
-            <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
-            <span className="hidden sm:inline">Nuevo chat</span>
-            <span className="sm:hidden">Nuevo</span>
-          </button>
-        </div>
 
-        {/* Área de mensajes */}
-        <div className={`flex-1 overflow-y-auto rounded-xl p-4 space-y-4 min-h-0 ${bg}`}>
+          {/* Área de mensajes: flex-1 toma todo el espacio restante */}
+          <div className={`flex-1 min-h-0 overflow-y-auto rounded-xl p-4 space-y-4 ${bg}`}>
           {messages.map((msg, i) => (
             <div
               key={i}
@@ -276,7 +281,7 @@ export default function AIDashboardPage() {
         </div>
 
         {/* Input */}
-        <div className={`mt-3 flex gap-2 items-end p-3 rounded-xl border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"}`}>
+        <div className={`shrink-0 flex gap-2 items-end p-3 rounded-xl border ${isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"}`}>
           <textarea
             ref={inputRef}
             value={input}
@@ -297,7 +302,8 @@ export default function AIDashboardPage() {
             </svg>
           </button>
         </div>
-      </div>
+        </div> {/* fin sección chat */}
+      </div> {/* fin contenedor principal */}
     </PageShell>
   );
 }
