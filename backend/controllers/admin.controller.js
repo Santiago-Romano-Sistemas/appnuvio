@@ -2,29 +2,34 @@ import bcrypt from "bcryptjs";
 import prisma from "../prismaClient.js";
 
 export async function listUsers(req, res) {
-  const users = await prisma.user.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-      createdAt: true,
-      businesses: {
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          plan: true,
-          planExpiresAt: true,
-          isActive: true,
+  try {
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        businesses: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            plan: true,
+            planExpiresAt: true,
+            isActive: true,
+          },
         },
       },
-    },
-    orderBy: { id: "asc" },
-  });
+      orderBy: { id: "asc" },
+    });
 
-  res.json({ users });
+    res.json({ users });
+  } catch (e) {
+    console.error("listUsers:", e);
+    return res.status(500).json({ message: "Error listando usuarios" });
+  }
 }
 
 // helpers simples
@@ -203,7 +208,7 @@ export async function adminUpdateUserEmail(req, res) {
     const { id } = req.params;
     const { email } = req.body;
 
-    if (!email || !email.includes("@")) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ message: "Email inválido." });
     }
 

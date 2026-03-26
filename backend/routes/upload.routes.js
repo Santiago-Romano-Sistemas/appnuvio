@@ -3,6 +3,7 @@ import { Router } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { requireAuth } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -29,8 +30,8 @@ const upload = multer({
   },
 });
 
-// POST /api/uploads
-router.post("/uploads", upload.single("file"), (req, res) => {
+// POST /api/uploads  — requiere auth
+router.post("/uploads", requireAuth, upload.single("file"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({
       error: "ValidationError",
