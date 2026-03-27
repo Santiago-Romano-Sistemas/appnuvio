@@ -4,7 +4,7 @@ import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
-import { PLAN_LIMITS, type PlanType } from "@/lib/api";
+import { PLAN_LIMITS, getSubscription, type PlanType } from "@/lib/api";
 
 interface PageShellProps {
   children: ReactNode;
@@ -33,6 +33,7 @@ export function PageShell({ children }: PageShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userName, setUserName] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [subscriptionBlocked, setSubscriptionBlocked] = useState(false);
 
   const isLight = theme === "light";
 
@@ -45,9 +46,17 @@ export function PageShell({ children }: PageShellProps) {
         setPlan(u.plan ?? "BASICO");
         setUserName(u.name ?? null);
         setUserEmail(u.email ?? null);
+        // Superadmin nunca está bloqueado
+        if (u.role === "SUPERADMIN") return;
       }
     } catch {}
-  }, []);
+
+    // Verificar suscripción activa (solo en rutas de dashboard, no en /subscription)
+    if (pathname.startsWith("/dashboard/subscription")) return;
+    getSubscription()
+      .then((sub) => { if (!sub.status || sub.status !== "ACTIVE") setSubscriptionBlocked(true); })
+      .catch(() => {}); // silencioso — si falla la API no bloqueamos
+  }, [pathname]);
 
   function handleDrawerLogout() {
     sessionStorage.removeItem("nuvio_payment_alert_shown");
@@ -103,6 +112,47 @@ export function PageShell({ children }: PageShellProps) {
     : "my-3 border-t border-slate-800/60";
 
   const canUseBulk = plan ? PLAN_LIMITS[plan].hasBulkEditor : true;
+
+  if (subscriptionBlocked) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
+        <div className="w-full max-w-md text-center space-y-6">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-3xl">
+            🔒
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-white">Suscripción inactiva</h1>
+            <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+              Tu cuenta no tiene una suscripción activa. Completá el pago para acceder al panel.
+            </p>
+          </div>
+          <div className="space-y-3">
+            <a
+              href="/dashboard/subscription"
+              className="block w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-3 text-sm font-semibold text-white transition-all"
+            >
+              Activar suscripción →
+            </a>
+            <button
+              onClick={handleDrawerLogout}
+              className="block w-full rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-3 text-sm font-medium text-slate-300 transition-all"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+          <p className="text-xs text-slate-600">
+            ¿Ya pagaste? Puede tardar unos minutos en activarse.{" "}
+            <button
+              onClick={() => { setSubscriptionBlocked(false); window.location.reload(); }}
+              className="text-indigo-400 hover:underline"
+            >
+              Reintentar
+            </button>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={rootClass}>

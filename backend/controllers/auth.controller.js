@@ -23,6 +23,92 @@ function generateToken(user) {
   );
 }
 
+// Genera un slug único a partir del nombre del negocio
+async function generateUniqueSlug(baseName) {
+  const base = baseName
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // quitar acentos
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, 40);
+
+  let slug = base;
+  let attempt = 0;
+  while (await prisma.business.findUnique({ where: { slug } })) {
+    attempt++;
+    slug = `${base}-${attempt}`;
+  }
+  return slug;
+}
+
+// POST /api/auth/register (público)
+export async function register(req, res) {
+  try {
+    const { name, email, password, businessName } = req.body;
+
+    if (!name || !email || !password || !businessName) {
+      return res.status(400).json({ message: "Completá todos los campos" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing) {
+      return res.status(409).json({ message: "Ya existe una cuenta con ese email" });
+    }
+
+    const hashed = await bcrypt.hash(password, 10);
+    const slug = await generateUniqueSlug(businessName);
+
+    const user = await prisma.user.create({
+      data: {
+        name: name.trim(),
+        email: normalizedEmail,
+        password: hashed,
+        role: "CLIENT_OWNER",
+        status: "ACTIVE",
+      },
+    });
+
+    const business = await prisma.business.create({
+      data: {
+        ownerId: user.id,
+        name: businessName.trim(),
+        slug,
+        plan: "BASICO",
+        subscriptionStatus: "PENDING",
+        isActive: false, // se activa cuando MP confirma el pago
+      },
+    });
+
+    const token = generateToken(user);
+
+    return res.status(201).json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        status: user.status,
+      },
+      business: {
+        id: business.id,
+        name: business.name,
+        slug: business.slug,
+      },
+    });
+  } catch (error) {
+    console.error("Error en register:", error);
+    return res.status(500).json({ message: "Error al crear la cuenta" });
+  }
+}
+
 export async function login(req, res) {
   try {
     const { email, password } = req.body;

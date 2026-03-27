@@ -304,6 +304,10 @@ export async function adminSetUserPassword(
   });
 }
 
+export async function adminDeleteUser(userId: number): Promise<{ message: string }> {
+  return apiFetch(`/api/admin/users/${userId}`, { method: "DELETE" });
+}
+
 export async function adminSetBusinessActive(
   userId: number,
   isActive: boolean
@@ -622,5 +626,40 @@ export async function sendAIChat(
   return apiFetch("/api/ai/chat", {
     method: "POST",
     body: JSON.stringify({ message, history }),
+  });
+}
+
+/* =========================
+  PAYMENTS / SUBSCRIPTION
+========================= */
+
+export type SubscriptionStatus = "PENDING" | "ACTIVE" | "PAUSED" | "CANCELLED";
+
+export type SubscriptionInfo = {
+  plan: PlanType | null;
+  status: SubscriptionStatus | null;
+  cycle: "monthly" | "annual" | null;
+  nextPaymentDate: string | null;
+  planExpiresAt: string | null;
+  setupFeePaid: boolean;
+  prices: {
+    BASICO: { monthly: number; annual: number };
+    PROFESIONAL: { monthly: number; annual: number };
+    PREMIUM: { monthly: number; annual: number };
+  };
+};
+
+export async function getSubscription(): Promise<SubscriptionInfo> {
+  return apiFetch("/api/payments/subscription");
+}
+
+export async function cancelSubscription(): Promise<{ message: string }> {
+  return apiFetch("/api/payments/subscription", { method: "DELETE" });
+}
+
+export async function createSubscription(plan: string, cycle: string): Promise<{ init_point: string; subscriptionId: string }> {
+  return apiFetch("/api/payments/subscribe", {
+    method: "POST",
+    body: JSON.stringify({ plan, cycle }),
   });
 }

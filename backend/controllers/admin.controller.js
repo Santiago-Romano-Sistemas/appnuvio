@@ -232,6 +232,57 @@ export async function adminUpdateUserEmail(req, res) {
   }
 }
 
+// DELETE /api/admin/users/:id
+export async function deleteUser(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    // No se puede borrar a sí mismo
+    if (req.user?.id === userId) {
+      return res.status(400).json({ message: "No podés eliminarte a vos mismo" });
+    }
+
+    const target = await prisma.user.findUnique({ where: { id: userId } });
+    if (!target) return res.status(404).json({ message: "Usuario no encontrado" });
+
+    // No borrar otros superadmins
+    if (target.role === "SUPERADMIN") {
+      return res.status(403).json({ message: "No se puede eliminar un Superadmin" });
+    }
+
+    // Eliminar en orden correcto para respetar FK constraints
+    await prisma.$transaction(async (tx) => {
+      const business = await tx.business.findFirst({ where: { ownerId: userId } });
+      if (business) {
+        // 1. OrderItems → Orders (OrderItem no tiene cascade en Order)
+        await tx.orderItem.deleteMany({
+          where: { order: { businessId: business.id } },
+        });
+        await tx.order.deleteMany({ where: { businessId: business.id } });
+
+        // 2. Products (Promotion y ProductClick tienen cascade o setNull)
+        await tx.product.deleteMany({ where: { businessId: business.id } });
+
+        // 3. Sections y Categories
+        await tx.section.deleteMany({ where: { businessId: business.id } });
+        await tx.category.deleteMany({ where: { businessId: business.id } });
+
+        // 4. Business (MenuView, Review, ProductClick, Promotion hacen cascade)
+        await tx.business.delete({ where: { id: business.id } });
+      }
+
+      // 5. User (PasswordResetToken hace cascade)
+      await tx.user.delete({ where: { id: userId } });
+    });
+
+    return res.json({ message: "Usuario eliminado correctamente" });
+  } catch (e) {
+    console.error("deleteUser:", e);
+    return res.status(500).json({ message: "Error eliminando usuario" });
+  }
+}
+
 export async function setUserPlan(req, res) {
   try {
     const userId = Number(req.params.id);

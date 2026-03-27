@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/role.middleware.js";
-import { listUsers, createUser, setUserStatus, setUserPlan, setUserPassword, setPaymentAlert, setBusinessActive, adminUpdateUserEmail } from "../controllers/admin.controller.js";
+import { listUsers, createUser, setUserStatus, setUserPlan, setUserPassword, setPaymentAlert, setBusinessActive, adminUpdateUserEmail, deleteUser } from "../controllers/admin.controller.js";
 
 const router = Router();
 
@@ -13,5 +13,6 @@ router.patch("/users/:id/password", requireAuth, requireRole("SUPERADMIN"), setU
 router.patch("/users/:id/payment-alert", requireAuth, requireRole("SUPERADMIN"), setPaymentAlert);
 router.patch("/users/:id/business-active", requireAuth, requireRole("SUPERADMIN"), setBusinessActive);
 router.patch("/users/:id/email", requireAuth, requireRole("SUPERADMIN"), adminUpdateUserEmail);
+router.delete("/users/:id", requireAuth, requireRole("SUPERADMIN"), deleteUser);
 
 export default router;

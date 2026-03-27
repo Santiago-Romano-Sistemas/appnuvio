@@ -15,6 +15,7 @@ import {
   getMenuBySlug,
   getMyShareInfo,
   updateMyBusiness,
+  getSubscription,
   type ShareInfo,
 } from "@/lib/api";
 
@@ -32,6 +33,7 @@ const ADMIN_ACTIONS = [
   { label: "QR",              icon: "📱", href: "/dashboard/qr" },
   { label: "Configurar Menú", icon: "🎨", href: "/dashboard/settings/menu" },
   { label: "Mi Cuenta",       icon: "⚙️", href: "/dashboard/settings" },
+  { label: "Suscripción",     icon: "💳", href: "/dashboard/subscription" },
 ] as const;
 
 interface StoredUser {
@@ -84,6 +86,7 @@ export default function DashboardPage() {
   const [hydrated, setHydrated] = useState(false);
   const [showPaymentAlert, setShowPaymentAlert] = useState(false);
   const [paymentDaysLeft, setPaymentDaysLeft] = useState(0);
+  const [subscriptionPending, setSubscriptionPending] = useState(false);
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -159,6 +162,13 @@ export default function DashboardPage() {
       } catch (e) {
         console.warn("No se pudo cargar share info:", e);
         setShare(null);
+      }
+
+      try {
+        const sub = await getSubscription();
+        setSubscriptionPending(sub.status === "PENDING");
+      } catch {
+        // silencioso — no bloqueamos el dashboard si falla
       }
 
       // ✅ inicializar editor
@@ -289,6 +299,27 @@ export default function DashboardPage() {
           <Card>
             <p className="text-sm text-red-400">{error}</p>
           </Card>
+        )}
+
+        {/* ── Banner suscripción pendiente ── */}
+        {subscriptionPending && (
+          <Link
+            href="/dashboard/subscription"
+            className="flex items-center gap-4 rounded-2xl border border-amber-500/40 bg-amber-950/30 px-5 py-4 hover:bg-amber-950/50 transition-all group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-xl shrink-0">
+              ⏳
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-amber-300">Suscripción pendiente de activación</p>
+              <p className="text-xs text-amber-400/70 mt-0.5">
+                Tu pago está siendo procesado por Mercado Pago. Si ya pagaste y tu cuenta no se activó, hacé click aquí.
+              </p>
+            </div>
+            <svg className="w-4 h-4 text-amber-400 shrink-0 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </Link>
         )}
 
         {/* ── Panel de administración — PRIMERO y más prominente ── */}

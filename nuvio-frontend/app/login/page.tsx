@@ -122,6 +122,21 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {/* CTA registro */}
+        <div className={`mb-6 rounded-xl border px-4 py-3 flex items-center justify-between gap-3 ${
+          dark ? "border-indigo-500/30 bg-indigo-500/10" : "border-indigo-300/60 bg-indigo-50"
+        }`}>
+          <p className={`text-xs ${dark ? "text-indigo-300" : "text-indigo-700"}`}>
+            ¿No tenés cuenta? Creá la tuya en minutos.
+          </p>
+          <Link
+            href="/registro"
+            className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+          >
+            Registrarme →
+          </Link>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
 
           {/* Email */}

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { login, me, changePassword, forgotPassword, resetPassword } from "../controllers/auth.controller.js";
+import { register, login, me, changePassword, forgotPassword, resetPassword } from "../controllers/auth.controller.js";
 import { authMiddleware, requireAuth } from "../middlewares/auth.middleware.js";
 
 const router = Router();
@@ -32,6 +32,15 @@ const resetPasswordLimiter = rateLimit({
   message: { message: "Demasiados intentos. Esperá 15 minutos e intentá de nuevo." },
 });
 
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Demasiados registros. Intentá más tarde." },
+});
+
+router.post("/register", registerLimiter, register);
 router.post("/login", loginLimiter, login);
 router.get("/me", authMiddleware, me);
 router.patch("/change-password", requireAuth, changePassword);

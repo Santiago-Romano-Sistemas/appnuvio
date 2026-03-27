@@ -24,6 +24,13 @@ enum UserStatus {
   INACTIVE
 }
 
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
 enum ProductStatus {
   ACTIVE
   INACTIVE
@@ -91,6 +98,12 @@ model Business {
   // Plan de suscripción
   plan          Plan      @default(BASICO)
   planExpiresAt DateTime?
+
+  // Mercado Pago
+  mpSubscriptionId   String?            @db.VarChar(100)
+  subscriptionStatus SubscriptionStatus @default(PENDING)
+  subscriptionCycle  String?            @db.VarChar(10)  // 'monthly' | 'annual'
+  setupFeePaid       Boolean            @default(false)
 
   // Alerta de pago pendiente
   paymentAlertEnabled Boolean   @default(false)

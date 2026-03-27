@@ -13,6 +13,7 @@ import {
   exportProductsToExcel,
 } from "../controllers/product.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
+import { requireActiveSubscription } from "../middlewares/subscription.middleware.js";
 import { validateBody } from "../middlewares/validate.middleware.js";
 import { productCreateSchema, productBulkUpdateSchema, productUpdateSchema } from "../schemas/product.schema.js";
 import multer from "multer";
@@ -20,32 +21,32 @@ import multer from "multer";
 const router = Router();
 
 // ✨ Bulk endpoints (DEBEN IR ANTES de las rutas con :id)
-router.get("/business/:businessId/products/bulk", requireAuth, listProductsBulk);
+router.get("/business/:businessId/products/bulk", requireAuth, requireActiveSubscription, listProductsBulk);
 
 router.patch(
   "/products/bulk",
-  requireAuth,
+  requireAuth, requireActiveSubscription,
   validateBody(productBulkUpdateSchema),
   updateProductsBulk
 );
 
-router.get("/business/:businessId/products", requireAuth, listProducts);
+router.get("/business/:businessId/products", requireAuth, requireActiveSubscription, listProducts);
 
 router.post(
   "/business/:businessId/products",
-  requireAuth,
+  requireAuth, requireActiveSubscription,
   validateBody(productCreateSchema),
   createProduct
 );
 
 router.patch(
   "/products/:id",
-  requireAuth,
+  requireAuth, requireActiveSubscription,
   validateBody(productUpdateSchema),
   updateProduct
 );
 
-router.delete("/products/:id", requireAuth, deleteProduct);
+router.delete("/products/:id", requireAuth, requireActiveSubscription, deleteProduct);
 
 
 // ✅ CONFIGURACIÓN SEGURA PARA IMPORTACIÓN DE EXCEL
@@ -99,7 +100,7 @@ function handleUploadError(err, _req, res, next) {
 }
 
 // Exportar productos a Excel
-router.get("/business/:businessId/products/export", requireAuth, exportProductsToExcel);
+router.get("/business/:businessId/products/export", requireAuth, requireActiveSubscription, exportProductsToExcel);
 
 // Plantilla Excel (público, sin auth)
 router.get("/products/template", downloadProductTemplate);
@@ -107,7 +108,7 @@ router.get("/products/template", downloadProductTemplate);
 // ✨ Rutas de importación CON SEGURIDAD
 router.post(
   "/business/:businessId/products/import",
-  requireAuth,
+  requireAuth, requireActiveSubscription,
   uploadExcelSecure.single("file"),
   handleUploadError,
   importProductsFromExcel
@@ -115,7 +116,7 @@ router.post(
 
 router.post(
   "/business/:businessId/products/import/confirm",
-  requireAuth,
+  requireAuth, requireActiveSubscription,
   confirmImportProducts
 );
 

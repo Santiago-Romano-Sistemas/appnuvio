@@ -1,0 +1,58 @@
+// services/mercadopago.service.js
+import { MercadoPagoConfig, PreApproval } from "mercadopago";
+
+export const PLAN_PRICES = {
+  BASICO:      { monthly: 15000, annual: 135000 },
+  PROFESIONAL: { monthly: 25000, annual: 225000 },
+  PREMIUM:     { monthly: 40000, annual: 360000 },
+};
+
+export const SETUP_FEE = 40000;
+
+export function getMpClient() {
+  return new MercadoPagoConfig({
+    accessToken: process.env.MP_ACCESS_TOKEN,
+  });
+}
+
+export async function createPreapproval({ businessId, businessName, plan, cycle, payerEmail }) {
+  const mp = getMpClient();
+  const preapproval = new PreApproval(mp);
+
+  const prices = PLAN_PRICES[plan];
+  if (!prices) throw new Error(`Plan inválido: ${plan}`);
+
+  const amount = cycle === "annual" ? prices.annual : prices.monthly;
+  const frequency = cycle === "annual" ? 12 : 1;
+  const cycleLabel = cycle === "annual" ? "Anual" : "Mensual";
+
+  const body = {
+    reason: `Nuvio Studio — Plan ${plan} (${cycleLabel})`,
+    auto_recurring: {
+      frequency,
+      frequency_type: "months",
+      transaction_amount: amount,
+      currency_id: "ARS",
+    },
+    back_url: `${(process.env.FRONTEND_URL || "").includes("localhost") ? "https://app.nuviostudio.com" : process.env.FRONTEND_URL}/bienvenido`,
+    external_reference: String(businessId),
+    status: "pending",
+  };
+
+  if (payerEmail) body.payer_email = payerEmail;
+
+  const result = await preapproval.create({ body });
+  return result;
+}
+
+export async function getPreapproval(id) {
+  const mp = getMpClient();
+  const preapproval = new PreApproval(mp);
+  return preapproval.get({ id });
+}
+
+export async function cancelPreapproval(id) {
+  const mp = getMpClient();
+  const preapproval = new PreApproval(mp);
+  return preapproval.update({ id, body: { status: "cancelled" } });
+}
