@@ -109,7 +109,7 @@ function RegistroContent() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${regData.token}`,
         },
-        body: JSON.stringify({ plan: selectedPlan, cycle }),
+        body: JSON.stringify({ plan: selectedPlan, cycle, includeSetup }),
       });
 
       const subData = await subRes.json();

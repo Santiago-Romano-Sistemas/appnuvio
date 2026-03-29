@@ -11,7 +11,7 @@ import {
 export const subscribe = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { plan, cycle } = req.body;
+    const { plan, cycle, includeSetup } = req.body;
 
     if (!["BASICO", "PROFESIONAL", "PREMIUM"].includes(plan)) {
       return res.status(400).json({ message: "Plan inválido" });
@@ -45,6 +45,7 @@ export const subscribe = async (req, res) => {
         plan,
         subscriptionStatus: "PENDING",
         subscriptionCycle: cycle,
+        setupFeePaid: includeSetup ? false : undefined,
       },
     });
 
