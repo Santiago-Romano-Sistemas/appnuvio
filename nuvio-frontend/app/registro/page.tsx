@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
@@ -35,7 +35,7 @@ const PLANS = [
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
-export default function RegistroPage() {
+function RegistroContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { theme } = useTheme();
@@ -343,5 +343,13 @@ export default function RegistroPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegistroPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <RegistroContent />
+    </Suspense>
   );
 }
