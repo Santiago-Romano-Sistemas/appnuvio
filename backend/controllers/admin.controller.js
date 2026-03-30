@@ -19,6 +19,8 @@ export async function listUsers(req, res) {
             plan: true,
             planExpiresAt: true,
             isActive: true,
+            subscriptionStatus: true,
+            setupFeePaid: true,
           },
         },
       },
@@ -194,8 +196,11 @@ export async function setBusinessActive(req, res) {
 
     const updated = await prisma.business.update({
       where: { id: business.id },
-      data: { isActive },
-      select: { id: true, isActive: true },
+      data: {
+        isActive,
+        subscriptionStatus: isActive ? "ACTIVE" : "PAUSED",
+      },
+      select: { id: true, isActive: true, subscriptionStatus: true },
     });
 
     return res.json({ business: updated });
@@ -280,6 +285,26 @@ export async function deleteUser(req, res) {
   } catch (e) {
     console.error("deleteUser:", e);
     return res.status(500).json({ message: "Error eliminando usuario" });
+  }
+}
+
+export async function markSetupFeePaid(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const business = await prisma.business.findFirst({ where: { ownerId: userId } });
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+
+    await prisma.business.update({
+      where: { id: business.id },
+      data: { setupFeePaid: true },
+    });
+
+    return res.json({ message: "Setup fee marcado como cobrado" });
+  } catch (e) {
+    console.error("markSetupFeePaid:", e);
+    return res.status(500).json({ message: "Error actualizando setup fee" });
   }
 }
 

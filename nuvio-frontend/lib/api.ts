@@ -216,6 +216,8 @@ export type AdminBusiness = {
   plan: PlanType;
   planExpiresAt: string | null;
   isActive: boolean;
+  subscriptionStatus?: string | null;
+  setupFeePaid?: boolean | null;
   paymentAlertEnabled?: boolean;
   paymentDueDate?: string | null;
 };
@@ -316,6 +318,10 @@ export async function adminSetBusinessActive(
     method: "PATCH",
     body: JSON.stringify({ isActive }),
   });
+}
+
+export async function adminMarkSetupFeePaid(userId: number): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/setup-fee-paid`, { method: "PATCH" });
 }
 
 export async function adminUpdateUserEmail(userId: number, email: string): Promise<void> {

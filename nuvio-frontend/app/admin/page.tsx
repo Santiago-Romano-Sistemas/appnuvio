@@ -17,6 +17,7 @@ import {
   adminSetBusinessActive,
   adminUpdateUserEmail,
   adminDeleteUser,
+  adminMarkSetupFeePaid,
   PLAN_LIMITS,
   type AdminUser,
   type PlanType,
@@ -252,6 +253,16 @@ export default function AdminPage() {
     }
   };
 
+  const handleMarkSetupPaid = async (u: AdminUser) => {
+    try {
+      await adminMarkSetupFeePaid(u.id);
+      notify.success("Setup fee marcado como cobrado");
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando setup fee.");
+    }
+  };
+
   const handleSavePassword = async () => {
     if (!pwModal) return;
     if (newPassword.length < 6) return notify.error("Mínimo 6 caracteres.");
@@ -446,6 +457,7 @@ export default function AdminPage() {
                   <tr>
                     <th className={thCls}>Usuario</th>
                     <th className={thCls}>Plan</th>
+                    <th className={thCls}>Suscripción</th>
                     <th className={thCls}>Vencimiento</th>
                     <th className={thCls}>Estado</th>
                     <th className={thCls + " text-right"}>Acciones</th>
@@ -472,6 +484,26 @@ export default function AdminPage() {
                             <span className={`h-1.5 w-1.5 rounded-full ${isLight ? PLAN_COLORS_LIGHT[plan].dot : PLAN_COLORS[plan].dot}`} />
                             {PLAN_COLORS[plan].label}
                           </span>
+                        </td>
+                        {/* Suscripción */}
+                        <td className={tdCls}>
+                          <div className="flex flex-col gap-1">
+                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold w-fit ${
+                              biz?.isActive
+                                ? isLight ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-emerald-800 bg-emerald-950/40 text-emerald-200"
+                                : isLight ? "border-red-300 bg-red-50 text-red-600" : "border-red-800/60 bg-red-950/30 text-red-300"
+                            }`}>
+                              <span className={`h-1.5 w-1.5 rounded-full ${biz?.isActive ? "bg-emerald-400" : "bg-red-400"}`} />
+                              {biz?.isActive ? "Activa" : "Inactiva"}
+                            </span>
+                            {biz?.setupFeePaid === false && (
+                              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs w-fit ${
+                                isLight ? "border-amber-300 bg-amber-50 text-amber-700" : "border-amber-700/50 bg-amber-950/30 text-amber-300"
+                              }`}>
+                                ⚒ Setup pendiente
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className={tdCls}>
                           {expiry ? (
@@ -556,7 +588,20 @@ export default function AdminPage() {
                                     : "border-emerald-800 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-950/60"
                               }`}
                             >
-                              {u.businesses[0].isActive ? "Bajar menú" : "Subir menú"}
+                              {u.businesses[0].isActive ? "Desactivar" : "Activar sus."}
+                            </button>
+                            )}
+                            {u.businesses?.[0]?.setupFeePaid === false && (
+                            <button
+                              onClick={() => handleMarkSetupPaid(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                isLight
+                                  ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                  : "border-amber-700/50 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
+                              }`}
+                              title="Marcar setup fee como cobrado"
+                            >
+                              ⚒ Cobrado
                             </button>
                             )}
                             <button
