@@ -5,7 +5,6 @@ export const PLAN_PRICES = {
   BASICO:      { monthly: 15000, annual: 135000 },
   PROFESIONAL: { monthly: 25000, annual: 225000 },
   PREMIUM:     { monthly: 40000, annual: 360000 },
-  TEST:        { monthly: 100,   annual: 100 },
 };
 
 export const SETUP_FEE = 40000;

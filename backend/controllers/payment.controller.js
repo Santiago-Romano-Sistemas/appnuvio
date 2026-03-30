@@ -13,7 +13,7 @@ export const subscribe = async (req, res) => {
     const userId = req.user.id;
     const { plan, cycle, includeSetup } = req.body;
 
-    if (!["BASICO", "PROFESIONAL", "PREMIUM", "TEST"].includes(plan)) {
+    if (!["BASICO", "PROFESIONAL", "PREMIUM"].includes(plan)) {
       return res.status(400).json({ message: "Plan inválido" });
     }
     if (!["monthly", "annual"].includes(cycle)) {

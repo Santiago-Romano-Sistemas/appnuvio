@@ -7,14 +7,6 @@ import { useTheme } from "@/context/ThemeContext";
 
 const PLANS = [
   {
-    key: "TEST",
-    name: "Test $100",
-    monthly: 100,
-    annual: 100,
-    features: ["Plan temporal de prueba"],
-    color: "slate",
-  },
-  {
     key: "BASICO",
     name: "Básico",
     monthly: 15000,
@@ -101,7 +93,15 @@ function RegistroContent() {
       });
 
       const regData = await regRes.json();
-      if (!regRes.ok) throw new Error(regData.message || "Error al registrarse");
+      if (!regRes.ok) {
+        // Email ya existe → sugerir login
+        if (regRes.status === 409) {
+          setError("Ya existe una cuenta con ese email. ¿Querés iniciar sesión?");
+        } else {
+          throw new Error(regData.message || "Error al registrarse");
+        }
+        return;
+      }
 
       // Guardar token
       localStorage.setItem("nuvio_token", regData.token);
@@ -121,7 +121,12 @@ function RegistroContent() {
       });
 
       const subData = await subRes.json();
-      if (!subRes.ok) throw new Error(subData.message || "Error creando suscripción");
+
+      if (!subRes.ok) {
+        // Si el pago falla, el usuario ya está creado y logueado → ir al dashboard
+        router.push("/dashboard/subscription");
+        return;
+      }
 
       // 3. Redirigir a Mercado Pago
       window.location.href = subData.init_point;
@@ -266,6 +271,9 @@ function RegistroContent() {
             {error && (
               <div className="mb-4 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-400">
                 {error}
+                {error.includes("iniciar sesión") && (
+                  <Link href="/login" className="block mt-1 underline font-medium">Ir al login →</Link>
+                )}
               </div>
             )}
 
