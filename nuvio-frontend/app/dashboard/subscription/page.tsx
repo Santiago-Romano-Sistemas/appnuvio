@@ -323,7 +323,7 @@ export default function SubscriptionPage() {
   const currentPrice = prices[currentPlanKey as keyof typeof prices]?.[sub?.cycle ?? "monthly"] ?? 0;
   const isActive = sub?.status === "ACTIVE";
   const isCancelled = sub?.status === "CANCELLED";
-  const isPending = sub?.status === "PENDING";
+  const isPending = !sub?.status || sub?.status === "PENDING";
 
   return (
     <PageShell>
