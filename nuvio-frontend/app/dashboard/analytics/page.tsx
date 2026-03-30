@@ -31,8 +31,19 @@ type ViewByDay = {
   count: number;
 };
 
+type PremiumAnalytics = {
+  hourlyVisits: { hour: number; count: number }[];
+  weeklyTrend: {
+    thisWeekViews: number;
+    lastWeekViews: number;
+    thisWeekClicks: number;
+    lastWeekClicks: number;
+  };
+  categoryClicks: { name: string; clicks: number }[];
+};
+
 type Period = "today" | "7d" | "30d" | "all";
-type ActiveTab = "visits" | "products";
+type ActiveTab = "visits" | "products" | "premium";
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "today", label: "Hoy" },
@@ -40,6 +51,20 @@ const PERIODS: { key: Period; label: string }[] = [
   { key: "30d", label: "30 días" },
   { key: "all", label: "Todo" },
 ];
+
+function TrendBadge({ current, previous, label }: { current: number; previous: number; label: string }) {
+  const diff = current - previous;
+  const pct = previous > 0 ? Math.round((diff / previous) * 100) : null;
+  const isUp = diff >= 0;
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      <span className={`text-xs font-semibold ${isUp ? "text-emerald-400" : "text-red-400"}`}>
+        {pct !== null ? `${isUp ? "+" : ""}${pct}%` : "—"}
+      </span>
+      <span className="text-[10px] text-slate-500">{label}</span>
+    </div>
+  );
+}
 
 export default function AnalyticsPage() {
   const router = useRouter();
@@ -56,10 +81,15 @@ export default function AnalyticsPage() {
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [viewsByDay, setViewsByDay] = useState<ViewByDay[]>([]);
 
+  const [premiumData, setPremiumData] = useState<PremiumAnalytics | null>(null);
+  const [premiumLocked, setPremiumLocked] = useState(false);
+  const [premiumLoading, setPremiumLoading] = useState(false);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const raw = localStorage.getItem("nuvio_user");
-    if (!raw) return router.replace("/login");
+    const token = localStorage.getItem("nuvio_token");
+    if (!raw || !token) return router.replace("/login");
     try {
       const u = JSON.parse(raw);
       setUser({ name: u.name, email: u.email });
@@ -78,6 +108,7 @@ export default function AnalyticsPage() {
     localStorage.removeItem("nuvio_business_name");
     localStorage.removeItem("nuvio_business_logo");
     sessionStorage.removeItem("nuvio_payment_alert_shown");
+    localStorage.removeItem("nuvio_ai_chat");
     router.replace("/login");
   };
 
@@ -102,11 +133,41 @@ export default function AnalyticsPage() {
     }
   }
 
+  async function loadPremiumAnalytics() {
+    if (!businessId || premiumData || premiumLocked) return;
+    try {
+      setPremiumLoading(true);
+      const token = localStorage.getItem("nuvio_token");
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+      const res = await fetch(`${apiBase}/api/analytics/business/${businessId}/premium`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 403) {
+        setPremiumLocked(true);
+        return;
+      }
+      if (!res.ok) throw new Error("Error cargando analytics premium");
+      const data = await res.json();
+      setPremiumData(data);
+    } catch (e: any) {
+      notify.error(e?.message || "Error cargando estadísticas premium");
+    } finally {
+      setPremiumLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (!user || !businessId) return;
     loadAnalytics();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, businessId]);
+
+  useEffect(() => {
+    if (activeTab === "premium" && businessId && !premiumData && !premiumLocked) {
+      loadPremiumAnalytics();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, businessId]);
 
   const periodViews = useMemo(() => {
     if (!summary) return 0;
@@ -203,29 +264,31 @@ export default function AnalyticsPage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            {/* Period filter */}
-            <div className={filterWrapClass}>
-              {PERIODS.map((p) => (
-                <button
-                  key={p.key}
-                  onClick={() => setPeriod(p.key)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    period === p.key
-                      ? "bg-indigo-600 text-white shadow-md shadow-indigo-900/50"
-                      : filterBtnInactive
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+            {/* Period filter — only relevant for basic tabs */}
+            {activeTab !== "premium" && (
+              <div className={filterWrapClass}>
+                {PERIODS.map((p) => (
+                  <button
+                    key={p.key}
+                    onClick={() => setPeriod(p.key)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      period === p.key
+                        ? "bg-indigo-600 text-white shadow-md shadow-indigo-900/50"
+                        : filterBtnInactive
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <button
-              onClick={loadAnalytics}
-              disabled={loading}
+              onClick={activeTab === "premium" ? loadPremiumAnalytics : loadAnalytics}
+              disabled={loading || premiumLoading}
               className={refreshBtnClass}
             >
-              {loading ? "⟳ Cargando..." : "↻ Refrescar"}
+              {loading || premiumLoading ? "⟳ Cargando..." : "↻ Refrescar"}
             </button>
           </div>
         </div>
@@ -319,6 +382,7 @@ export default function AnalyticsPage() {
                 [
                   ["visits", "📊", "Visitas"],
                   ["products", "🍽️", "Productos"],
+                  ["premium", "⭐", "Premium"],
                 ] as [ActiveTab, string, string][]
               ).map(([tab, emoji, label]) => (
                 <button
@@ -454,6 +518,203 @@ export default function AnalyticsPage() {
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Tab: Premium */}
+            {activeTab === "premium" && (
+              <>
+                {premiumLoading && (
+                  <div className="text-center py-16">
+                    <div className="text-5xl mb-4">⏳</div>
+                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Cargando analytics premium...</p>
+                  </div>
+                )}
+
+                {!premiumLoading && premiumLocked && (
+                  <div className={`rounded-2xl border p-10 text-center ${isLight ? "border-amber-200 bg-amber-50" : "border-yellow-800/40 bg-yellow-950/20"}`}>
+                    <div className="text-6xl mb-4">🔒</div>
+                    <h3 className={`text-xl font-bold mb-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                      Analytics avanzado — Plan Premium
+                    </h3>
+                    <p className={`text-sm mb-6 max-w-md mx-auto ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                      Accedé a estadísticas por hora, comparativas semanales y clicks por categoría.
+                      Disponible en el plan Premium.
+                    </p>
+                    <Link
+                      href="/dashboard/subscription"
+                      className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-semibold px-6 py-3 transition-colors"
+                    >
+                      ⭐ Ver planes
+                    </Link>
+                  </div>
+                )}
+
+                {!premiumLoading && premiumData && (
+                  <div className="space-y-6">
+                    {/* Weekly trend */}
+                    <div className={mainCardClass}>
+                      <h2 className={`text-sm font-semibold mb-5 flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                        📅 Tendencia semanal
+                      </h2>
+                      <div className="grid grid-cols-2 gap-4">
+                        {/* Views comparison */}
+                        <div className={`rounded-xl p-4 ${isLight ? "bg-slate-50 border border-slate-200" : "bg-slate-800/60 border border-slate-700/40"}`}>
+                          <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                            👁️ Visitas
+                          </p>
+                          <div className="flex items-end justify-between gap-2">
+                            <div>
+                              <p className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                                {premiumData.weeklyTrend.thisWeekViews.toLocaleString("es-AR")}
+                              </p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>esta semana</p>
+                            </div>
+                            <div className="text-right">
+                              <p className={`text-base font-medium ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                                {premiumData.weeklyTrend.lastWeekViews.toLocaleString("es-AR")}
+                              </p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>sem. pasada</p>
+                            </div>
+                            <TrendBadge
+                              current={premiumData.weeklyTrend.thisWeekViews}
+                              previous={premiumData.weeklyTrend.lastWeekViews}
+                              label="cambio"
+                            />
+                          </div>
+                        </div>
+                        {/* Clicks comparison */}
+                        <div className={`rounded-xl p-4 ${isLight ? "bg-slate-50 border border-slate-200" : "bg-slate-800/60 border border-slate-700/40"}`}>
+                          <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                            💬 Clicks WA
+                          </p>
+                          <div className="flex items-end justify-between gap-2">
+                            <div>
+                              <p className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                                {premiumData.weeklyTrend.thisWeekClicks.toLocaleString("es-AR")}
+                              </p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>esta semana</p>
+                            </div>
+                            <div className="text-right">
+                              <p className={`text-base font-medium ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                                {premiumData.weeklyTrend.lastWeekClicks.toLocaleString("es-AR")}
+                              </p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>sem. pasada</p>
+                            </div>
+                            <TrendBadge
+                              current={premiumData.weeklyTrend.thisWeekClicks}
+                              previous={premiumData.weeklyTrend.lastWeekClicks}
+                              label="cambio"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Hourly visits */}
+                    <div className={mainCardClass}>
+                      <div className="flex items-center justify-between mb-5">
+                        <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                          🕐 Visitas por hora del día
+                        </h2>
+                        <span className={`text-xs ${badgeClass}`}>últimos 30 días</span>
+                      </div>
+
+                      {premiumData.hourlyVisits.length === 0 ? (
+                        <div className="text-center py-8">
+                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Sin datos aún</p>
+                        </div>
+                      ) : (() => {
+                        const maxH = Math.max(...premiumData.hourlyVisits.map(h => h.count), 1);
+                        // Build full 24h array
+                        const hourMap = Object.fromEntries(premiumData.hourlyVisits.map(h => [h.hour, h.count]));
+                        const hours = Array.from({ length: 24 }, (_, i) => ({ hour: i, count: hourMap[i] ?? 0 }));
+                        return (
+                          <div className="flex items-end gap-1 h-28">
+                            {hours.map(({ hour, count }) => {
+                              const pct = (count / maxH) * 100;
+                              const isActive = count > 0;
+                              return (
+                                <div key={hour} className="flex-1 flex flex-col items-center gap-1 group relative">
+                                  <div className="w-full flex flex-col justify-end" style={{ height: "80px" }}>
+                                    <div
+                                      className={`w-full rounded-t transition-all duration-300 ${
+                                        isActive
+                                          ? "bg-linear-to-t from-indigo-600 to-purple-500"
+                                          : isLight ? "bg-slate-200" : "bg-slate-800"
+                                      }`}
+                                      style={{ height: `${Math.max(pct, isActive ? 8 : 4)}%` }}
+                                    />
+                                  </div>
+                                  {/* Tooltip on hover */}
+                                  {isActive && (
+                                    <div className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                                      <div className={`text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap ${isLight ? "bg-slate-800 text-white" : "bg-slate-700 text-white"}`}>
+                                        {count}
+                                      </div>
+                                    </div>
+                                  )}
+                                  {(hour % 6 === 0) && (
+                                    <span className={`text-[9px] ${isLight ? "text-slate-400" : "text-slate-600"}`}>{hour}h</span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Category clicks */}
+                    <div className={mainCardClass}>
+                      <div className="flex items-center justify-between mb-5">
+                        <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                          🗂️ Clicks por categoría
+                        </h2>
+                        <span className={`text-xs ${badgeClass}`}>últimos 30 días</span>
+                      </div>
+
+                      {premiumData.categoryClicks.length === 0 ? (
+                        <div className="text-center py-8">
+                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Sin datos aún</p>
+                        </div>
+                      ) : (() => {
+                        const maxC = premiumData.categoryClicks[0].clicks;
+                        return (
+                          <div className="space-y-3">
+                            {premiumData.categoryClicks.map((cat, i) => {
+                              const pct = maxC > 0 ? (cat.clicks / maxC) * 100 : 0;
+                              return (
+                                <div key={cat.name} className="flex items-center gap-3">
+                                  <div className="w-5 text-center shrink-0">
+                                    <span className={`text-xs font-bold ${isLight ? "text-slate-400" : "text-slate-500"}`}>{i + 1}</span>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between mb-1">
+                                      <span className={`text-sm font-medium truncate ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                                        {cat.name}
+                                      </span>
+                                      <span className={`text-sm font-bold ml-3 shrink-0 ${isLight ? "text-indigo-600" : "text-indigo-400"}`}>
+                                        {cat.clicks}{" "}
+                                        <span className={`text-xs font-normal ${isLight ? "text-slate-400" : "text-slate-500"}`}>clicks</span>
+                                      </span>
+                                    </div>
+                                    <div className={`h-2 ${chartBarBg} rounded-full overflow-hidden`}>
+                                      <div
+                                        className="h-full rounded-full bg-linear-to-r from-indigo-600 to-violet-500 transition-all duration-500"
+                                        style={{ width: `${Math.max(pct, 3)}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             {/* Info footer */}

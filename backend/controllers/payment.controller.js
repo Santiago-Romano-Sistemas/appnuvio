@@ -1,4 +1,5 @@
 // controllers/payment.controller.js
+import { createHmac } from "crypto";
 import prisma from "../prismaClient.js";
 import {
   createPreapproval,
@@ -22,6 +23,10 @@ export const subscribe = async (req, res) => {
 
     const business = await prisma.business.findUnique({ where: { ownerId: userId } });
     if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+
+    if (business.subscriptionStatus === "ACTIVE" && business.mpSubscriptionId) {
+      return res.status(409).json({ message: "Ya tenés una suscripción activa. Cancelala antes de cambiar de plan." });
+    }
 
     // Buscar email del usuario para pasarlo a MP
     const userRecord = await prisma.user.findUnique({
@@ -126,10 +131,26 @@ export const cancelSubscription = async (req, res) => {
 // POST /api/webhooks/mercadopago  (público — llamado por MP)
 export const mpWebhook = async (req, res) => {
   try {
+    // Verificar firma si está configurado el secret
+    const webhookSecret = process.env.MP_WEBHOOK_SECRET;
+    if (webhookSecret) {
+      const xSignature = req.headers["x-signature"];
+      const xRequestId = req.headers["x-request-id"];
+      if (!xSignature) return res.status(200).send("OK");
+      const ts = xSignature.match(/ts=([^,]+)/)?.[1];
+      const v1 = xSignature.match(/v1=([^,]+)/)?.[1];
+      if (ts && v1) {
+        const manifest = `id:${req.body?.data?.id};request-id:${xRequestId};ts:${ts};`;
+        const hmac = createHmac("sha256", webhookSecret).update(manifest).digest("hex");
+        if (hmac !== v1) return res.status(200).send("OK");
+      }
+    }
+
     const { type, data } = req.body;
 
     // MP también manda notificaciones de "payment" dentro de la suscripción
     if (type === "subscription_preapproval" || type === "preapproval") {
+      if (!data?.id) return res.status(200).send("OK");
       const preapproval = await getPreapproval(data.id);
       const businessId = Number(preapproval.external_reference);
 

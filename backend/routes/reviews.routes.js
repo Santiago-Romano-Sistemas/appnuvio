@@ -107,4 +107,114 @@ router.post("/:slug", async (req, res) => {
   }
 });
 
+/** GET /api/reviews/:slug/mine — Obtener reseña propia por IP (migración) */
+router.get("/:slug/mine", async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const business = await prisma.business.findUnique({
+      where: { slug },
+      select: { id: true, isActive: true },
+    });
+    if (!business || !business.isActive) return res.status(404).json({ message: "Negocio no encontrado" });
+
+    const ip =
+      String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
+      req.ip ||
+      "unknown";
+
+    const review = await prisma.review.findFirst({
+      where: { businessId: business.id, ipAddress: ip },
+      select: { id: true, author: true, rating: true, text: true, createdAt: true },
+    });
+
+    if (!review) return res.status(404).json({ message: "Sin reseña" });
+    return res.json(review);
+  } catch (error) {
+    console.error("Error buscando reseña propia:", error);
+    return res.status(500).json({ message: "Error" });
+  }
+});
+
+/** PUT /api/reviews/:slug/:id — Editar reseña propia (por IP) */
+router.put("/:slug/:id", async (req, res) => {
+  try {
+    const { slug, id } = req.params;
+    const { rating, text } = req.body;
+
+    if (rating == null || !text?.trim()) {
+      return res.status(400).json({ message: "Faltan campos requeridos" });
+    }
+
+    const numRating = Number(rating);
+    if (isNaN(numRating) || numRating < 0.5 || numRating > 5) {
+      return res.status(400).json({ message: "Calificación inválida" });
+    }
+
+    const business = await prisma.business.findUnique({
+      where: { slug },
+      select: { id: true, isActive: true },
+    });
+    if (!business || !business.isActive) {
+      return res.status(404).json({ message: "Negocio no encontrado" });
+    }
+
+    const ip =
+      String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
+      req.ip ||
+      "unknown";
+
+    const review = await prisma.review.findFirst({
+      where: { id: Number(id), businessId: business.id },
+    });
+
+    if (!review) return res.status(404).json({ message: "Reseña no encontrada" });
+    if (review.ipAddress !== ip) return res.status(403).json({ message: "No podés editar esta reseña" });
+
+    const normalizedRating = Math.round(numRating * 2) / 2;
+    const updated = await prisma.review.update({
+      where: { id: review.id },
+      data: { rating: normalizedRating, text: text.trim().slice(0, 1000) },
+      select: { id: true, author: true, rating: true, text: true, createdAt: true },
+    });
+
+    return res.json(updated);
+  } catch (error) {
+    console.error("Error editando reseña:", error);
+    return res.status(500).json({ message: "Error al editar la reseña" });
+  }
+});
+
+/** DELETE /api/reviews/:slug/:id — Eliminar reseña propia (por IP) */
+router.delete("/:slug/:id", async (req, res) => {
+  try {
+    const { slug, id } = req.params;
+
+    const business = await prisma.business.findUnique({
+      where: { slug },
+      select: { id: true, isActive: true },
+    });
+    if (!business || !business.isActive) {
+      return res.status(404).json({ message: "Negocio no encontrado" });
+    }
+
+    const ip =
+      String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() ||
+      req.ip ||
+      "unknown";
+
+    const review = await prisma.review.findFirst({
+      where: { id: Number(id), businessId: business.id },
+    });
+
+    if (!review) return res.status(404).json({ message: "Reseña no encontrada" });
+    if (review.ipAddress !== ip) return res.status(403).json({ message: "No podés eliminar esta reseña" });
+
+    await prisma.review.delete({ where: { id: review.id } });
+    return res.json({ message: "Reseña eliminada" });
+  } catch (error) {
+    console.error("Error eliminando reseña:", error);
+    return res.status(500).json({ message: "Error al eliminar la reseña" });
+  }
+});
+
 export default router;

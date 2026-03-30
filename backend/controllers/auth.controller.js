@@ -65,25 +65,27 @@ export async function register(req, res) {
     const hashed = await bcrypt.hash(password, 10);
     const slug = await generateUniqueSlug(businessName);
 
-    const user = await prisma.user.create({
-      data: {
-        name: name.trim(),
-        email: normalizedEmail,
-        password: hashed,
-        role: "CLIENT_OWNER",
-        status: "ACTIVE",
-      },
-    });
-
-    const business = await prisma.business.create({
-      data: {
-        ownerId: user.id,
-        name: businessName.trim(),
-        slug,
-        plan: "BASICO",
-        subscriptionStatus: "PENDING",
-        isActive: false, // se activa cuando MP confirma el pago
-      },
+    const { user, business } = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          name: name.trim(),
+          email: normalizedEmail,
+          password: hashed,
+          role: "CLIENT_OWNER",
+          status: "ACTIVE",
+        },
+      });
+      const business = await tx.business.create({
+        data: {
+          ownerId: user.id,
+          name: businessName.trim(),
+          slug,
+          plan: "BASICO",
+          subscriptionStatus: "PENDING",
+          isActive: false,
+        },
+      });
+      return { user, business };
     });
 
     const token = generateToken(user);

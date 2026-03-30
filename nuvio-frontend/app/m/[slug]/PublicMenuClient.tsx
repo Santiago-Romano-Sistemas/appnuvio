@@ -424,7 +424,7 @@ function ProductRow({
 
   return (
     <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
-      <div className="flex min-h-40">
+      <div className="flex min-h-38">
         {/* Left: text content */}
         <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
           <div className="space-y-1">
@@ -493,7 +493,7 @@ function ProductRow({
         </div>
 
         {/* Right: image — fills full card height */}
-        <div className="w-36 shrink-0">
+        <div className="w-40 shrink-0">
           {imgSrc ? (
             <img
               src={imgSrc}
@@ -780,22 +780,38 @@ export default function PublicMenuClient({
 
         {/* ── Header ── */}
         <header className="space-y-4 mb-8">
-          {businessInfo.logo && (
-            <div className="flex justify-center">
-              <img src={businessInfo.logo} alt={business.name} className="h-36 w-auto object-contain rounded-2xl" />
+          {/* Hero banner */}
+          <div
+            className="relative w-full rounded-2xl overflow-hidden"
+            style={{
+              background: customBg
+                ? `linear-gradient(160deg, ${primaryColor}dd 0%, ${primaryColor}88 100%)`
+                : theme === "light"
+                ? `linear-gradient(160deg, ${primaryColor}22 0%, ${primaryColor}08 100%)`
+                : `linear-gradient(160deg, ${primaryColor}55 0%, ${primaryColor}18 100%)`,
+              border: `1px solid ${primaryColor}33`,
+            }}
+          >
+            <div className="flex flex-col items-center px-6 py-8 gap-3 text-center">
+              {businessInfo.logo && (
+                <img
+                  src={businessInfo.logo}
+                  alt={business.name}
+                  className="h-24 w-auto max-w-32 object-contain rounded-2xl shadow-2xl ring-2 ring-white/20"
+                />
+              )}
+              <div>
+                <h1 className="text-3xl font-extrabold tracking-tight leading-tight">{business.name}</h1>
+                {businessInfo.description && (
+                  <p className="text-sm opacity-70 leading-relaxed mt-1 max-w-sm mx-auto">{businessInfo.description}</p>
+                )}
+                {business.address && (
+                  <p className="text-xs opacity-50 flex items-center justify-center gap-1 mt-2">
+                    <span>📍</span>{business.address}
+                  </p>
+                )}
+              </div>
             </div>
-          )}
-
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight">{business.name}</h1>
-            {businessInfo.description && <p className="text-sm opacity-70 leading-relaxed">{businessInfo.description}</p>}
-            {business.address ? (
-              <p className="text-sm opacity-60 flex items-center gap-1.5">
-                <span>📍</span>{business.address}
-              </p>
-            ) : (
-              <p className="text-sm opacity-40">Menú digital</p>
-            )}
           </div>
 
           {/* Social links */}
@@ -1063,7 +1079,7 @@ export default function PublicMenuClient({
         onClick={() => setCartOpen(true)}
         className={`fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-all duration-200 ${
           cartCount > 0
-            ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/30"
+            ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/40 scale-105"
             : "bg-slate-800/90 hover:bg-slate-700 text-slate-300 shadow-black/20 border border-slate-700"
         }`}
         style={customSecondary && cartCount > 0 ? { backgroundColor: secondaryColor, color: secondaryTextColor } : undefined}

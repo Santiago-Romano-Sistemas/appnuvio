@@ -201,3 +201,62 @@ export async function getAnalyticsSummary(req, res) {
     return res.status(500).json({ message: "Error obteniendo estadísticas" });
   }
 }
+
+// GET /api/analytics/business/:businessId/premium — solo PREMIUM
+export async function getPremiumAnalytics(req, res) {
+  try {
+    const businessId = Number(req.params.businessId);
+
+    const business = await prisma.business.findUnique({
+      where: { id: businessId },
+      select: { ownerId: true, plan: true },
+    });
+
+    if (!business || (req.user.role !== "SUPERADMIN" && business.ownerId !== req.user.id)) {
+      return res.status(403).json({ message: "No autorizado" });
+    }
+    if (req.user.role !== "SUPERADMIN" && business.plan !== "PREMIUM") {
+      return res.status(403).json({ message: "Disponible solo en plan Premium", code: "PREMIUM_REQUIRED" });
+    }
+
+    const now = new Date();
+    const last30Days = new Date(now);
+    last30Days.setDate(last30Days.getDate() - 30);
+
+    const startOfThisWeek = new Date(now);
+    startOfThisWeek.setDate(now.getDate() - now.getDay());
+    startOfThisWeek.setHours(0, 0, 0, 0);
+    const startOfLastWeek = new Date(startOfThisWeek);
+    startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
+
+    const [hourlyRaw, thisWeekViews, lastWeekViews, thisWeekClicks, lastWeekClicks, categoryClicksRaw] = await Promise.all([
+      prisma.$queryRaw`
+        SELECT EXTRACT(HOUR FROM "viewedAt")::int AS hour, COUNT(*)::int AS count
+        FROM menu_views
+        WHERE "businessId" = ${businessId} AND "viewedAt" >= ${last30Days}
+        GROUP BY hour ORDER BY hour ASC
+      `,
+      prisma.menuView.count({ where: { businessId, viewedAt: { gte: startOfThisWeek } } }),
+      prisma.menuView.count({ where: { businessId, viewedAt: { gte: startOfLastWeek, lt: startOfThisWeek } } }),
+      prisma.productClick.count({ where: { businessId, clickedAt: { gte: startOfThisWeek } } }),
+      prisma.productClick.count({ where: { businessId, clickedAt: { gte: startOfLastWeek, lt: startOfThisWeek } } }),
+      prisma.$queryRaw`
+        SELECT COALESCE(c.name, 'Sin categoría') AS name, COUNT(pc.id)::int AS clicks
+        FROM product_clicks pc
+        JOIN "Product" p ON p.id = pc."productId"
+        LEFT JOIN "Category" c ON c.id = p."categoryId"
+        WHERE pc."businessId" = ${businessId} AND pc."clickedAt" >= ${last30Days}
+        GROUP BY c.name ORDER BY clicks DESC LIMIT 10
+      `,
+    ]);
+
+    return res.json({
+      hourlyVisits: hourlyRaw.map(r => ({ hour: Number(r.hour), count: Number(r.count) })),
+      weeklyTrend: { thisWeekViews, lastWeekViews, thisWeekClicks, lastWeekClicks },
+      categoryClicks: categoryClicksRaw.map(r => ({ name: r.name, clicks: Number(r.clicks) })),
+    });
+  } catch (error) {
+    console.error("Error obteniendo analytics premium:", error);
+    return res.status(500).json({ message: "Error obteniendo estadísticas premium" });
+  }
+}

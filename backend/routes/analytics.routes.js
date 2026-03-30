@@ -5,6 +5,7 @@ import {
   trackMenuView,
   trackProductClick,
   getAnalyticsSummary,
+  getPremiumAnalytics,
 } from "../controllers/analytics.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 
@@ -24,6 +25,7 @@ router.post("/product-click", trackingLimiter, trackProductClick);
 
 // Rutas autenticadas (para ver estadísticas en el dashboard)
 router.get("/business/:businessId/summary", requireAuth, getAnalyticsSummary);
+router.get("/business/:businessId/premium", requireAuth, getPremiumAnalytics);
 
 export default router;
 

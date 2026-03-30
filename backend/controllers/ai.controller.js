@@ -385,8 +385,9 @@ export const menuChat = async (req, res) => {
       systemInstruction: systemPrompt,
     });
 
+    const safeHistory = Array.isArray(history) ? history.slice(-20) : [];
     const contents = [
-      ...history.map(m => ({
+      ...safeHistory.map(m => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }],
       })),

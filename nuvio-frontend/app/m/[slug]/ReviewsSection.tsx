@@ -157,19 +157,35 @@ export default function ReviewsSection({
   const [count, setCount]         = useState(0);
   const [loading, setLoading]     = useState(true);
   const [showForm, setShowForm]   = useState(false);
-  const [submitted, setSubmitted] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return !!localStorage.getItem(`nuvio_reviewed_${slug}`);
+  const [myReviewId, setMyReviewId] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return typeof parsed === "object" && parsed.id ? Number(parsed.id) : null;
+    } catch { return null; }
   });
+  const submitted = myReviewId !== null;
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [author, setAuthor] = useState("");
   const [rating, setRating] = useState(0);
   const [text, setText]     = useState("");
 
-  const isDark = theme === "dark" || (theme === "warm" && !cardColor);
+  // Edit state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editRating, setEditRating] = useState(0);
+  const [editText, setEditText]   = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSubmitting, setEditSubmitting] = useState(false);
 
-  // El color del botón/accent: usa el color del negocio, fallback azul premium
+  // Delete confirm
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const isDark = theme === "dark" || (theme === "warm" && !cardColor);
   const accent = primaryColor || (isDark ? "#3B82F6" : "#2563EB");
 
   const load = useCallback(async () => {
@@ -187,7 +203,22 @@ export default function ReviewsSection({
     }
   }, [slug]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    // Hidratar myReviewId desde backend si localStorage tiene formato viejo o está limpio
+    if (myReviewId === null) {
+      fetch(`${API_BASE}/api/reviews/${slug}/mine`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data?.id) {
+            setMyReviewId(data.id);
+            localStorage.setItem(storageKey, JSON.stringify({ id: data.id }));
+          }
+        })
+        .catch(() => {});
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load]);
 
   async function handleSubmit() {
     if (!author.trim()) { setFormError("Ingresá tu nombre"); return; }
@@ -205,8 +236,9 @@ export default function ReviewsSection({
         const d = await res.json().catch(() => ({}));
         throw new Error(d.message || "Error al publicar");
       }
-      setSubmitted(true);
-      localStorage.setItem(storageKey, "1");
+      const created: Review = await res.json();
+      setMyReviewId(created.id);
+      localStorage.setItem(storageKey, JSON.stringify({ id: created.id }));
       setShowForm(false);
       load();
     } catch (e: any) {
@@ -216,13 +248,64 @@ export default function ReviewsSection({
     }
   }
 
-  // ── Design tokens ────────────────────────────────────────────────────────────
+  function startEdit(r: Review) {
+    setEditingId(r.id);
+    setEditRating(r.rating);
+    setEditText(r.text);
+    setEditError(null);
+  }
+
+  async function handleEdit() {
+    if (editRating === 0) { setEditError("Elegí una calificación"); return; }
+    if (!editText.trim()) { setEditError("Escribí tu reseña"); return; }
+    setEditError(null);
+    setEditSubmitting(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/reviews/${slug}/${editingId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: editRating, text: editText.trim() }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || "Error al editar");
+      }
+      setEditingId(null);
+      load();
+    } catch (e: any) {
+      setEditError(e.message);
+    } finally {
+      setEditSubmitting(false);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/reviews/${slug}/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || "Error al eliminar");
+      }
+      setMyReviewId(null);
+      localStorage.removeItem(storageKey);
+      setConfirmDeleteId(null);
+      load();
+    } catch (e: any) {
+      setDeleteError(e.message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  // ── Design tokens ─────────────────────────────────────────────────────────
   const D = isDark
     ? {
         sectionBg:     "linear-gradient(180deg, #020617 0%, #0B1220 50%, #020617 100%)",
         sectionBorder: "#162032",
-        cardBg:        "#0C1A30",   // azul medianoche — sin carácter gris
-        surfaceBg:     "#091525",   // azul más profundo para el formulario
+        cardBg:        "#0C1A30",
+        surfaceBg:     "#091525",
         textPrimary:   "#E0E7FF",
         textSecondary: "#A5B4FC",
         starColor:     "#FBBF24",
@@ -235,12 +318,18 @@ export default function ReviewsSection({
         cardShadow:    "0 2px 12px rgba(0,0,0,0.4)",
         avatarBg:      `${accent}1A`,
         avatarBorder:  `${accent}33`,
+        myBadgeBg:     "rgba(99,102,241,0.12)",
+        myBadgeBorder: "rgba(99,102,241,0.3)",
+        myBadgeColor:  "#A5B4FC",
+        dangerColor:   "#F87171",
+        dangerBg:      "rgba(248,113,113,0.1)",
+        dangerBorder:  "rgba(248,113,113,0.25)",
       }
     : {
         sectionBg:     "linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%)",
         sectionBorder: "#DDE3FF",
-        cardBg:        "#F5F7FF",   // blanco con tinte índigo — sin carácter gris
-        surfaceBg:     "#EAEEFF",   // índigo claro para el formulario
+        cardBg:        "#F5F7FF",
+        surfaceBg:     "#EAEEFF",
         textPrimary:   "#0B1220",
         textSecondary: "#475569",
         starColor:     "#D97706",
@@ -253,6 +342,12 @@ export default function ReviewsSection({
         cardShadow:    "0 1px 3px rgba(11,18,32,0.04), 0 6px 20px rgba(79,70,229,0.06)",
         avatarBg:      `${accent}12`,
         avatarBorder:  `${accent}28`,
+        myBadgeBg:     "rgba(79,70,229,0.08)",
+        myBadgeBorder: "rgba(79,70,229,0.2)",
+        myBadgeColor:  "#4F46E5",
+        dangerColor:   "#DC2626",
+        dangerBg:      "rgba(220,38,38,0.06)",
+        dangerBorder:  "rgba(220,38,38,0.2)",
       };
 
   const cardStyle: CSSProperties = {
@@ -262,32 +357,28 @@ export default function ReviewsSection({
     boxShadow: D.cardShadow,
   };
 
+  const inputStyle: CSSProperties = {
+    width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
+    background: D.inputBg, border: `1px solid ${D.inputBorder}`,
+    color: D.textPrimary, outline: "none", boxSizing: "border-box",
+  };
+
   return (
     <section
       style={{
-        marginTop: 32,
-        borderRadius: 20,
-        overflow: "hidden",
-        background: D.sectionBg,
-        color: D.textPrimary,
+        marginTop: 32, borderRadius: 20, overflow: "hidden",
+        background: D.sectionBg, color: D.textPrimary,
         border: `1px solid ${D.sectionBorder}`,
       }}
     >
       {/* ── Header ── */}
       <div style={{ padding: "22px 20px 18px", borderBottom: `1px solid ${D.divider}` }}>
-        <p
-          style={{
-            fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",
-            color: D.textSecondary, marginBottom: 14, fontWeight: 700,
-          }}
-        >
+        <p style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: D.textSecondary, marginBottom: 14, fontWeight: 700 }}>
           Experiencias de clientes
         </p>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: D.textPrimary }}>
-              {count}
-            </span>
+            <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: D.textPrimary }}>{count}</span>
             <span style={{ fontSize: 13, color: D.textSecondary, fontWeight: 500 }}>
               {count === 1 ? "reseña publicada" : "reseñas publicadas"}
             </span>
@@ -314,63 +405,150 @@ export default function ReviewsSection({
             Aún no hay reseñas. ¡Sé el primero!
           </p>
         ) : (
-          reviews.map((r) => (
-            <div key={r.id} style={{ ...cardStyle, padding: "14px 16px" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-                {/* Avatar iniciales */}
-                <div
-                  style={{
-                    width: 38, height: 38, borderRadius: "50%", flexShrink: 0,
-                    background: D.avatarBg,
-                    border: `1.5px solid ${D.avatarBorder}`,
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 12, fontWeight: 800, color: accent,
-                    letterSpacing: "0.04em",
-                  }}
-                >
-                  {getInitials(r.author)}
-                </div>
+          reviews.map((r) => {
+            const isOwn = r.id === myReviewId;
+            const isEditing = editingId === r.id;
+            const isConfirmDelete = confirmDeleteId === r.id;
 
-                <div style={{ flex: 1, minWidth: 0 }}>
+            return (
+              <div key={r.id} style={{ ...cardStyle, padding: "14px 16px", outline: isOwn ? `1.5px solid ${D.myBadgeBorder}` : undefined }}>
+                {/* Confirm delete overlay */}
+                {isConfirmDelete && (
                   <div
                     style={{
-                      display: "flex", alignItems: "flex-start",
-                      justifyContent: "space-between", gap: 8, marginBottom: 7,
+                      borderRadius: 10, padding: "14px 16px", marginBottom: 12,
+                      background: D.dangerBg, border: `1px solid ${D.dangerBorder}`,
+                      display: "flex", flexDirection: "column", gap: 8,
                     }}
                   >
-                    <div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: D.textPrimary }}>
-                        {r.author}
-                      </div>
-                      <div style={{ fontSize: 11, color: D.textSecondary, marginTop: 2 }}>
-                        {new Date(r.createdAt).toLocaleDateString("es-AR", {
-                          year: "numeric", month: "short", day: "numeric",
-                        })}
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                      <p style={{ fontSize: 13, color: D.dangerColor, fontWeight: 600 }}>
+                        ¿Eliminar tu reseña?
+                      </p>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <button
+                          onClick={() => { setConfirmDeleteId(null); setDeleteError(null); }}
+                          style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: `1px solid ${D.border}`, background: D.inputBg, color: D.textSecondary, cursor: "pointer" }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          onClick={() => handleDelete(r.id)}
+                          disabled={deleting}
+                          style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: "none", background: D.dangerColor, color: "#fff", cursor: deleting ? "not-allowed" : "pointer", opacity: deleting ? 0.6 : 1 }}
+                        >
+                          {deleting ? "Eliminando..." : "Eliminar"}
+                        </button>
                       </div>
                     </div>
-                    <span
-                      style={{
-                        display: "inline-flex", alignItems: "center", gap: 4,
-                        fontSize: 11, fontWeight: 700, flexShrink: 0,
-                        padding: "3px 10px", borderRadius: 20,
-                        background: isDark ? "rgba(251,191,36,0.1)" : "rgba(217,119,6,0.1)",
-                        color: D.starColor,
-                        border: `1px solid ${isDark ? "rgba(251,191,36,0.2)" : "rgba(217,119,6,0.2)"}`,
-                      }}
-                    >
-                      ★ {r.rating % 1 === 0 ? r.rating : r.rating.toFixed(1)}/5
-                    </span>
+                    {deleteError && (
+                      <p style={{ fontSize: 12, color: D.dangerColor, fontWeight: 500 }}>{deleteError}</p>
+                    )}
+                  </div>
+                )}
+
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                  {/* Avatar iniciales */}
+                  <div
+                    style={{
+                      width: 38, height: 38, borderRadius: "50%", flexShrink: 0,
+                      background: D.avatarBg, border: `1.5px solid ${D.avatarBorder}`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 12, fontWeight: 800, color: accent, letterSpacing: "0.04em",
+                    }}
+                  >
+                    {getInitials(r.author)}
                   </div>
 
-                  <StarRow rating={r.rating} size={12} uid={`rr${r.id}`} starColor={D.starColor} emptyColor={D.emptyStarColor} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 7 }}>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: D.textPrimary }}>{r.author}</span>
+                          {isOwn && (
+                            <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 20, background: D.myBadgeBg, border: `1px solid ${D.myBadgeBorder}`, color: D.myBadgeColor }}>
+                              Tu reseña
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 11, color: D.textSecondary, marginTop: 2 }}>
+                          {new Date(r.createdAt).toLocaleDateString("es-AR", { year: "numeric", month: "short", day: "numeric" })}
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: isDark ? "rgba(251,191,36,0.1)" : "rgba(217,119,6,0.1)", color: D.starColor, border: `1px solid ${isDark ? "rgba(251,191,36,0.2)" : "rgba(217,119,6,0.2)"}` }}>
+                          ★ {r.rating % 1 === 0 ? r.rating : r.rating.toFixed(1)}/5
+                        </span>
+                        {isOwn && !isEditing && (
+                          <>
+                            <button
+                              onClick={() => startEdit(r)}
+                              title="Editar"
+                              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 15, padding: "2px 4px", opacity: 0.7, color: D.textSecondary }}
+                            >
+                              ✏️
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(r.id)}
+                              title="Eliminar"
+                              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 15, padding: "2px 4px", opacity: 0.7, color: D.dangerColor }}
+                            >
+                              🗑️
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
 
-                  <p style={{ fontSize: 13, lineHeight: 1.7, color: D.reviewText, marginTop: 9 }}>
-                    {r.text}
-                  </p>
+                    {isEditing ? (
+                      /* Edit inline form */
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>
+                        <StarPicker
+                          value={editRating}
+                          onChange={setEditRating}
+                          uid="redit"
+                          starColor={D.starColor}
+                          emptyColor={D.emptyStarColor}
+                        />
+                        <textarea
+                          value={editText}
+                          onChange={(e) => setEditText(e.target.value)}
+                          maxLength={1000}
+                          rows={3}
+                          style={{ ...inputStyle, resize: "none", fontFamily: "inherit" }}
+                        />
+                        {editError && (
+                          <p style={{ fontSize: 12, color: D.dangerColor, fontWeight: 500 }}>{editError}</p>
+                        )}
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button
+                            onClick={() => setEditingId(null)}
+                            style={{ flex: 1, padding: "9px 0", borderRadius: 10, fontSize: 13, fontWeight: 600, background: D.inputBg, border: `1px solid ${D.border}`, color: D.textSecondary, cursor: "pointer" }}
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            onClick={handleEdit}
+                            disabled={editSubmitting}
+                            style={{ flex: 2, padding: "9px 0", borderRadius: 10, fontSize: 13, fontWeight: 700, background: accent, color: "#fff", border: "none", cursor: editSubmitting ? "not-allowed" : "pointer", opacity: editSubmitting ? 0.6 : 1 }}
+                          >
+                            {editSubmitting ? "Guardando..." : "Guardar cambios"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <StarRow rating={r.rating} size={12} uid={`rr${r.id}`} starColor={D.starColor} emptyColor={D.emptyStarColor} />
+                        <p style={{ fontSize: 13, lineHeight: 1.7, color: D.reviewText, marginTop: 9 }}>
+                          {r.text}
+                        </p>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -379,16 +557,16 @@ export default function ReviewsSection({
         {submitted ? (
           <div
             style={{
-              borderRadius: 14, padding: "18px", textAlign: "center",
+              borderRadius: 14, padding: "14px 18px", textAlign: "center",
               background: isDark ? "rgba(16,185,129,0.08)" : "rgba(16,185,129,0.06)",
               border: "1px solid rgba(16,185,129,0.2)",
             }}
           >
-            <p style={{ color: "#10B981", fontWeight: 700, fontSize: 15, marginBottom: 5 }}>
+            <p style={{ color: "#10B981", fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
               ¡Gracias por tu reseña!
             </p>
             <p style={{ fontSize: 12, color: D.textSecondary }}>
-              Tu opinión ayuda a otros clientes
+              Podés editarla o eliminarla desde la tarjeta de arriba
             </p>
           </div>
         ) : !showForm ? (
@@ -401,9 +579,7 @@ export default function ReviewsSection({
               fontWeight: 700, fontSize: 14, cursor: "pointer",
               background: accent, color: "#fff", border: "none",
               letterSpacing: "0.03em",
-              boxShadow: isDark
-                ? `0 4px 20px ${accent}33`
-                : `0 4px 16px ${accent}28`,
+              boxShadow: isDark ? `0 4px 20px ${accent}33` : `0 4px 16px ${accent}28`,
             }}
           >
             + Escribir una reseña
@@ -411,9 +587,7 @@ export default function ReviewsSection({
         ) : (
           <div
             style={{
-              ...cardStyle,
-              background: D.surfaceBg,
-              padding: 20,
+              ...cardStyle, background: D.surfaceBg, padding: 20,
               display: "flex", flexDirection: "column", gap: 14,
             }}
           >
@@ -421,10 +595,7 @@ export default function ReviewsSection({
               <p style={{ fontWeight: 700, fontSize: 15, color: D.textPrimary }}>Nueva reseña</p>
               <button
                 onClick={() => setShowForm(false)}
-                style={{
-                  fontSize: 12, color: D.textSecondary,
-                  background: "none", border: "none", cursor: "pointer", padding: 0,
-                }}
+                style={{ fontSize: 12, color: D.textSecondary, background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 ✕ cancelar
               </button>
@@ -443,12 +614,7 @@ export default function ReviewsSection({
               onChange={(e) => setAuthor(e.target.value)}
               placeholder="Tu nombre"
               maxLength={100}
-              style={{
-                width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
-                background: D.inputBg,
-                border: `1px solid ${D.inputBorder}`,
-                color: D.textPrimary, outline: "none", boxSizing: "border-box",
-              }}
+              style={inputStyle}
             />
 
             <textarea
@@ -457,13 +623,7 @@ export default function ReviewsSection({
               placeholder="Contá tu experiencia..."
               maxLength={1000}
               rows={3}
-              style={{
-                width: "100%", padding: "10px 14px", borderRadius: 10, fontSize: 14,
-                background: D.inputBg,
-                border: `1px solid ${D.inputBorder}`,
-                color: D.textPrimary, outline: "none", resize: "none",
-                boxSizing: "border-box", fontFamily: "inherit",
-              }}
+              style={{ ...inputStyle, resize: "none", fontFamily: "inherit" }}
             />
 
             {formError && (
@@ -497,10 +657,8 @@ export default function ReviewsSection({
       {/* ── Powered by Nuvio ── */}
       <div
         style={{
-          padding: "10px 16px 13px", textAlign: "center",
-          fontSize: 11, color: D.textSecondary,
-          borderTop: `1px solid ${D.divider}`,
-          letterSpacing: "0.02em",
+          padding: "10px 16px 13px", textAlign: "center", fontSize: 11,
+          color: D.textSecondary, borderTop: `1px solid ${D.divider}`, letterSpacing: "0.02em",
         }}
       >
         Reseñas impulsadas por{" "}

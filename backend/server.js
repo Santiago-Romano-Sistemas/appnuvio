@@ -2,8 +2,10 @@
 import express from "express";
 import cors from "cors";
 import "dotenv/config";
+import cron from "node-cron";
 
 import path from "path";
+import prisma from "./prismaClient.js";
 import authRoutes from "./routes/auth.routes.js";
 import businessRoutes from "./routes/business.routes.js";
 import menuRoutes from "./routes/menu.routes.js";
@@ -74,4 +76,35 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`API en http://localhost:${PORT}`);
   console.log("uploads dir:", uploadDir);
+});
+
+// Cron: limpiar cuentas PENDING sin pagar después de 7 días (corre a las 3am)
+cron.schedule("0 3 * * *", async () => {
+  try {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 7);
+
+    const stale = await prisma.business.findMany({
+      where: { subscriptionStatus: "PENDING", createdAt: { lt: cutoff }, mpSubscriptionId: null },
+      select: { id: true, ownerId: true },
+    });
+
+    let deleted = 0;
+    for (const biz of stale) {
+      await prisma.$transaction(async (tx) => {
+        await tx.orderItem.deleteMany({ where: { order: { businessId: biz.id } } });
+        await tx.order.deleteMany({ where: { businessId: biz.id } });
+        await tx.product.deleteMany({ where: { businessId: biz.id } });
+        await tx.section.deleteMany({ where: { businessId: biz.id } });
+        await tx.category.deleteMany({ where: { businessId: biz.id } });
+        await tx.business.delete({ where: { id: biz.id } });
+        await tx.user.delete({ where: { id: biz.ownerId } });
+      });
+      deleted++;
+    }
+
+    if (deleted > 0) console.log(`[cron] ${deleted} cuentas PENDING eliminadas`);
+  } catch (e) {
+    console.error("[cron] Error limpiando cuentas:", e);
+  }
 });
