@@ -573,7 +573,15 @@ export default function SubscriptionPage() {
                         ))}
                       </ul>
 
-                      {isCurrent ? (
+                      {isCurrent && isPending ? (
+                        <button
+                          onClick={() => handleChangePlan(plan.key)}
+                          disabled={changingPlan !== null}
+                          className="w-full rounded-xl px-4 py-2.5 text-xs font-semibold transition disabled:opacity-60 bg-amber-500 hover:bg-amber-400 text-white"
+                        >
+                          {changingPlan === plan.key ? "Redirigiendo..." : "Completar pago →"}
+                        </button>
+                      ) : isCurrent ? (
                         <div className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-2.5 text-center text-xs font-medium text-slate-400">
                           Tu plan actual
                         </div>
