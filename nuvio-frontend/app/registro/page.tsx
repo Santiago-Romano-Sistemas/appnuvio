@@ -7,6 +7,14 @@ import { useTheme } from "@/context/ThemeContext";
 
 const PLANS = [
   {
+    key: "TEST",
+    name: "Test $100",
+    monthly: 100,
+    annual: 100,
+    features: ["Plan temporal de prueba"],
+    color: "slate",
+  },
+  {
     key: "BASICO",
     name: "Básico",
     monthly: 15000,
