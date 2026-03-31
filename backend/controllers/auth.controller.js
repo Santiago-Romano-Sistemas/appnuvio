@@ -397,18 +397,23 @@ export async function changePassword(req, res) {
 // POST /api/auth/google (público)
 export async function googleAuth(req, res) {
   try {
-    const { credential } = req.body;
-    if (!credential) return res.status(400).json({ message: "Token de Google requerido" });
+    const { credential, accessToken } = req.body;
+    if (!credential && !accessToken) return res.status(400).json({ message: "Token de Google requerido" });
 
-    // Verificar token con Google
-    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
-    const payload = await googleRes.json();
-
-    if (payload.error || !payload.email) {
-      return res.status(401).json({ message: "Token de Google inválido" });
-    }
-    if (payload.aud !== process.env.GOOGLE_CLIENT_ID) {
-      return res.status(401).json({ message: "Token de Google inválido" });
+    let payload;
+    if (credential) {
+      // ID token flow (GoogleLogin component)
+      const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+      payload = await googleRes.json();
+      if (payload.error || !payload.email) return res.status(401).json({ message: "Token de Google inválido" });
+      if (payload.aud !== process.env.GOOGLE_CLIENT_ID) return res.status(401).json({ message: "Token de Google inválido" });
+    } else {
+      // Access token flow (useGoogleLogin hook)
+      const googleRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      payload = await googleRes.json();
+      if (!payload.email) return res.status(401).json({ message: "Token de Google inválido" });
     }
 
     const normalizedEmail = payload.email.toLowerCase();

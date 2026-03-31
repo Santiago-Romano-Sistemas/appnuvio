@@ -92,11 +92,11 @@ export async function loginRequest(email: string, password: string, recaptchaTok
   return data;
 }
 
-export async function googleAuthRequest(credential: string) {
+export async function googleAuthRequest(token: string, type: "credential" | "accessToken" = "credential") {
   const res = await fetch(`${API_BASE}/api/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ credential }),
+    body: JSON.stringify(type === "accessToken" ? { accessToken: token } : { credential: token }),
     credentials: "include",
   });
 
