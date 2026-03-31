@@ -327,7 +327,7 @@ function RegistroContent() {
                     onError={() => setError("No se pudo registrar con Google")}
                     theme={isLight ? "outline" : "filled_black"}
                     size="large"
-                    width="100%"
+                    width="400"
                     text="signup_with"
                   />
                 )}

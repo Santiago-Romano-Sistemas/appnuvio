@@ -19,26 +19,55 @@ function emailWrapper(content) {
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 </head>
-<body style="${baseStyle}">
-  <div style="max-width:560px;margin:0 auto;padding:32px 16px;">
-    <!-- Logo -->
-    <div style="text-align:center;margin-bottom:32px;">
-      <div style="display:inline-flex;align-items:center;gap:10px;">
-        <div style="width:36px;height:36px;background:#4f46e5;border-radius:10px;display:flex;align-items:center;justify-content:center;">
-          <span style="color:#fff;font-weight:800;font-size:18px;">N</span>
-        </div>
-        <span style="font-weight:700;font-size:18px;color:#fff;letter-spacing:-0.02em;">Nuvio Studio</span>
-      </div>
-    </div>
-    <!-- Card -->
-    <div style="background:#1e293b;border-radius:16px;border:1px solid #334155;padding:32px;">
-      ${content}
-    </div>
-    <!-- Footer -->
-    <p style="text-align:center;font-size:12px;color:#475569;margin-top:24px;">
-      © ${new Date().getFullYear()} Nuvio Studio · <a href="https://nuviostudio.com" style="color:#6366f1;text-decoration:none;">nuviostudio.com</a>
-    </p>
-  </div>
+<body style="margin:0;padding:0;background-color:#060d1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#060d1a;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+
+        <!-- Header / Logo -->
+        <tr>
+          <td style="padding-bottom:28px;" align="center">
+            <table cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="padding-right:10px;vertical-align:middle;">
+                  <img src="https://app.nuviostudio.com/nuvio-icon.png" alt="Nuvio" width="36" height="36"
+                    style="border-radius:10px;display:block;" />
+                </td>
+                <td style="vertical-align:middle;">
+                  <span style="font-size:18px;font-weight:700;color:#f8fafc;letter-spacing:-0.03em;">Nuvio Studio</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Card -->
+        <tr>
+          <td style="background:#0f1c2e;border-radius:20px;border:1px solid #1e3a5f;overflow:hidden;">
+            <!-- Top accent bar -->
+            <div style="height:4px;background:linear-gradient(to right,#4f46e5,#7c3aed,#a855f7);"></div>
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr><td style="padding:36px 40px;">
+                ${content}
+              </td></tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="padding-top:24px;" align="center">
+            <p style="margin:0;font-size:12px;color:#334155;">
+              © ${new Date().getFullYear()} Nuvio Studio &nbsp;·&nbsp;
+              <a href="https://nuviostudio.com" style="color:#4f46e5;text-decoration:none;">nuviostudio.com</a>
+            </p>
+            <p style="margin:6px 0 0;font-size:11px;color:#1e3a5f;">Este es un correo automático, por favor no respondas.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
 </body>
 </html>`;
 }
@@ -48,27 +77,74 @@ const planLabel = { BASICO: "Básico", PROFESIONAL: "Profesional", PREMIUM: "Pre
 // ── Bienvenida (al registrarse) ────────────────────────────────────────────
 export async function sendWelcomeEmail({ to, name, businessName, plan }) {
   const html = emailWrapper(`
-    <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 8px;">
-      ¡Bienvenido a Nuvio Studio, ${name}! 🎉
+    <!-- Greeting -->
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Bienvenido</p>
+    <h1 style="margin:0 0 12px;font-size:26px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      ¡Hola, ${name}! 🎉
     </h1>
-    <p style="color:#94a3b8;font-size:14px;margin:0 0 24px;line-height:1.6;">
-      Tu cuenta para <strong style="color:#e2e8f0;">${businessName}</strong> fue creada correctamente.
-      Completá el pago para activar tu plan y empezar a recibir pedidos.
+    <p style="margin:0 0 28px;font-size:15px;color:#94a3b8;line-height:1.7;">
+      Tu cuenta en <strong style="color:#e2e8f0;">Nuvio Studio</strong> fue creada correctamente.
+      Solo falta un paso: completar el pago para activar tu menú digital y empezar a recibir pedidos.
     </p>
-    <div style="background:#0f172a;border-radius:12px;border:1px solid #334155;padding:16px 20px;margin-bottom:24px;">
-      <p style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 6px;">Plan seleccionado</p>
-      <p style="font-size:18px;font-weight:700;color:#818cf8;margin:0;">${planLabel[plan] || plan}</p>
-    </div>
-    <a href="https://app.nuviostudio.com/dashboard/subscription"
-       style="display:block;text-align:center;background:#4f46e5;color:#fff;font-weight:700;font-size:14px;padding:14px;border-radius:12px;text-decoration:none;">
-      Completar pago →
-    </a>
-    <p style="font-size:12px;color:#475569;text-align:center;margin-top:16px;">
-      Si tenés algún problema, respondé este email o escribinos por WhatsApp.
-    </p>
+
+    <!-- Business + Plan info -->
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+      <tr>
+        <td width="50%" style="padding-right:8px;">
+          <div style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;padding:16px 18px;">
+            <p style="margin:0 0 4px;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Negocio</p>
+            <p style="margin:0;font-size:15px;font-weight:700;color:#e2e8f0;">${businessName}</p>
+          </div>
+        </td>
+        <td width="50%" style="padding-left:8px;">
+          <div style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;padding:16px 18px;">
+            <p style="margin:0 0 4px;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Plan</p>
+            <p style="margin:0;font-size:15px;font-weight:700;color:#818cf8;">${planLabel[plan] || plan}</p>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <!-- CTA -->
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+      <tr>
+        <td align="center">
+          <a href="https://app.nuviostudio.com/dashboard/subscription"
+             style="display:inline-block;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);color:#ffffff;font-weight:700;font-size:15px;padding:15px 36px;border-radius:12px;text-decoration:none;letter-spacing:-0.01em;">
+            Activar mi plan →
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Divider -->
+    <div style="height:1px;background:#1e3a5f;margin-bottom:20px;"></div>
+
+    <!-- Features -->
+    <p style="margin:0 0 12px;font-size:13px;color:#64748b;">Con tu plan tenés acceso a:</p>
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td style="padding-bottom:8px;">
+          <span style="color:#4f46e5;font-weight:700;font-size:14px;">✓</span>
+          <span style="font-size:13px;color:#94a3b8;margin-left:8px;">Menú digital con link y código QR</span>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding-bottom:8px;">
+          <span style="color:#4f46e5;font-weight:700;font-size:14px;">✓</span>
+          <span style="font-size:13px;color:#94a3b8;margin-left:8px;">Reseñas de clientes</span>
+        </td>
+      </tr>
+      <tr>
+        <td>
+          <span style="color:#4f46e5;font-weight:700;font-size:14px;">✓</span>
+          <span style="font-size:13px;color:#94a3b8;margin-left:8px;">Panel de administración completo</span>
+        </td>
+      </tr>
+    </table>
   `);
 
-  await resend.emails.send({ from: FROM, to, subject: "¡Bienvenido a Nuvio Studio!", html });
+  await resend.emails.send({ from: FROM, to, subject: `¡Bienvenido a Nuvio Studio, ${name}!`, html });
 }
 
 // ── Suscripción activada (webhook MP) ──────────────────────────────────────

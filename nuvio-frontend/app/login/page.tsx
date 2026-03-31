@@ -188,7 +188,7 @@ function LoginContent() {
                 onError={() => setError("No se pudo iniciar sesión con Google")}
                 theme={dark ? "filled_black" : "outline"}
                 size="large"
-                width="100%"
+                width="400"
                 text="signin_with"
               />
             )}
