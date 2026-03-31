@@ -1,6 +1,6 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { register, login, me, changePassword, forgotPassword, resetPassword } from "../controllers/auth.controller.js";
+import { register, login, me, changePassword, forgotPassword, resetPassword, googleAuth } from "../controllers/auth.controller.js";
 import { authMiddleware, requireAuth } from "../middlewares/auth.middleware.js";
 
 const router = Router();
@@ -46,5 +46,6 @@ router.get("/me", authMiddleware, me);
 router.patch("/change-password", requireAuth, changePassword);
 router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
 router.post("/reset-password", resetPasswordLimiter, resetPassword);
+router.post("/google", googleAuth);
 
 export default router;

@@ -80,6 +80,9 @@ export function PageShell({ children }: PageShellProps) {
       return pathname === "/dashboard/products" ||
         (pathname.startsWith("/dashboard/products/") && !pathname.startsWith("/dashboard/products/bulk"));
     }
+    if (href === "/dashboard/settings") {
+      return pathname === "/dashboard/settings";
+    }
     return pathname.startsWith(href);
   }
 

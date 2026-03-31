@@ -1,24 +1,30 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useState, Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { useTheme } from "@/context/ThemeContext";
+import { googleAuthRequest } from "@/lib/api";
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+const RECAPTCHA_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
 const PLANS = [
   {
     key: "BASICO",
     name: "Básico",
-    monthly: 15000,
-    annual: 135000,
+    monthly: 20000,
+    annual: 180000,
     features: ["Menú digital", "Link web + QR", "Reseñas", "Hasta 100 productos"],
     color: "slate",
   },
   {
     key: "PROFESIONAL",
     name: "Profesional",
-    monthly: 25000,
-    annual: 225000,
+    monthly: 30000,
+    annual: 270000,
     features: ["Todo lo del Básico", "Hasta 300 productos", "Imágenes por producto", "Editor masivo", "Asistente IA"],
     color: "indigo",
     recommended: true,
@@ -26,8 +32,8 @@ const PLANS = [
   {
     key: "PREMIUM",
     name: "Premium",
-    monthly: 40000,
-    annual: 360000,
+    monthly: 50000,
+    annual: 450000,
     features: ["Todo lo del Profesional", "1000 productos", "Analítica avanzada (próx.)", "Soporte prioritario"],
     color: "amber",
   },
@@ -40,6 +46,7 @@ function RegistroContent() {
   const params = useSearchParams();
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const { executeRecaptcha } = useGoogleReCaptcha();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedPlan, setSelectedPlan] = useState(params.get("plan")?.toUpperCase() || "PROFESIONAL");
@@ -55,6 +62,7 @@ function RegistroContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [businessName, setBusinessName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
   const plan = PLANS.find(p => p.key === selectedPlan) || PLANS[1];
@@ -85,11 +93,16 @@ function RegistroContent() {
     setError("");
 
     try {
+      let recaptchaToken: string | undefined;
+      if (executeRecaptcha) {
+        recaptchaToken = await executeRecaptcha("register");
+      }
+
       // 1. Registrar usuario
       const regRes = await fetch(`${API}/api/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, businessName }),
+        body: JSON.stringify({ name, email, password, businessName, recaptchaToken }),
       });
 
       const regData = await regRes.json();
@@ -136,6 +149,33 @@ function RegistroContent() {
       setLoading(false);
     }
   }
+
+  const handleGoogleSuccess = useCallback(async ({ credential }: { credential?: string }) => {
+    if (!credential) return;
+    setError("");
+    setGoogleLoading(true);
+    try {
+      const data = await googleAuthRequest(credential);
+      localStorage.setItem("nuvio_business_id", "");
+      localStorage.setItem("nuvio_business_slug", "");
+      localStorage.setItem("nuvio_business_name", "");
+      // Fetch business info
+      const bizRes = await fetch(`${API}/api/business/me`, {
+        headers: { Authorization: `Bearer ${data.token}` },
+      });
+      if (bizRes.ok) {
+        const biz = await bizRes.json();
+        localStorage.setItem("nuvio_business_id", String(biz.id));
+        localStorage.setItem("nuvio_business_slug", biz.slug);
+        localStorage.setItem("nuvio_business_name", biz.name);
+      }
+      router.push(data.isNewUser ? "/dashboard/subscription" : "/dashboard");
+    } catch (err: any) {
+      setError(err?.message || "Error al registrarse con Google");
+    } finally {
+      setGoogleLoading(false);
+    }
+  }, []);
 
   return (
     <div className={`min-h-screen ${bg} ${text}`}>
@@ -268,6 +308,37 @@ function RegistroContent() {
           <div className={`rounded-2xl border p-6 ${card}`}>
             <h2 className="font-semibold text-lg mb-4">Tus datos</h2>
 
+            {/* Google sign-up */}
+            {GOOGLE_CLIENT_ID && (
+              <div className="mb-4">
+                {googleLoading ? (
+                  <div className={`w-full flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${
+                    isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-slate-700 bg-slate-800/60 text-slate-400"
+                  }`}>
+                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Conectando con Google...
+                  </div>
+                ) : (
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => setError("No se pudo registrar con Google")}
+                    theme={isLight ? "outline" : "filled_black"}
+                    size="large"
+                    width="100%"
+                    text="signup_with"
+                  />
+                )}
+                <div className={`flex items-center gap-3 mt-4 ${isLight ? "text-slate-300" : "text-slate-600"}`}>
+                  <div className="flex-1 h-px bg-current opacity-40" />
+                  <span className={`text-xs ${muted}`}>o registrate con email</span>
+                  <div className="flex-1 h-px bg-current opacity-40" />
+                </div>
+              </div>
+            )}
+
             {error && (
               <div className="mb-4 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-400">
                 {error}
@@ -364,8 +435,12 @@ function RegistroContent() {
 
 export default function RegistroPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
-      <RegistroContent />
-    </Suspense>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <GoogleReCaptchaProvider reCaptchaKey={RECAPTCHA_KEY}>
+        <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+          <RegistroContent />
+        </Suspense>
+      </GoogleReCaptchaProvider>
+    </GoogleOAuthProvider>
   );
 }

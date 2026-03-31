@@ -97,9 +97,11 @@ export default function ProductsPage() {
   // ✨ MÓDULO 6: Modalidad de entrega y oferta
   const [newDeliveryModes, setNewDeliveryModes] = useState<string[]>([]);
   const [newIsOnSale, setNewIsOnSale] = useState(false);
+  const [newLabels, setNewLabels] = useState<string[]>([]);
 
   const [editDeliveryModes, setEditDeliveryModes] = useState<string[]>([]);
   const [editIsOnSale, setEditIsOnSale] = useState(false);
+  const [editLabels, setEditLabels] = useState<string[]>([]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -273,6 +275,7 @@ export default function ProductsPage() {
         isAvailable: newIsAvailable,
         deliveryModes: newDeliveryModes,
         isOnSale: newIsOnSale,
+        labels: newLabels,
       } as any);
 
       setNewName("");
@@ -287,6 +290,7 @@ export default function ProductsPage() {
       setNewIsAvailable(true);
       setNewDeliveryModes([]);
       setNewIsOnSale(false);
+      setNewLabels([]);
 
       notify.success("Producto creado ✅");
       await refresh();
@@ -334,6 +338,7 @@ export default function ProductsPage() {
     setEditIsAvailable((p as any).isAvailable ?? true);
     setEditDeliveryModes((p as any).deliveryModes ?? []);
     setEditIsOnSale((p as any).isOnSale ?? false);
+    setEditLabels((p as any).labels ?? []);
   }
 
   function cancelEdit() {
@@ -351,6 +356,7 @@ export default function ProductsPage() {
     setEditIsAvailable(true);
     setEditDeliveryModes([]);
     setEditIsOnSale(false);
+    setEditLabels([]);
   }
 
   async function saveEdit(productId: number) {
@@ -387,6 +393,7 @@ export default function ProductsPage() {
         isAvailable: editIsAvailable,
         deliveryModes: editDeliveryModes,
         isOnSale: editIsOnSale,
+        labels: editLabels,
       } as any);
 
       notify.success("Producto actualizado ✅");
@@ -803,6 +810,27 @@ export default function ProductsPage() {
               <p className="mt-1 text-xs text-slate-500">Sin selección = disponible en todas las modalidades.</p>
             </div>
 
+            {/* Etiquetas */}
+            <div className="md:col-span-12">
+              <label className="block text-sm text-slate-300 mb-2">Etiquetas</label>
+              <div className="flex flex-wrap gap-4">
+                {PRODUCT_LABELS.map(({ value, label }) => (
+                  <label key={value} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newLabels.includes(value)}
+                      onChange={(e) => {
+                        if (e.target.checked) setNewLabels([...newLabels, value]);
+                        else setNewLabels(newLabels.filter((l) => l !== value));
+                      }}
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="text-sm text-slate-300">{label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
             <div className="md:col-span-12 flex flex-wrap gap-2">
               <button
                 onClick={onCreate}
@@ -1053,6 +1081,23 @@ export default function ProductsPage() {
                 <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
               </div>
 
+              <div>
+                <label className="block text-xs text-slate-400 mb-2">Etiquetas</label>
+                <div className="flex flex-wrap gap-4">
+                  {PRODUCT_LABELS.map(({ value, label }) => (
+                    <label key={value} className="flex items-center gap-2 cursor-pointer">
+                      <input type="checkbox" checked={editLabels.includes(value)}
+                        onChange={(e) => {
+                          if (e.target.checked) setEditLabels([...editLabels, value]);
+                          else setEditLabels(editLabels.filter((l) => l !== value));
+                        }}
+                        className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                      <span className="text-sm text-slate-300">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
             </div>
 
             {/* Footer */}
@@ -1077,6 +1122,15 @@ export default function ProductsPage() {
     </PageShell>
   );
 }
+
+const PRODUCT_LABELS = [
+  { value: "vegetariano",  label: "🥦 Vegetariano" },
+  { value: "vegano",       label: "🌱 Vegano" },
+  { value: "sin_tacc",     label: "🌾 Sin TACC" },
+  { value: "sin_lactosa",  label: "🥛 Sin lactosa" },
+  { value: "picante",      label: "🌶️ Picante" },
+  { value: "nuevo",        label: "✨ Nuevo" },
+];
 
 const DELIVERY_MODES = [
   { value: "DELIVERY", label: "🚗 Envío a domicilio" },

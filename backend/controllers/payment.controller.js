@@ -1,6 +1,7 @@
 // controllers/payment.controller.js
 import { createHmac } from "crypto";
 import prisma from "../prismaClient.js";
+import { sendSubscriptionActiveEmail, sendSubscriptionCancelledEmail } from "../services/email.service.js";
 import {
   createPreapproval,
   getPreapproval,
@@ -167,13 +168,27 @@ export const mpWebhook = async (req, res) => {
       const newStatus = statusMap[preapproval.status];
       if (!newStatus) return res.status(200).send("OK");
 
-      await prisma.business.update({
+      const business = await prisma.business.update({
         where: { id: businessId },
         data: {
           subscriptionStatus: newStatus,
           isActive: newStatus === "ACTIVE",
         },
+        select: { plan: true, subscriptionCycle: true, ownerId: true },
       });
+
+      // Email transaccional — fire and forget
+      const owner = await prisma.user.findUnique({
+        where: { id: business.ownerId },
+        select: { email: true, name: true },
+      });
+      if (owner) {
+        if (newStatus === "ACTIVE") {
+          sendSubscriptionActiveEmail({ to: owner.email, name: owner.name, plan: business.plan, cycle: business.subscriptionCycle }).catch(() => {});
+        } else if (newStatus === "CANCELLED") {
+          sendSubscriptionCancelledEmail({ to: owner.email, name: owner.name, plan: business.plan }).catch(() => {});
+        }
+      }
     }
 
     return res.status(200).send("OK");

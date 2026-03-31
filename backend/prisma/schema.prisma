@@ -40,7 +40,8 @@ model User {
   id          Int                  @id @default(autoincrement())
   name        String
   email       String               @unique
-  password    String
+  password    String?
+  googleId    String?              @unique
   role        UserRole             @default(CLIENT_OWNER)
   status      UserStatus           @default(ACTIVE)
   businesses  Business[]           @relation("OwnerBusinesses")
@@ -192,6 +193,9 @@ model Product {
 
   // ✨ MÓDULO 6: En oferta
   isOnSale      Boolean       @default(false)
+
+  // Etiquetas (ej: vegetariano, vegano, sin TACC)
+  labels        String[]      @default([])
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @updatedAt

@@ -1,19 +1,53 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { loginRequest, getMyBusiness } from "../../lib/api";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { loginRequest, googleAuthRequest, getMyBusiness } from "../../lib/api";
 
-export default function LoginPage() {
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+const RECAPTCHA_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
+
+function LoginContent() {
   const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dark, setDark] = useState(true);
+
+  const { executeRecaptcha } = useGoogleReCaptcha();
+
+  async function afterLogin(data: { token: string; user: { role: string; status?: string }; isNewUser?: boolean }) {
+    if (data.user.status === "INACTIVE") {
+      throw new Error("Tu usuario está inactivo. Pedile al admin que lo active.");
+    }
+
+    if (data.user.role === "SUPERADMIN") {
+      localStorage.removeItem("nuvio_business_slug");
+      localStorage.removeItem("nuvio_business_id");
+      localStorage.removeItem("nuvio_business_name");
+      localStorage.removeItem("nuvio_business_logo");
+      router.replace("/admin");
+      return;
+    }
+
+    const business = await getMyBusiness();
+    localStorage.setItem("nuvio_business_slug", business.slug);
+    localStorage.setItem("nuvio_business_id", String(business.id));
+    localStorage.setItem("nuvio_business_name", business.name);
+
+    if (data.isNewUser) {
+      router.push("/dashboard/subscription");
+    } else {
+      router.push("/dashboard");
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -21,33 +55,33 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const data = await loginRequest(email, password);
-
-      if (data.user.status === "INACTIVE") {
-        throw new Error("Tu usuario está inactivo. Pedile al admin que lo active.");
+      let recaptchaToken: string | undefined;
+      if (executeRecaptcha) {
+        recaptchaToken = await executeRecaptcha("login");
       }
 
-      if (data.user.role === "SUPERADMIN") {
-        localStorage.removeItem("nuvio_business_slug");
-        localStorage.removeItem("nuvio_business_id");
-        localStorage.removeItem("nuvio_business_name");
-        localStorage.removeItem("nuvio_business_logo");
-        router.replace("/admin");
-        return;
-      }
-
-      const business = await getMyBusiness();
-      localStorage.setItem("nuvio_business_slug", business.slug);
-      localStorage.setItem("nuvio_business_id", String(business.id));
-      localStorage.setItem("nuvio_business_name", business.name);
-
-      router.push("/dashboard");
+      const data = await loginRequest(email, password, recaptchaToken);
+      await afterLogin(data);
     } catch (err: any) {
       setError(err?.message || "Error al iniciar sesión");
     } finally {
       setLoading(false);
     }
   }
+
+  const handleGoogleSuccess = useCallback(async ({ credential }: { credential?: string }) => {
+    if (!credential) return;
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      const data = await googleAuthRequest(credential);
+      await afterLogin(data);
+    } catch (err: any) {
+      setError(err?.message || "Error al iniciar sesión con Google");
+    } finally {
+      setGoogleLoading(false);
+    }
+  }, []);
 
   return (
     <div className={`min-h-screen flex items-center justify-center relative overflow-hidden transition-colors duration-300 ${
@@ -78,12 +112,10 @@ export default function LoginPage() {
         }`}
       >
         {dark ? (
-          /* Sol */
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
         ) : (
-          /* Luna */
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
@@ -136,6 +168,37 @@ export default function LoginPage() {
             Registrarme →
           </Link>
         </div>
+
+        {/* Google button */}
+        {GOOGLE_CLIENT_ID && (
+          <div className="mb-4">
+            {googleLoading ? (
+              <div className={`w-full flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${
+                dark ? "border-slate-700 bg-slate-800/60 text-slate-400" : "border-slate-200 bg-slate-50 text-slate-500"
+              }`}>
+                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                Conectando con Google...
+              </div>
+            ) : (
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError("No se pudo iniciar sesión con Google")}
+                theme={dark ? "filled_black" : "outline"}
+                size="large"
+                width="100%"
+                text="signin_with"
+              />
+            )}
+            <div className={`flex items-center gap-3 mt-4 ${dark ? "text-slate-600" : "text-slate-300"}`}>
+              <div className="flex-1 h-px bg-current opacity-40" />
+              <span className={`text-xs ${dark ? "text-slate-500" : "text-slate-400"}`}>o iniciá sesión con email</span>
+              <div className="flex-1 h-px bg-current opacity-40" />
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
 
@@ -241,8 +304,17 @@ export default function LoginPage() {
 
         </form>
 
-
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <GoogleReCaptchaProvider reCaptchaKey={RECAPTCHA_KEY}>
+        <LoginContent />
+      </GoogleReCaptchaProvider>
+    </GoogleOAuthProvider>
   );
 }

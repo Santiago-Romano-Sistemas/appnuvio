@@ -66,11 +66,11 @@ async function apiFetch<T>(path: string, options: RequestInit = {}) {
   AUTH
 ========================= */
 
-export async function loginRequest(email: string, password: string) {
+export async function loginRequest(email: string, password: string, recaptchaToken?: string) {
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, recaptchaToken }),
     credentials: "include",
   });
 
@@ -82,6 +82,33 @@ export async function loginRequest(email: string, password: string) {
   const data = (await res.json()) as {
     token: string;
     user: { id: number; name: string; email: string; role: string; status?: string; plan?: PlanType | null; planExpiresAt?: string | null; paymentAlertEnabled?: boolean; paymentDueDate?: string | null };
+  };
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem("nuvio_token", data.token);
+    localStorage.setItem("nuvio_user", JSON.stringify(data.user));
+  }
+
+  return data;
+}
+
+export async function googleAuthRequest(credential: string) {
+  const res = await fetch(`${API_BASE}/api/auth/google`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ credential }),
+    credentials: "include",
+  });
+
+  if (!res.ok) {
+    const text = await readErrorText(res);
+    throw new Error(text || "Error al autenticar con Google");
+  }
+
+  const data = (await res.json()) as {
+    token: string;
+    user: { id: number; name: string; email: string; role: string; status: string };
+    isNewUser: boolean;
   };
 
   if (typeof window !== "undefined") {
@@ -357,6 +384,7 @@ export type Product = {
   sortOrder?: number | null;
   deliveryModes?: string[];
   isOnSale?: boolean;
+  labels?: string[];
 };
 
 /** Normalizadores (aguantan respuestas distintas) */

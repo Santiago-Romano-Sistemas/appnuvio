@@ -3,12 +3,29 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { Resend } from "resend";
+import { sendWelcomeEmail } from "../services/email.service.js";
 import prisma from "../prismaClient.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+
+// ── reCAPTCHA v3 verification ──────────────────────────────────────────────
+async function verifyRecaptcha(token) {
+  const secret = process.env.RECAPTCHA_SECRET_KEY;
+  if (!secret || !token) return true; // skip si no está configurado
+  try {
+    const res = await fetch(
+      `https://www.google.com/recaptcha/api/siteverify?secret=${secret}&response=${token}`,
+      { method: "POST" }
+    );
+    const data = await res.json();
+    return data.success && data.score >= 0.5;
+  } catch {
+    return true; // ante duda, dejar pasar
+  }
+}
 
 function generateToken(user) {
   return jwt.sign(
@@ -46,11 +63,14 @@ async function generateUniqueSlug(baseName) {
 // POST /api/auth/register (público)
 export async function register(req, res) {
   try {
-    const { name, email, password, businessName } = req.body;
+    const { name, email, password, businessName, recaptchaToken } = req.body;
 
     if (!name || !email || !password || !businessName) {
       return res.status(400).json({ message: "Completá todos los campos" });
     }
+
+    const captchaOk = await verifyRecaptcha(recaptchaToken);
+    if (!captchaOk) return res.status(400).json({ message: "Verificación de seguridad fallida. Intentá de nuevo." });
     if (password.length < 6) {
       return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
     }
@@ -90,6 +110,9 @@ export async function register(req, res) {
 
     const token = generateToken(user);
 
+    // Email de bienvenida — fire and forget
+    sendWelcomeEmail({ to: user.email, name: user.name, businessName: business.name, plan: business.plan }).catch(() => {});
+
     return res.status(201).json({
       token,
       user: {
@@ -113,13 +136,14 @@ export async function register(req, res) {
 
 export async function login(req, res) {
   try {
-    const { email, password } = req.body;
+    const { email, password, recaptchaToken } = req.body;
 
     if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email y contraseña son obligatorios" });
+      return res.status(400).json({ message: "Email y contraseña son obligatorios" });
     }
+
+    const captchaOk = await verifyRecaptcha(recaptchaToken);
+    if (!captchaOk) return res.status(400).json({ message: "Verificación de seguridad fallida. Intentá de nuevo." });
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return res.status(401).json({ message: "Credenciales inválidas" });
@@ -127,6 +151,10 @@ export async function login(req, res) {
     // ✅ si está dado de baja, no lo dejás loguear
     if (user.status !== "ACTIVE") {
       return res.status(403).json({ message: "Usuario inactivo" });
+    }
+
+    if (!user.password) {
+      return res.status(401).json({ message: "Esta cuenta usa Google. Iniciá sesión con Google." });
     }
 
     const ok = await bcrypt.compare(password, user.password);
@@ -363,5 +391,77 @@ export async function changePassword(req, res) {
   } catch (error) {
     console.error("Error cambiando contraseña:", error);
     return res.status(500).json({ message: "Error al cambiar la contraseña" });
+  }
+}
+
+// POST /api/auth/google (público)
+export async function googleAuth(req, res) {
+  try {
+    const { credential } = req.body;
+    if (!credential) return res.status(400).json({ message: "Token de Google requerido" });
+
+    // Verificar token con Google
+    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${credential}`);
+    const payload = await googleRes.json();
+
+    if (payload.error || !payload.email) {
+      return res.status(401).json({ message: "Token de Google inválido" });
+    }
+    if (payload.aud !== process.env.GOOGLE_CLIENT_ID) {
+      return res.status(401).json({ message: "Token de Google inválido" });
+    }
+
+    const normalizedEmail = payload.email.toLowerCase();
+
+    let user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    let isNewUser = false;
+
+    if (user) {
+      // Vincular googleId si no lo tiene aún
+      if (!user.googleId) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { googleId: payload.sub },
+        });
+      }
+    } else {
+      // Crear usuario + negocio nuevo
+      const slug = await generateUniqueSlug(payload.name || normalizedEmail.split("@")[0]);
+      const result = await prisma.$transaction(async (tx) => {
+        const newUser = await tx.user.create({
+          data: {
+            email: normalizedEmail,
+            name: payload.name || normalizedEmail.split("@")[0],
+            googleId: payload.sub,
+            role: "CLIENT_OWNER",
+            status: "ACTIVE",
+          },
+        });
+        const newBusiness = await tx.business.create({
+          data: {
+            ownerId: newUser.id,
+            name: payload.name || normalizedEmail.split("@")[0],
+            slug,
+            plan: "BASICO",
+            subscriptionStatus: "PENDING",
+            isActive: false,
+          },
+        });
+        return { user: newUser, business: newBusiness };
+      });
+      user = result.user;
+      isNewUser = true;
+      sendWelcomeEmail({ to: user.email, name: user.name, businessName: result.business.name, plan: "BASICO" }).catch(() => {});
+    }
+
+    if (user.status !== "ACTIVE") {
+      return res.status(403).json({ message: "Usuario inactivo" });
+    }
+
+    const token = generateToken(user);
+    return res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status }, isNewUser });
+  } catch (error) {
+    console.error("googleAuth error:", error);
+    return res.status(500).json({ message: "Error al autenticar con Google" });
   }
 }

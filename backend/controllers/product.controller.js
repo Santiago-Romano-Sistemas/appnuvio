@@ -55,6 +55,7 @@ export async function createProduct(req, res) {
       isOnSale,
       isFeatured,
       isAvailable,
+      labels,
     } = req.body;
 
     if (!businessId) return res.status(400).json({ message: "businessId inválido" });
@@ -100,6 +101,7 @@ export async function createProduct(req, res) {
         isOnSale: isOnSale ?? false,
         isFeatured: isFeatured ?? false,
         isAvailable: isAvailable ?? true,
+        labels: Array.isArray(labels) ? labels : [],
       },
     });
 
@@ -157,6 +159,7 @@ export async function updateProduct(req, res) {
       isAvailable,
       deliveryModes,
       isOnSale,
+      labels,
     } = req.body;
 
     if (Number.isNaN(id)) return res.status(400).json({ message: "ID inválido" });
@@ -224,6 +227,7 @@ export async function updateProduct(req, res) {
 
         deliveryModes: deliveryModes === undefined ? undefined : (Array.isArray(deliveryModes) ? deliveryModes : []),
         isOnSale: isOnSale === undefined ? undefined : isOnSale,
+        labels: labels === undefined ? undefined : (Array.isArray(labels) ? labels : []),
       },
     });
 

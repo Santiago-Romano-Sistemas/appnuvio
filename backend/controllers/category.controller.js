@@ -147,16 +147,29 @@ export const deleteCategory = async (req, res) => {
       return res.status(404).json({ message: "Categoría no encontrada o no te pertenece" });
     }
 
-    // 🔥 Hard delete seguro: primero null en productos, después delete categoría
-    await prisma.$transaction([
-      prisma.product.updateMany({
+    // 🔥 Hard delete: secciones tienen FK NOT NULL a categoría, hay que limpiar en orden
+    await prisma.$transaction(async (tx) => {
+      // 1. Desasociar productos directos de la categoría
+      await tx.product.updateMany({
         where: { categoryId },
-        data: { categoryId: null },
-      }),
-      prisma.category.delete({
-        where: { id: categoryId },
-      }),
-    ]);
+        data: { categoryId: null, sectionId: null },
+      });
+      // 2. Borrar productos y secciones hijas
+      const sections = await tx.section.findMany({
+        where: { categoryId },
+        select: { id: true },
+      });
+      if (sections.length > 0) {
+        const sectionIds = sections.map((s) => s.id);
+        await tx.product.updateMany({
+          where: { sectionId: { in: sectionIds } },
+          data: { sectionId: null, categoryId: null },
+        });
+        await tx.section.deleteMany({ where: { categoryId } });
+      }
+      // 3. Borrar categoría
+      await tx.category.delete({ where: { id: categoryId } });
+    });
 
     return res.status(204).end();
   } catch (error) {
