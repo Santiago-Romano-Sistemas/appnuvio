@@ -65,6 +65,7 @@ export function PageShell({ children }: PageShellProps) {
     localStorage.removeItem("nuvio_business_slug");
     localStorage.removeItem("nuvio_business_id");
     localStorage.removeItem("nuvio_business_name");
+    localStorage.removeItem("nuvio_ai_chat");
     setMenuOpen(false);
     router.replace("/login");
   }

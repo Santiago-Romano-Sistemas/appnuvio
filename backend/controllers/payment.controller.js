@@ -48,7 +48,6 @@ export const subscribe = async (req, res) => {
       where: { id: business.id },
       data: {
         mpSubscriptionId: result.id,
-        plan,
         subscriptionStatus: "PENDING",
         subscriptionCycle: cycle,
         setupFeePaid: includeSetup ? false : undefined,
@@ -168,11 +167,16 @@ export const mpWebhook = async (req, res) => {
       const newStatus = statusMap[preapproval.status];
       if (!newStatus) return res.status(200).send("OK");
 
+      // Extraer plan del reason: "Nuvio Studio — Plan PROFESIONAL (Mensual)"
+      const reasonMatch = preapproval.reason?.match(/Plan\s+(BASICO|PROFESIONAL|PREMIUM)/i);
+      const planFromReason = reasonMatch ? reasonMatch[1].toUpperCase() : null;
+
       const business = await prisma.business.update({
         where: { id: businessId },
         data: {
           subscriptionStatus: newStatus,
           isActive: newStatus === "ACTIVE",
+          ...(newStatus === "ACTIVE" && planFromReason ? { plan: planFromReason } : {}),
         },
         select: { plan: true, subscriptionCycle: true, ownerId: true },
       });

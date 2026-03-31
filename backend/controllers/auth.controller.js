@@ -145,7 +145,8 @@ export async function login(req, res) {
     const captchaOk = await verifyRecaptcha(recaptchaToken);
     if (!captchaOk) return res.status(400).json({ message: "Verificación de seguridad fallida. Intentá de nuevo." });
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     if (!user) return res.status(401).json({ message: "Credenciales inválidas" });
 
     // ✅ si está dado de baja, no lo dejás loguear
@@ -187,6 +188,7 @@ export async function login(req, res) {
         email: user.email,
         role: user.role,
         status: user.status,
+        hasPassword: true,
         plan,
         planExpiresAt,
         paymentAlertEnabled,
@@ -378,6 +380,10 @@ export async function changePassword(req, res) {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
     if (!user) return res.status(404).json({ message: "Usuario no encontrado" });
 
+    if (!user.password) {
+      return res.status(400).json({ message: "Esta cuenta usa Google. No tiene contraseña para cambiar." });
+    }
+
     const ok = await bcrypt.compare(currentPassword, user.password);
     if (!ok) return res.status(401).json({ message: "La contraseña actual es incorrecta" });
 
@@ -464,7 +470,29 @@ export async function googleAuth(req, res) {
     }
 
     const token = generateToken(user);
-    return res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status }, isNewUser });
+
+    let plan = null;
+    let planExpiresAt = null;
+    let paymentAlertEnabled = false;
+    let paymentDueDate = null;
+    if (user.role === "CLIENT_OWNER") {
+      const business = await prisma.business.findFirst({
+        where: { ownerId: user.id },
+        select: { plan: true, planExpiresAt: true, paymentAlertEnabled: true, paymentDueDate: true },
+      });
+      if (business) {
+        plan = business.plan;
+        planExpiresAt = business.planExpiresAt;
+        paymentAlertEnabled = business.paymentAlertEnabled;
+        paymentDueDate = business.paymentDueDate;
+      }
+    }
+
+    return res.json({
+      token,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, hasPassword: false, plan, planExpiresAt, paymentAlertEnabled, paymentDueDate },
+      isNewUser,
+    });
   } catch (error) {
     console.error("googleAuth error:", error);
     return res.status(500).json({ message: "Error al autenticar con Google" });

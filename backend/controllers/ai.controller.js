@@ -240,6 +240,9 @@ export const chat = async (req, res) => {
     if (!message?.trim()) {
       return res.status(400).json({ message: "El mensaje no puede estar vacío" });
     }
+    if (message.trim().length > 2000) {
+      return res.status(400).json({ message: "El mensaje es demasiado largo (máximo 2000 caracteres)." });
+    }
 
     // Obtener negocio del usuario
     const business = await prisma.business.findUnique({
@@ -335,6 +338,9 @@ export const menuChat = async (req, res) => {
 
     if (!message?.trim()) {
       return res.status(400).json({ message: "Mensaje vacío" });
+    }
+    if (message.trim().length > 2000) {
+      return res.status(400).json({ message: "Mensaje demasiado largo (máximo 2000 caracteres)." });
     }
 
     const business = await prisma.business.findUnique({

@@ -110,6 +110,7 @@ export default function BulkEditorPage() {
     localStorage.removeItem("nuvio_business_id");
     localStorage.removeItem("nuvio_business_name");
     localStorage.removeItem("nuvio_business_logo");
+    localStorage.removeItem("nuvio_ai_chat");
     sessionStorage.removeItem("nuvio_payment_alert_shown");
     router.replace("/login");
   };

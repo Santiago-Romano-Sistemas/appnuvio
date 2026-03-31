@@ -46,6 +46,6 @@ router.get("/me", authMiddleware, me);
 router.patch("/change-password", requireAuth, changePassword);
 router.post("/forgot-password", forgotPasswordLimiter, forgotPassword);
 router.post("/reset-password", resetPasswordLimiter, resetPassword);
-router.post("/google", googleAuth);
+router.post("/google", loginLimiter, googleAuth);
 
 export default router;

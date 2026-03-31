@@ -206,6 +206,7 @@ export default function DashboardPage() {
     window.localStorage.removeItem("nuvio_business_id");
     window.localStorage.removeItem("nuvio_business_name");
     window.localStorage.removeItem("nuvio_business_logo");
+    window.localStorage.removeItem("nuvio_ai_chat");
     router.replace("/login");
   };
 

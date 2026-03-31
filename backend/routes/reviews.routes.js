@@ -1,6 +1,15 @@
 // routes/reviews.routes.js — Reseñas públicas del menú
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { prisma } from "../prismaClient.js";
+
+const reviewsLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Demasiadas solicitudes. Esperá un momento." },
+});
 
 const router = Router();
 
@@ -41,7 +50,7 @@ router.get("/:slug", async (req, res) => {
 });
 
 /** POST /api/reviews/:slug — Crear nueva reseña (público, 1 por IP) */
-router.post("/:slug", async (req, res) => {
+router.post("/:slug", reviewsLimiter, async (req, res) => {
   try {
     const { slug } = req.params;
     const { author, rating, text } = req.body;
@@ -136,7 +145,7 @@ router.get("/:slug/mine", async (req, res) => {
 });
 
 /** PUT /api/reviews/:slug/:id — Editar reseña propia (por IP) */
-router.put("/:slug/:id", async (req, res) => {
+router.put("/:slug/:id", reviewsLimiter, async (req, res) => {
   try {
     const { slug, id } = req.params;
     const { rating, text } = req.body;
@@ -185,7 +194,7 @@ router.put("/:slug/:id", async (req, res) => {
 });
 
 /** DELETE /api/reviews/:slug/:id — Eliminar reseña propia (por IP) */
-router.delete("/:slug/:id", async (req, res) => {
+router.delete("/:slug/:id", reviewsLimiter, async (req, res) => {
   try {
     const { slug, id } = req.params;
 
