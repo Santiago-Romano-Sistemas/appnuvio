@@ -75,7 +75,6 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`API en http://localhost:${PORT}`);
-  console.log("uploads dir:", uploadDir);
 });
 
 // Cron: limpiar cuentas PENDING sin pagar después de 7 días (corre a las 3am)

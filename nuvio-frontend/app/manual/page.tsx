@@ -156,7 +156,7 @@ export default function ManualPage() {
         {/* Cover */}
         <header className={`rounded-2xl p-10 mb-14 border ${dark ? "bg-linear-to-br from-indigo-950/60 to-slate-900 border-indigo-900/40" : "bg-linear-to-br from-indigo-50 to-white border-indigo-100"}`}>
           <span className={`inline-block text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full mb-5 ${dark ? "bg-indigo-900/60 text-indigo-300" : "bg-indigo-100 text-indigo-600"}`}>
-            Versión 1.0 · 2025
+            Versión 1.1 · 2025
           </span>
           <h1 className={`text-4xl font-extrabold mb-3 tracking-tight ${text}`}>Manual de Usuario</h1>
           <p className={`text-base ${muted} max-w-lg`}>Todo lo que necesitás saber para gestionar tu menú digital y potenciar tu negocio con Nuvio.</p>
@@ -193,13 +193,26 @@ export default function ManualPage() {
           {/* ── 2. LOGIN ── */}
           <section id="login">
             <SectionTitle n={2} icon="🔐" title="Iniciar sesión" sub="Acceso al panel de administración" />
-            <Steps items={[
-              <>Ingresá a la dirección web de Nuvio en tu navegador.</>,
-              <>Ingresá tu <strong className={text}>email</strong> y <strong className={text}>contraseña</strong>.</>,
-              <>Hacé click en <strong className={text}>"Iniciar sesión"</strong>.</>,
-              <>Serás redirigido automáticamente al Dashboard principal.</>,
-            ]} />
-            <Tip>Si olvidaste tu contraseña, contactá al soporte de Nuvio usando el botón verde de <strong className={text}>Soporte</strong> en el panel.</Tip>
+            <div className="space-y-6">
+              <div>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>A. Con email y contraseña</h3>
+                <Steps items={[
+                  <>Ingresá a la dirección web de Nuvio en tu navegador.</>,
+                  <>Ingresá tu <strong className={text}>email</strong> y <strong className={text}>contraseña</strong>.</>,
+                  <>Hacé clic en <strong className={text}>"Iniciar sesión"</strong>.</>,
+                  <>Serás redirigido automáticamente al Dashboard principal.</>,
+                ]} />
+              </div>
+              <div>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>B. Con Google</h3>
+                <Steps items={[
+                  <>Hacé clic en el botón <strong className={text}>"Continuar con Google"</strong>.</>,
+                  <>Elegí tu cuenta de Google en la ventana que aparece.</>,
+                  <>La primera vez se crea tu cuenta automáticamente. Las siguientes, simplemente ingresás.</>,
+                ]} />
+              </div>
+            </div>
+            <Tip>Las cuentas creadas con Google <strong className={text}>no tienen contraseña</strong>: el acceso siempre es via Google. Si creaste tu cuenta con email y contraseña podés seguir usándola normalmente.</Tip>
           </section>
 
           {/* ── 3. DASHBOARD ── */}
@@ -241,11 +254,38 @@ export default function ManualPage() {
                   <>Hacé clic en <strong className={text}>"+ Nuevo Producto"</strong> en la sección Productos.</>,
                   <>Completá <strong className={text}>Nombre</strong>, <strong className={text}>Precio de venta</strong> y <strong className={text}>Costo</strong>. Nuvio calcula automáticamente tu porcentaje de ganancia.</>,
                   <>Asigná la <strong className={text}>Categoría</strong> (obligatorio) y la <strong className={text}>Subcategoría</strong> (opcional). Escribí una buena descripción.</>,
-                  <>Subí una <strong className={text}>imagen atractiva</strong> del producto.</>,
+                  <>Subí una <strong className={text}>imagen atractiva</strong> del producto. Las imágenes se optimizan automáticamente antes de subir.</>,
                   <>Marcá los atributos: <strong className={text}>Disponible</strong>, <strong className={text}>Destacado</strong>, o <strong className={text}>En oferta</strong> (agrega un badge rojo en el menú).</>,
                   <>Definí la <strong className={text}>modalidad de entrega</strong>: Envío / Retiro en local / Consumir en local. Si no marcás ninguna, aplica para todas.</>,
+                  <>Asigná <strong className={text}>etiquetas</strong> al producto para informar a tus clientes (ver detalle abajo).</>,
                   <>Hacé clic en <strong className={text}>"Guardar"</strong>.</>,
                 ]} />
+              </div>
+
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h3 className={`text-sm font-semibold mb-3 ${text}`}>🏷️ Sistema de etiquetas</h3>
+                <p className={`text-sm mb-4 ${muted}`}>Cada producto puede tener dos tipos de etiquetas que aparecen como badges de color en el menú público:</p>
+                <div className="space-y-4">
+                  <div>
+                    <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${muted}`}>Características del producto (checkboxes)</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        ["🥦", "Vegetariano"],
+                        ["🌱", "Vegano"],
+                        ["🌾", "Sin TACC"],
+                        ["🥛", "Sin lactosa"],
+                        ["🌶️", "Picante"],
+                        ["✨", "Nuevo"],
+                      ].map(([icon, label]) => (
+                        <span key={label} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-medium ${codeBg}`}>{icon} {label}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${muted}`}>Etiquetas personalizadas (texto libre)</p>
+                    <p className={`text-sm ${muted}`}>Escribí cualquier etiqueta y presioná <kbd className={`px-1.5 py-0.5 rounded border text-xs font-mono ${codeBg}`}>Enter</kbd>. Podés usar las sugerencias rápidas (Chef, Más vendido, Para compartir, Infantil) o crear las tuyas: "Especial del día", "Sin gluten", "Vegano certificado", etc. Backspace elimina la última etiqueta.</p>
+                  </div>
+                </div>
               </div>
 
               <div className={`rounded-xl border ${card} overflow-hidden`}>
@@ -372,7 +412,7 @@ export default function ManualPage() {
             <ul className={`text-sm space-y-3 ${muted}`}>
               {[
                 ["Datos de perfil", "Cambiá tu nombre y email."],
-                ["Contraseña", "Actualizá tu contraseña de acceso al panel."],
+                ["Contraseña", "Actualizá tu contraseña de acceso al panel. Las cuentas creadas con Google no tienen esta opción (el acceso es siempre vía Google)."],
                 ["Moneda de referencia", "Elegí el símbolo que aparece en los precios (ej: $, USD, €)."],
                 ["Módulo de Reseñas", "Activá o desactivá la sección de reseñas en el menú público para que los clientes dejen su opinión y calificación."],
               ].map(([label, desc]) => (
@@ -419,6 +459,7 @@ export default function ManualPage() {
                   "Logo, nombre y descripción del negocio con botones a redes sociales.",
                   "Tabs de categorías en forma de píldoras para saltar entre secciones.",
                   "Productos con imagen, nombre, descripción, precio y badges (Oferta 🔴, Envío, Retiro, Local).",
+                  "Etiquetas de producto: badges de color con características (🥦 Vegetariano, 🌾 Sin TACC, etc.) y etiquetas personalizadas (⭐ Chef, 🔥 Más vendido, o cualquier texto custom).",
                   "Sección de productos destacados al inicio del menú.",
                   "Buscador de productos por nombre.",
                   "Botón para alternar entre tema Oscuro / Claro / Personalizado.",
@@ -471,6 +512,8 @@ export default function ManualPage() {
                 ["¿Los clientes necesitan crear una cuenta?", "No. El menú público es completamente abierto, sin login ni registro para los clientes."],
                 ["¿Nuvio cobra comisión por los pedidos?", "No. Los pedidos van directo a tu WhatsApp sin intermediarios y sin comisión."],
                 ["¿Cómo activo las reseñas de clientes?", "En Mi Cuenta, activá el Módulo de Reseñas. Los clientes verán la sección en el pie del menú."],
+                ["¿Puedo usar etiquetas personalizadas en mis productos?", "Sí. En la sección Etiquetas de cada producto hay dos partes: checkboxes de características (Vegetariano, Sin TACC, etc.) y un campo de texto libre donde podés escribir cualquier etiqueta y presionar Enter. Las etiquetas que ya usaste aparecen como sugerencias automáticas."],
+                ["¿Cómo inicio sesión si creé mi cuenta con Google?", "Usá siempre el botón \"Continuar con Google\". Las cuentas Google no tienen contraseña propia."],
                 ["¿Necesito soporte?", "Hacé clic en el botón verde \"Soporte\" en la barra superior del panel para contactarnos por WhatsApp."],
               ].map(([q, a]) => (
                 <div key={q} className={`rounded-xl border ${card} p-5`}>
@@ -486,7 +529,7 @@ export default function ManualPage() {
         {/* Footer */}
         <footer className={`mt-16 pt-8 border-t ${divider} text-center`}>
           <img src="/nuvio-logo-full.png" alt="Nuvio" className={`h-7 w-auto object-contain mx-auto mb-3 opacity-50 ${dark ? "invert" : ""}`} />
-          <p className={`text-sm ${muted}`}>Manual de Usuario v1.0 · 2025</p>
+          <p className={`text-sm ${muted}`}>Manual de Usuario v1.1 · 2025</p>
           <p className={`text-xs mt-1 ${muted}`}>¿Dudas? Contactanos por WhatsApp desde el botón de Soporte en el panel.</p>
         </footer>
 

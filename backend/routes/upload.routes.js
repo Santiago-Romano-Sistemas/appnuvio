@@ -2,26 +2,17 @@
 import { Router } from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireActiveSubscription } from "../middlewares/subscription.middleware.js";
+import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 
 const router = Router();
 
-const uploadDir = path.join(process.cwd(), "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
+const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "menu-images";
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || "").toLowerCase() || ".bin";
-    const name = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, name);
-  },
-});
-
+// Memoria — no toca el disco, el archivo va directo a Supabase
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 6 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (!file.mimetype?.startsWith("image/")) {
@@ -31,8 +22,8 @@ const upload = multer({
   },
 });
 
-// POST /api/uploads  — requiere auth
-router.post("/uploads", requireAuth, requireActiveSubscription, upload.single("file"), (req, res) => {
+// POST /api/uploads
+router.post("/uploads", requireAuth, requireActiveSubscription, upload.single("file"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({
       error: "ValidationError",
@@ -40,11 +31,29 @@ router.post("/uploads", requireAuth, requireActiveSubscription, upload.single("f
     });
   }
 
-  // ✅ URL ABSOLUTA (esto evita el ValidationError del PATCH)
-  const baseUrl = `${req.protocol}://${req.get("host")}`;
-  const url = `${baseUrl}/uploads/${req.file.filename}`;
+  try {
+    const ext = path.extname(req.file.originalname || "").toLowerCase() || ".jpg";
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
 
-  return res.status(201).json({ url });
+    const { error } = await supabaseAdmin.storage
+      .from(BUCKET)
+      .upload(filename, req.file.buffer, {
+        contentType: req.file.mimetype,
+        upsert: false,
+      });
+
+    if (error) {
+      console.error("Supabase upload error:", error);
+      return res.status(500).json({ message: "Error al subir la imagen." });
+    }
+
+    const { data } = supabaseAdmin.storage.from(BUCKET).getPublicUrl(filename);
+
+    return res.status(201).json({ url: data.publicUrl });
+  } catch (e) {
+    console.error("Upload error:", e);
+    return res.status(500).json({ message: "Error interno al subir la imagen." });
+  }
 });
 
 export default router;
