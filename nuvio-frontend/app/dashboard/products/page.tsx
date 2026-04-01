@@ -15,6 +15,7 @@ import {
   listCategories,
   type Category,
   listProducts,
+  listProductLabels,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -29,6 +30,7 @@ import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
 import { notify } from "@/lib/notify";
 import { ImagePicker } from "@/components/ui/ImagePicker";
+import { TagInput } from "@/components/ui/TagInput";
 
 const MySwal = withReactContent(Swal);
 
@@ -98,10 +100,14 @@ export default function ProductsPage() {
   const [newDeliveryModes, setNewDeliveryModes] = useState<string[]>([]);
   const [newIsOnSale, setNewIsOnSale] = useState(false);
   const [newLabels, setNewLabels] = useState<string[]>([]);
+  const [newCustomLabels, setNewCustomLabels] = useState<string[]>([]);
 
   const [editDeliveryModes, setEditDeliveryModes] = useState<string[]>([]);
   const [editIsOnSale, setEditIsOnSale] = useState(false);
   const [editLabels, setEditLabels] = useState<string[]>([]);
+  const [editCustomLabels, setEditCustomLabels] = useState<string[]>([]);
+
+  const [existingLabels, setExistingLabels] = useState<string[]>([]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -194,6 +200,9 @@ export default function ProductsPage() {
       const prods = await listProducts();
       setProducts(prods.products ?? []);
 
+      const lbls = await listProductLabels();
+      setExistingLabels(lbls);
+
     } catch (e: any) {
       const msg = e?.message || "No se pudieron cargar productos/categorías.";
       console.error(e);
@@ -276,7 +285,7 @@ export default function ProductsPage() {
         isAvailable: newIsAvailable,
         deliveryModes: newDeliveryModes,
         isOnSale: newIsOnSale,
-        labels: newLabels,
+        labels: [...newLabels, ...newCustomLabels],
       } as any);
 
       setNewName("");
@@ -292,6 +301,7 @@ export default function ProductsPage() {
       setNewDeliveryModes([]);
       setNewIsOnSale(false);
       setNewLabels([]);
+      setNewCustomLabels([]);
 
       notify.success("Producto creado ✅");
       await refresh();
@@ -339,7 +349,10 @@ export default function ProductsPage() {
     setEditIsAvailable((p as any).isAvailable ?? true);
     setEditDeliveryModes((p as any).deliveryModes ?? []);
     setEditIsOnSale((p as any).isOnSale ?? false);
-    setEditLabels((p as any).labels ?? []);
+    const allLabels: string[] = (p as any).labels ?? [];
+    const systemValues = PRODUCT_LABELS.map((l) => l.value);
+    setEditLabels(allLabels.filter((l) => systemValues.includes(l)));
+    setEditCustomLabels(allLabels.filter((l) => !systemValues.includes(l)));
   }
 
   function cancelEdit() {
@@ -358,6 +371,7 @@ export default function ProductsPage() {
     setEditDeliveryModes([]);
     setEditIsOnSale(false);
     setEditLabels([]);
+    setEditCustomLabels([]);
   }
 
   async function saveEdit(productId: number) {
@@ -394,7 +408,7 @@ export default function ProductsPage() {
         isAvailable: editIsAvailable,
         deliveryModes: editDeliveryModes,
         isOnSale: editIsOnSale,
-        labels: editLabels,
+        labels: [...editLabels, ...editCustomLabels],
       } as any);
 
       notify.success("Producto actualizado ✅");
@@ -812,23 +826,37 @@ export default function ProductsPage() {
             </div>
 
             {/* Etiquetas */}
-            <div className="md:col-span-12">
-              <label className="block text-sm text-slate-300 mb-2">Etiquetas</label>
-              <div className="flex flex-wrap gap-4">
-                {PRODUCT_LABELS.map(({ value, label }) => (
-                  <label key={value} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newLabels.includes(value)}
-                      onChange={(e) => {
-                        if (e.target.checked) setNewLabels([...newLabels, value]);
-                        else setNewLabels(newLabels.filter((l) => l !== value));
-                      }}
-                      className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <span className="text-sm text-slate-300">{label}</span>
-                  </label>
-                ))}
+            <div className="md:col-span-12 space-y-3">
+              <div>
+                <label className="block text-sm text-slate-300 mb-2">Características del producto</label>
+                <div className="flex flex-wrap gap-4">
+                  {PRODUCT_LABELS.map(({ value, label }) => (
+                    <label key={value} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newLabels.includes(value)}
+                        onChange={(e) => {
+                          if (e.target.checked) setNewLabels([...newLabels, value]);
+                          else setNewLabels(newLabels.filter((l) => l !== value));
+                        }}
+                        className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span className="text-sm text-slate-300">{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-slate-300 mb-2">Etiquetas personalizadas</label>
+                <TagInput
+                  value={newCustomLabels}
+                  onChange={setNewCustomLabels}
+                  suggestions={[
+                    ...DEFAULT_CUSTOM_LABEL_SUGGESTIONS,
+                    ...existingLabels.filter((l) => !PRODUCT_LABELS.some((s) => s.value === l)),
+                  ].filter((l) => !newCustomLabels.includes(l))}
+                  placeholder="Ej: Sin gluten, Para compartir, Especial del día..."
+                />
               </div>
             </div>
 
@@ -1082,20 +1110,34 @@ export default function ProductsPage() {
                 <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
               </div>
 
-              <div>
-                <label className="block text-xs text-slate-400 mb-2">Etiquetas</label>
-                <div className="flex flex-wrap gap-4">
-                  {PRODUCT_LABELS.map(({ value, label }) => (
-                    <label key={value} className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" checked={editLabels.includes(value)}
-                        onChange={(e) => {
-                          if (e.target.checked) setEditLabels([...editLabels, value]);
-                          else setEditLabels(editLabels.filter((l) => l !== value));
-                        }}
-                        className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
-                      <span className="text-sm text-slate-300">{label}</span>
-                    </label>
-                  ))}
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-2">Características del producto</label>
+                  <div className="flex flex-wrap gap-4">
+                    {PRODUCT_LABELS.map(({ value, label }) => (
+                      <label key={value} className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" checked={editLabels.includes(value)}
+                          onChange={(e) => {
+                            if (e.target.checked) setEditLabels([...editLabels, value]);
+                            else setEditLabels(editLabels.filter((l) => l !== value));
+                          }}
+                          className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
+                        <span className="text-sm text-slate-300">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-2">Etiquetas personalizadas</label>
+                  <TagInput
+                    value={editCustomLabels}
+                    onChange={setEditCustomLabels}
+                    suggestions={[
+                      ...DEFAULT_CUSTOM_LABEL_SUGGESTIONS,
+                      ...existingLabels.filter((l) => !PRODUCT_LABELS.some((s) => s.value === l)),
+                    ].filter((l) => !editCustomLabels.includes(l))}
+                    placeholder="Ej: Sin gluten, Para compartir, Especial del día..."
+                  />
                 </div>
               </div>
 
@@ -1124,6 +1166,7 @@ export default function ProductsPage() {
   );
 }
 
+// System labels — shown as checkboxes (health/diet characteristics)
 const PRODUCT_LABELS = [
   { value: "vegetariano",  label: "🥦 Vegetariano" },
   { value: "vegano",       label: "🌱 Vegano" },
@@ -1131,6 +1174,14 @@ const PRODUCT_LABELS = [
   { value: "sin_lactosa",  label: "🥛 Sin lactosa" },
   { value: "picante",      label: "🌶️ Picante" },
   { value: "nuevo",        label: "✨ Nuevo" },
+];
+
+// Default suggestions for the custom TagInput (marketing/highlight labels)
+const DEFAULT_CUSTOM_LABEL_SUGGESTIONS = [
+  "chef",
+  "popular",
+  "compartir",
+  "infantil",
 ];
 
 const DELIVERY_MODES = [

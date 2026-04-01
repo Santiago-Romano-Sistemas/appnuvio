@@ -289,6 +289,23 @@ export const deleteProduct = async (req, res) => {
 };
 
 
+// GET /api/business/:businessId/products/labels
+export async function getProductLabels(req, res) {
+  try {
+    const businessId = Number(req.params.businessId);
+    await assertCanAccessBusiness(req, businessId);
+    const products = await prisma.product.findMany({
+      where: { businessId },
+      select: { labels: true },
+    });
+    const unique = [...new Set(products.flatMap((p) => p.labels))].sort();
+    return res.json({ labels: unique });
+  } catch (e) {
+    console.error("getProductLabels:", e);
+    return res.status(500).json({ message: "Error obteniendo etiquetas" });
+  }
+}
+
 // ✨ GET /api/business/:businessId/products/bulk
 export async function listProductsBulk(req, res) {
   try {

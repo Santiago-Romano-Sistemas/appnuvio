@@ -16,6 +16,8 @@ async function readErrorText(res: Response) {
   return await res.text().catch(() => "");
 }
 
+const FETCH_TIMEOUT_MS = 30_000; // 30 s — evita que el fetch cuelgue si el backend no responde
+
 async function apiFetch<T>(path: string, options: RequestInit = {}) {
   const token = getToken();
 
@@ -28,12 +30,25 @@ async function apiFetch<T>(path: string, options: RequestInit = {}) {
 
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    // opcional (no molesta si no usás cookies):
-    credentials: "include",
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: "include",
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new Error("La solicitud tardó demasiado. Verificá tu conexión o intentá más tarde.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (!res.ok) {
     if (res.status === 401) {
@@ -570,6 +585,12 @@ export async function updateProductsBulk(updates: Array<{
   return raw;
 }
 
+
+export async function listProductLabels(): Promise<string[]> {
+  const business = await ensureBusinessCtx();
+  const raw = await apiFetch<{ labels: string[] }>(`/api/business/${business.id}/products/labels`);
+  return raw.labels ?? [];
+}
 
 /* =========================
   SHARE

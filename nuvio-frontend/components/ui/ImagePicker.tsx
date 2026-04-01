@@ -5,6 +5,47 @@ import { notify } from "@/lib/notify";
 import { uploadImage } from "@/lib/upload";
 import { resolveMediaUrl } from "@/lib/media";
 
+const MAX_SIZE_MB = 6;
+const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+const TARGET_MAX_PX = 1200; // max width or height after resize
+const JPEG_QUALITY = 0.82;
+
+async function compressImage(file: File): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+
+      // Only resize if exceeds target
+      if (width > TARGET_MAX_PX || height > TARGET_MAX_PX) {
+        const ratio = Math.min(TARGET_MAX_PX / width, TARGET_MAX_PX / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return resolve(file);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return resolve(file);
+          resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        JPEG_QUALITY
+      );
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la imagen")); };
+    img.src = url;
+  });
+}
+
 export function ImagePicker({
   label,
   value,
@@ -18,22 +59,45 @@ export function ImagePicker({
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = useState(false);
+  const [progress, setProgress] = useState<"idle" | "compressing" | "uploading">("idle");
 
   const previewSrc = useMemo(() => resolveMediaUrl(value) ?? "", [value]);
 
   async function onPickFile(file: File) {
+    if (file.size > MAX_SIZE_BYTES) {
+      const mb = (file.size / 1024 / 1024).toFixed(1);
+      notify.error(`La imagen pesa ${mb} MB. Máximo permitido: ${MAX_SIZE_MB} MB.`);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
     try {
       setLoading(true);
-      const url = await uploadImage(file);
+
+      let fileToUpload = file;
+      // Compress if >300KB or dimensions might be large
+      if (file.size > 300 * 1024) {
+        setProgress("compressing");
+        fileToUpload = await compressImage(file);
+      }
+
+      setProgress("uploading");
+      const url = await uploadImage(fileToUpload);
       onChange(url);
       notify.success("Imagen subida ✅");
     } catch (e: any) {
       notify.error(e?.message || "No se pudo subir la imagen.");
     } finally {
       setLoading(false);
+      setProgress("idle");
       if (inputRef.current) inputRef.current.value = "";
     }
   }
+
+  const progressLabel =
+    progress === "compressing" ? "Optimizando..." :
+    progress === "uploading" ? "Subiendo..." :
+    "Subir imagen";
 
   return (
     <div className="space-y-2">
@@ -55,9 +119,17 @@ export function ImagePicker({
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={loading}
-            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-3 py-2 text-sm font-medium text-white"
+            className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-3 py-2 text-sm font-medium text-white transition-colors"
           >
-            {loading ? "Subiendo..." : "Subir imagen"}
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <svg className="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                {progressLabel}
+              </span>
+            ) : "Subir imagen"}
           </button>
 
           <button
@@ -71,7 +143,9 @@ export function ImagePicker({
         </div>
       </div>
 
-      {hint ? <p className="text-xs text-slate-500">{hint}</p> : null}
+      <p className="text-xs text-slate-500">
+        {hint ?? `Máx. ${MAX_SIZE_MB} MB. Las imágenes se optimizan automáticamente antes de subir.`}
+      </p>
 
       <input
         ref={inputRef}

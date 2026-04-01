@@ -424,9 +424,9 @@ function ProductRow({
 
   return (
     <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
-      <div className="flex min-h-38">
+      <div className="flex h-40">
         {/* Left: text content */}
-        <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+        <div className="flex-1 p-4 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="space-y-1">
             <div className="flex items-start flex-wrap gap-1">
               <span className="font-bold text-base leading-snug">{p.name}</span>
@@ -436,6 +436,43 @@ function ProductRow({
                 </span>
               )}
             </div>
+            {(p.labels?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1 mt-1">
+                {p.labels!.map((lbl) => {
+                  const LABEL_MAP: Record<string, { icon: string; text: string; style: string }> = {
+                    chef:        { icon: "⭐", text: "Recomendación del Chef", style: theme === "dark" ? "border-amber-500/40 bg-amber-500/10 text-amber-300" : theme === "warm" ? "border-amber-400 bg-amber-100 text-amber-800" : "border-amber-300 bg-amber-50 text-amber-700" },
+                    popular:     { icon: "🔥", text: "Más vendido",            style: theme === "dark" ? "border-orange-500/40 bg-orange-500/10 text-orange-300" : theme === "warm" ? "border-orange-400 bg-orange-100 text-orange-800" : "border-orange-300 bg-orange-50 text-orange-700" },
+                    compartir:   { icon: "👥", text: "Para compartir",         style: theme === "dark" ? "border-violet-500/40 bg-violet-500/10 text-violet-300" : theme === "warm" ? "border-violet-400 bg-violet-100 text-violet-800" : "border-violet-300 bg-violet-50 text-violet-700" },
+                    infantil:    { icon: "🧸", text: "Infantil",               style: theme === "dark" ? "border-pink-500/40 bg-pink-500/10 text-pink-300" : theme === "warm" ? "border-pink-400 bg-pink-100 text-pink-800" : "border-pink-300 bg-pink-50 text-pink-700" },
+                    vegetariano: { icon: "🥦", text: "Vegetariano",            style: theme === "dark" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : theme === "warm" ? "border-emerald-400 bg-emerald-100 text-emerald-800" : "border-emerald-300 bg-emerald-50 text-emerald-700" },
+                    vegano:      { icon: "🌱", text: "Vegano",                 style: theme === "dark" ? "border-green-500/40 bg-green-500/10 text-green-300" : theme === "warm" ? "border-green-400 bg-green-100 text-green-800" : "border-green-300 bg-green-50 text-green-700" },
+                    sin_tacc:    { icon: "🌾", text: "Sin TACC",               style: theme === "dark" ? "border-yellow-500/40 bg-yellow-500/10 text-yellow-300" : theme === "warm" ? "border-yellow-400 bg-yellow-100 text-yellow-800" : "border-yellow-300 bg-yellow-50 text-yellow-700" },
+                    sin_lactosa: { icon: "🥛", text: "Sin lactosa",            style: theme === "dark" ? "border-sky-500/40 bg-sky-500/10 text-sky-300" : theme === "warm" ? "border-sky-400 bg-sky-100 text-sky-800" : "border-sky-300 bg-sky-50 text-sky-700" },
+                    picante:     { icon: "🌶️", text: "Picante",               style: theme === "dark" ? "border-red-500/40 bg-red-500/10 text-red-300" : theme === "warm" ? "border-red-400 bg-red-100 text-red-800" : "border-red-300 bg-red-50 text-red-700" },
+                    nuevo:       { icon: "✨", text: "Nuevo",                  style: theme === "dark" ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300" : theme === "warm" ? "border-indigo-400 bg-indigo-100 text-indigo-800" : "border-indigo-300 bg-indigo-50 text-indigo-700" },
+                  };
+                  const def = LABEL_MAP[lbl];
+                  if (def) {
+                    return (
+                      <span key={lbl} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${def.style}`}>
+                        {def.icon} {def.text}
+                      </span>
+                    );
+                  }
+                  // Custom label — neutral badge
+                  const neutralStyle = theme === "dark"
+                    ? "border-slate-600 bg-slate-700/50 text-slate-300"
+                    : theme === "warm"
+                    ? "border-stone-300 bg-stone-100 text-stone-700"
+                    : "border-slate-300 bg-slate-50 text-slate-600";
+                  return (
+                    <span key={lbl} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${neutralStyle}`}>
+                      {lbl}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
             {p.description && (
               <p className={`text-sm leading-snug line-clamp-2 ${textSub}`}>{p.description}</p>
             )}
@@ -492,8 +529,8 @@ function ProductRow({
           </div>
         </div>
 
-        {/* Right: image — fills full card height */}
-        <div className="w-40 shrink-0">
+        {/* Right: image — fixed 160×160 */}
+        <div className="w-40 h-40 shrink-0">
           {imgSrc ? (
             <img
               src={imgSrc}
@@ -700,9 +737,9 @@ export default function PublicMenuClient({
       const raw = localStorage.getItem(key);
       if (!raw) return;
       const parsed = JSON.parse(raw);
-      if (parsed?.menuConfigVersion === menuConfigVersion) {
-        if (typeof parsed.customAll === "boolean") setCustomAll(parsed.customAll);
-        if (parsed.theme) setTheme(parsed.theme as Theme);
+      // Solo restaurar theme — customAll siempre arranca en false para respetar el default del negocio
+      if (parsed?.menuConfigVersion === menuConfigVersion && parsed.theme) {
+        setTheme(parsed.theme as Theme);
       }
     } catch { /* ignore */ }
   }, [business.id, menuConfigVersion]);
@@ -711,9 +748,9 @@ export default function PublicMenuClient({
     if (typeof window === "undefined") return;
     const key = `nuvio_menu_toggles_${business.id}`;
     try {
-      localStorage.setItem(key, JSON.stringify({ menuConfigVersion, customAll, theme, updatedAt: Date.now() }));
+      localStorage.setItem(key, JSON.stringify({ menuConfigVersion, theme, updatedAt: Date.now() }));
     } catch { /* ignore */ }
-  }, [business.id, menuConfigVersion, customAll, theme]);
+  }, [business.id, menuConfigVersion, theme]);
 
   const t = themeClasses[theme];
 

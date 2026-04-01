@@ -11,6 +11,7 @@ import {
   confirmImportProducts,
   downloadProductTemplate,
   exportProductsToExcel,
+  getProductLabels,
 } from "../controllers/product.controller.js";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireActiveSubscription } from "../middlewares/subscription.middleware.js";
@@ -22,6 +23,7 @@ const router = Router();
 
 // ✨ Bulk endpoints (DEBEN IR ANTES de las rutas con :id)
 router.get("/business/:businessId/products/bulk", requireAuth, requireActiveSubscription, listProductsBulk);
+router.get("/business/:businessId/products/labels", requireAuth, getProductLabels);
 
 router.patch(
   "/products/bulk",

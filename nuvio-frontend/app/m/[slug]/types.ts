@@ -17,6 +17,7 @@ export type MenuProduct = {
   // ✨ MÓDULO 6
   deliveryModes?: string[];
   isOnSale?: boolean;
+  labels?: string[];
 };
 
 // ✨ NUEVO: Tipo Section
