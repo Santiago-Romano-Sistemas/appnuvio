@@ -75,7 +75,7 @@ export default function ManualPage() {
     <ol className={`border-l-2 ${stepBorder} ml-3 space-y-3`}>
       {items.map((item, i) => (
         <li key={i} className="relative pl-7">
-          <span className="absolute -left-[13px] top-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+          <span className="absolute -left-3.25 top-0 w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
             {i + 1}
           </span>
           <p className={`text-sm pt-0.5 ${muted}`}>{item}</p>
