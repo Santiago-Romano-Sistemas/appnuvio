@@ -11,6 +11,12 @@ type WaiterMessage = { role: "user" | "assistant"; content: string };
 
 function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessName: string; theme: "dark" | "light" | "warm" }) {
   const [open, setOpen] = useState(false);
+  const [showHint, setShowHint] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setShowHint(false), 6000);
+    return () => clearTimeout(t);
+  }, []);
   const [messages, setMessages] = useState<WaiterMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -170,19 +176,26 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
         </div>
       )}
 
-      {/* Botón flotante */}
-      <button
-        onClick={() => setOpen(v => !v)}
-        className="fixed bottom-5 left-5 z-30 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center transition-all animate-pulse"
-      >
-        {open ? (
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        ) : (
-          <span className="text-2xl">💬</span>
+      {/* Botón flotante + hint */}
+      <div className="fixed bottom-5 left-5 z-30 flex flex-col items-start gap-2">
+        {!open && showHint && (
+          <div className="bg-white text-slate-800 text-xs font-semibold px-3 py-2 rounded-2xl shadow-lg whitespace-nowrap flex items-center gap-1.5 animate-bounce">
+            🤖 ¿Preguntas sobre el menú?
+          </div>
         )}
-      </button>
+        <button
+          onClick={() => { setOpen(v => !v); setShowHint(false); }}
+          className="w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl shadow-indigo-500/30 flex items-center justify-center transition-all animate-pulse"
+        >
+          {open ? (
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          ) : (
+            <span className="text-2xl">💬</span>
+          )}
+        </button>
+      </div>
     </>
   );
 }
@@ -373,6 +386,34 @@ function CartDrawer({
   );
 }
 
+// ── Label map shared ────────────────────────────────────────────────────────
+
+const LABEL_STYLES: Record<string, { icon: string; text: string; dark: string; light: string; warm: string }> = {
+  chef:        { icon: "⭐", text: "Recomendación del Chef", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  popular:     { icon: "🔥", text: "Más vendido",            dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  compartir:   { icon: "👥", text: "Para compartir",         dark: "border-violet-500/40 bg-violet-500/10 text-violet-300", light: "border-violet-300 bg-violet-50 text-violet-700", warm: "border-violet-400 bg-violet-100 text-violet-800" },
+  infantil:    { icon: "🧸", text: "Infantil",               dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
+  vegetariano: { icon: "🥦", text: "Vegetariano",            dark: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300", light: "border-emerald-300 bg-emerald-50 text-emerald-700", warm: "border-emerald-400 bg-emerald-100 text-emerald-800" },
+  vegano:      { icon: "🌱", text: "Vegano",                 dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
+  sin_tacc:    { icon: "🌾", text: "Sin TACC",               dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
+  sin_lactosa: { icon: "🥛", text: "Sin lactosa",            dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",         light: "border-sky-300 bg-sky-50 text-sky-700",         warm: "border-sky-400 bg-sky-100 text-sky-800" },
+  picante:     { icon: "🌶️", text: "Picante",               dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
+  nuevo:       { icon: "✨", text: "Nuevo",                  dark: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300", light: "border-indigo-300 bg-indigo-50 text-indigo-700", warm: "border-indigo-400 bg-indigo-100 text-indigo-800" },
+};
+
+function LabelBadge({ lbl, theme, size = "sm" }: { lbl: string; theme: Theme; size?: "sm" | "md" }) {
+  const def = LABEL_STYLES[lbl];
+  const style = def
+    ? def[theme] ?? def.dark
+    : theme === "dark" ? "border-slate-600 bg-slate-700/50 text-slate-300" : theme === "warm" ? "border-stone-300 bg-stone-100 text-stone-700" : "border-slate-300 bg-slate-50 text-slate-600";
+  const px = size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-xs";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border font-semibold ${px} ${style}`}>
+      {def ? `${def.icon} ${def.text}` : lbl}
+    </span>
+  );
+}
+
 // ── ProductRow ───────────────────────────────────────────────────────────────
 
 function ProductRow({
@@ -380,6 +421,7 @@ function ProductRow({
   qty,
   onAdd,
   onRemove,
+  onViewDetail,
   businessId,
   theme,
   currencySymbol,
@@ -388,12 +430,15 @@ function ProductRow({
   qty: number;
   onAdd: () => void;
   onRemove: () => void;
+  onViewDetail: () => void;
   businessId: number;
   theme: Theme;
   currencySymbol: string;
 }) {
   const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
+  const hasLabels = (p.labels?.length ?? 0) > 0;
+  const hasDetail = !!(p.description || hasLabels);
 
   const cardBg =
     theme === "dark"
@@ -422,129 +467,227 @@ function ProductRow({
 
   return (
     <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
-      <div className="flex h-40">
+      <div className="flex min-h-36">
         {/* Left: text content */}
-        <div className="flex-1 p-4 flex flex-col justify-between min-w-0 overflow-hidden">
+        <div className="flex-1 p-3 sm:p-4 flex flex-col min-w-0 gap-2">
+          {/* Top: badge + name */}
           <div className="space-y-1">
-            <div className="flex items-start flex-wrap gap-1">
-              <span className="font-bold text-base leading-snug">{p.name}</span>
-              {p.isOnSale && (
-                <span className="inline-flex items-center rounded-full px-3 py-1.5 text-sm font-bold bg-red-500 text-white shrink-0 shadow-md">
-                  🔥 Oferta
-                </span>
-              )}
-            </div>
-            {(p.labels?.length ?? 0) > 0 && (
-              <div className="flex flex-wrap gap-1 mt-1">
-                {p.labels!.map((lbl) => {
-                  const LABEL_MAP: Record<string, { icon: string; text: string; style: string }> = {
-                    chef:        { icon: "⭐", text: "Recomendación del Chef", style: theme === "dark" ? "border-amber-500/40 bg-amber-500/10 text-amber-300" : theme === "warm" ? "border-amber-400 bg-amber-100 text-amber-800" : "border-amber-300 bg-amber-50 text-amber-700" },
-                    popular:     { icon: "🔥", text: "Más vendido",            style: theme === "dark" ? "border-orange-500/40 bg-orange-500/10 text-orange-300" : theme === "warm" ? "border-orange-400 bg-orange-100 text-orange-800" : "border-orange-300 bg-orange-50 text-orange-700" },
-                    compartir:   { icon: "👥", text: "Para compartir",         style: theme === "dark" ? "border-violet-500/40 bg-violet-500/10 text-violet-300" : theme === "warm" ? "border-violet-400 bg-violet-100 text-violet-800" : "border-violet-300 bg-violet-50 text-violet-700" },
-                    infantil:    { icon: "🧸", text: "Infantil",               style: theme === "dark" ? "border-pink-500/40 bg-pink-500/10 text-pink-300" : theme === "warm" ? "border-pink-400 bg-pink-100 text-pink-800" : "border-pink-300 bg-pink-50 text-pink-700" },
-                    vegetariano: { icon: "🥦", text: "Vegetariano",            style: theme === "dark" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : theme === "warm" ? "border-emerald-400 bg-emerald-100 text-emerald-800" : "border-emerald-300 bg-emerald-50 text-emerald-700" },
-                    vegano:      { icon: "🌱", text: "Vegano",                 style: theme === "dark" ? "border-green-500/40 bg-green-500/10 text-green-300" : theme === "warm" ? "border-green-400 bg-green-100 text-green-800" : "border-green-300 bg-green-50 text-green-700" },
-                    sin_tacc:    { icon: "🌾", text: "Sin TACC",               style: theme === "dark" ? "border-yellow-500/40 bg-yellow-500/10 text-yellow-300" : theme === "warm" ? "border-yellow-400 bg-yellow-100 text-yellow-800" : "border-yellow-300 bg-yellow-50 text-yellow-700" },
-                    sin_lactosa: { icon: "🥛", text: "Sin lactosa",            style: theme === "dark" ? "border-sky-500/40 bg-sky-500/10 text-sky-300" : theme === "warm" ? "border-sky-400 bg-sky-100 text-sky-800" : "border-sky-300 bg-sky-50 text-sky-700" },
-                    picante:     { icon: "🌶️", text: "Picante",               style: theme === "dark" ? "border-red-500/40 bg-red-500/10 text-red-300" : theme === "warm" ? "border-red-400 bg-red-100 text-red-800" : "border-red-300 bg-red-50 text-red-700" },
-                    nuevo:       { icon: "✨", text: "Nuevo",                  style: theme === "dark" ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300" : theme === "warm" ? "border-indigo-400 bg-indigo-100 text-indigo-800" : "border-indigo-300 bg-indigo-50 text-indigo-700" },
-                  };
-                  const def = LABEL_MAP[lbl];
-                  if (def) {
-                    return (
-                      <span key={lbl} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${def.style}`}>
-                        {def.icon} {def.text}
-                      </span>
-                    );
-                  }
-                  // Custom label — neutral badge
-                  const neutralStyle = theme === "dark"
-                    ? "border-slate-600 bg-slate-700/50 text-slate-300"
-                    : theme === "warm"
-                    ? "border-stone-300 bg-stone-100 text-stone-700"
-                    : "border-slate-300 bg-slate-50 text-slate-600";
-                  return (
-                    <span key={lbl} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${neutralStyle}`}>
-                      {lbl}
-                    </span>
-                  );
-                })}
-              </div>
+            {p.isOnSale && (
+              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold bg-red-500 text-white shadow-sm">
+                🔥 Oferta
+              </span>
             )}
+            <p className="font-bold text-sm sm:text-base leading-snug">{p.name}</p>
             {p.description && (
-              <p className={`text-sm leading-snug line-clamp-2 ${textSub}`}>{p.description}</p>
-            )}
-            {(p.deliveryModes?.length ?? 0) > 0 && (
-              <div className="flex flex-wrap gap-1 mt-0.5">
-                {p.deliveryModes!.map((mode) => (
-                  <span key={mode} className={`inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium border ${
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-900/50 text-slate-400"
-                      : theme === "light"
-                      ? "border-gray-200 bg-gray-50 text-gray-400"
-                      : "border-amber-200 bg-amber-50 text-amber-600"
-                  }`}>
-                    {mode === "DELIVERY" ? "🚗 Envío" : mode === "PICKUP" ? "🏃 Retiro" : "🍽️ Local"}
-                  </span>
-                ))}
-              </div>
+              <p className={`text-xs sm:text-sm leading-snug line-clamp-2 ${textSub}`}>{p.description}</p>
             )}
           </div>
 
+          {/* Labels: máx 2 visibles, el resto en el detalle */}
+          {hasLabels && (
+            <div className="flex flex-wrap gap-1">
+              {p.labels!.slice(0, 2).map((lbl) => <LabelBadge key={lbl} lbl={lbl} theme={theme} />)}
+              {p.labels!.length > 2 && (
+                <button
+                  onClick={onViewDetail}
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                    theme === "dark" ? "border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700"
+                    : theme === "light" ? "border-gray-300 bg-gray-100 text-gray-500 hover:bg-gray-200"
+                    : "border-stone-300 bg-stone-100 text-stone-600 hover:bg-stone-200"
+                  } transition-colors`}
+                >
+                  +{p.labels!.length - 2} más
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Ver detalle link */}
+          {hasDetail && (
+            <button
+              onClick={onViewDetail}
+              className="self-start text-xs font-semibold text-slate-200 hover:text-white underline underline-offset-2 transition-colors"
+            >
+              Ver detalle →
+            </button>
+          )}
+
           {/* Bottom: price + cart controls */}
-          <div className="flex items-center justify-between gap-2 mt-3">
+          <div className="flex items-center justify-between gap-2 mt-auto">
             {priceLabel ? (
-              <span className="font-bold text-xl">{priceLabel}</span>
+              <span className="font-bold text-base sm:text-lg whitespace-nowrap">{priceLabel}</span>
             ) : (
               <span />
             )}
             {qty === 0 ? (
               <button
                 onClick={handleAdd}
-                className="h-10 w-10 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/40 transition-all active:scale-90 shrink-0"
+                className="h-9 w-9 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/40 transition-all active:scale-90 shrink-0"
               >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
               </button>
             ) : (
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  onClick={onRemove}
-                  className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnMinus}`}
-                >
-                  −
-                </button>
-                <span className="w-6 text-center text-base font-bold">{qty}</span>
-                <button
-                  onClick={handleAdd}
-                  className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
-                >
-                  +
-                </button>
+                <button onClick={onRemove} className={`h-7 w-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnMinus}`}>−</button>
+                <span className="w-5 text-center text-sm font-bold">{qty}</span>
+                <button onClick={handleAdd} className="h-7 w-7 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right: image — fixed 160×160 */}
-        <div className="w-40 h-40 shrink-0">
+        {/* Right: image */}
+        <button
+          onClick={onViewDetail}
+          className="w-28 sm:w-36 shrink-0 focus:outline-none relative overflow-hidden"
+          aria-label={`Ver detalle de ${p.name}`}
+        >
           {imgSrc ? (
             <img
               src={imgSrc}
               alt={p.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover"
             />
           ) : (
-            <div className={`h-full w-full flex items-center justify-center ${imgPlaceholder}`}>
+            <div className={`absolute inset-0 flex items-center justify-center ${imgPlaceholder}`}>
               <span className="text-3xl opacity-20">🍽️</span>
+            </div>
+          )}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+// ── Product Detail Modal ─────────────────────────────────────────────────────
+
+function ProductDetailModal({
+  p,
+  qty,
+  onAdd,
+  onRemove,
+  onClose,
+  theme,
+  currencySymbol,
+}: {
+  p: MenuProduct;
+  qty: number;
+  onAdd: () => void;
+  onRemove: () => void;
+  onClose: () => void;
+  theme: Theme;
+  currencySymbol: string;
+}) {
+  const imgSrc = resolveMediaUrl(p.imageUrl);
+  const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
+
+  const cardBg = theme === "dark"
+    ? "bg-slate-900 text-slate-100"
+    : theme === "light"
+    ? "bg-white text-gray-900"
+    : "bg-amber-50 text-amber-950";
+
+  const divider = theme === "dark" ? "border-slate-800" : theme === "light" ? "border-gray-100" : "border-amber-200";
+  const textSub = theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-500" : "text-amber-700";
+  const btnMinus = theme === "dark" ? "bg-slate-700 hover:bg-slate-600 text-white" : theme === "light" ? "bg-gray-200 hover:bg-gray-300 text-gray-700" : "bg-amber-200 hover:bg-amber-300 text-amber-900";
+  const modeBadge = theme === "dark" ? "border-slate-700 bg-slate-800/80 text-slate-400" : theme === "light" ? "border-gray-200 bg-gray-50 text-gray-500" : "border-amber-200 bg-amber-50 text-amber-700";
+  const closeBtn = theme === "dark" ? "text-slate-500 hover:text-slate-300 bg-slate-800/80 hover:bg-slate-700" : theme === "light" ? "text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200" : "text-amber-600 hover:text-amber-900 bg-amber-100 hover:bg-amber-200";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className={`w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col ${cardBg}`}
+        style={{ maxHeight: "92dvh" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Imagen con overlay */}
+        <div className="relative w-full aspect-4/3 shrink-0 overflow-hidden">
+          {imgSrc ? (
+            <img src={imgSrc} alt={p.name} className="absolute inset-0 w-full h-full object-cover" />
+          ) : (
+            <div className={`absolute inset-0 flex items-center justify-center text-6xl ${theme === "dark" ? "bg-slate-800" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
+              🍽️
+            </div>
+          )}
+          {/* Degradado inferior */}
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/60 to-transparent" />
+          {/* Oferta badge */}
+          {p.isOnSale && (
+            <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
+              🔥 Oferta
+            </span>
+          )}
+          {/* Botón cerrar */}
+          <button
+            onClick={onClose}
+            className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Contenido scrolleable */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="px-5 pt-4 pb-2 space-y-3">
+            <h2 className="text-xl font-extrabold leading-snug">{p.name}</h2>
+
+            {p.description && (
+              <p className={`text-sm leading-relaxed ${textSub}`}>{p.description}</p>
+            )}
+
+            {(p.labels?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {p.labels!.map((lbl) => <LabelBadge key={lbl} lbl={lbl} theme={theme} size="md" />)}
+              </div>
+            )}
+
+            {(p.deliveryModes?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {p.deliveryModes!.map((mode) => (
+                  <span key={mode} className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium border ${modeBadge}`}>
+                    {mode === "DELIVERY" ? "🚗 Envío a domicilio" : mode === "PICKUP" ? "🏃 Retiro en local" : "🍽️ Consumir en local"}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer sticky: precio + carrito */}
+        <div className={`px-5 py-4 border-t ${divider} flex items-center justify-between gap-3 shrink-0`}>
+          {priceLabel
+            ? <span className="text-2xl font-extrabold">{priceLabel}</span>
+            : <span />
+          }
+          {qty === 0 ? (
+            <button
+              onClick={onAdd}
+              className="flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-sm font-bold shadow-lg shadow-emerald-500/30 transition-all active:scale-95"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Agregar
+            </button>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <button onClick={onRemove} className={`h-9 w-9 rounded-full flex items-center justify-center font-bold transition-colors ${btnMinus}`}>−</button>
+              <span className="w-6 text-center text-lg font-bold">{qty}</span>
+              <button onClick={onAdd} className="h-9 w-9 rounded-full flex items-center justify-center font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
             </div>
           )}
         </div>
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -574,6 +717,9 @@ export default function PublicMenuClient({
   // ── Cart state ──
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+
+  // ── Product detail modal ──
+  const [detailProduct, setDetailProduct] = useState<MenuProduct | null>(null);
 
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
@@ -752,10 +898,12 @@ export default function PublicMenuClient({
 
   const t = themeClasses[theme];
 
-  const waTop = useMemo(() => {
-    if (!waBase) return null;
-    const text = `Hola! Quiero hacer un pedido en ${business.name}.\nMenú: ${typeof window !== "undefined" ? window.location.href : ""}`;
-    return buildWaLink(waBase, text);
+  const [waTop, setWaTop] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!waBase) return;
+    const text = `Hola! Quiero hacer un pedido en ${business.name}.\nMenú: ${window.location.href}`;
+    setWaTop(buildWaLink(waBase, text));
   }, [waBase, business.name]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -765,6 +913,19 @@ export default function PublicMenuClient({
       className={`min-h-screen ${t.bg} ${t.text}`}
       style={customBg ? { backgroundColor: primaryColor, color: primaryTextColor } : undefined}
     >
+      {/* Product detail modal */}
+      {detailProduct && (
+        <ProductDetailModal
+          p={detailProduct}
+          qty={getQty(detailProduct.id)}
+          onAdd={() => addToCart(detailProduct)}
+          onRemove={() => removeFromCart(detailProduct.id)}
+          onClose={() => setDetailProduct(null)}
+          theme={theme}
+          currencySymbol={businessInfo.currencySymbol}
+        />
+      )}
+
       {/* Cart drawer */}
       {cartOpen && (
         <CartDrawer
@@ -953,7 +1114,15 @@ export default function PublicMenuClient({
 
         {/* ── Products ── */}
         <div className="space-y-5">
-          <FeaturedProducts products={featuredProducts} theme={theme} />
+          <FeaturedProducts
+            products={featuredProducts}
+            theme={theme}
+            currencySymbol={businessInfo.currencySymbol}
+            onOpenDetail={(product) => setDetailProduct(product as any)}
+            onAdd={(product) => addToCart(product as any)}
+            onRemove={removeFromCart}
+            getQty={getQty}
+          />
 
           {filteredUngrouped.length > 0 && (
             <section id="cat-ungrouped" className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
@@ -969,7 +1138,7 @@ export default function PublicMenuClient({
               {open[-1] !== false && (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                   {filteredUngrouped.map((p) => (
-                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
                   ))}
                 </ul>
               )}
@@ -1012,7 +1181,7 @@ export default function PublicMenuClient({
                         {section.products.length > 0 && (
                           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                             {section.products.map((p) => (
-                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
                             ))}
                           </ul>
                         )}
@@ -1028,7 +1197,7 @@ export default function PublicMenuClient({
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                           {cat.products.map((p) => (
-                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
                           ))}
                         </ul>
                       </>

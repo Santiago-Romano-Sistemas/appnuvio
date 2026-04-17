@@ -753,7 +753,7 @@ export default function ProductsPage() {
                   label="Imagen del producto (opcional)"
                   value={newImageUrl}
                   onChange={setNewImageUrl}
-                  hint="Subí una imagen del producto."
+                  hint="Recomendado: 400×400px, formato cuadrado, menos de 1MB (JPG o PNG)."
                 />
               ) : (
                 <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">
@@ -1064,7 +1064,7 @@ export default function ProductsPage() {
                   label="Imagen del producto"
                   value={editImageUrl}
                   onChange={setEditImageUrl}
-                  hint="Subí una imagen del producto."
+                  hint="Recomendado: 400×400px, formato cuadrado, menos de 1MB (JPG o PNG)."
                 />
               ) : (
                 <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">

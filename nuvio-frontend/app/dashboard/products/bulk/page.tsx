@@ -959,6 +959,7 @@ export default function BulkEditorPage() {
                         className={inputBase}
                         placeholder="/uploads/..."
                       />
+                      <p className="mt-1 text-xs text-slate-500">Recomendado: 400×400px, cuadrado, menos de 1MB (JPG o PNG).</p>
                     </div>
                   </div>
                 </div>

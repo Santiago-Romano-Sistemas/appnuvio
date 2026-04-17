@@ -157,15 +157,19 @@ export default function ReviewsSection({
   const [count, setCount]         = useState(0);
   const [loading, setLoading]     = useState(true);
   const [showForm, setShowForm]   = useState(false);
-  const [myReviewId, setMyReviewId] = useState<number | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [myReviewId, setMyReviewId] = useState<number | null>(null);
+
+  useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      if (!raw) return null;
+      if (!raw) return;
       const parsed = JSON.parse(raw);
-      return typeof parsed === "object" && parsed.id ? Number(parsed.id) : null;
-    } catch { return null; }
-  });
+      if (typeof parsed === "object" && parsed.id) {
+        setMyReviewId(Number(parsed.id));
+      }
+    } catch {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
   const submitted = myReviewId !== null;
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
