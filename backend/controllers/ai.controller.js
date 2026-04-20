@@ -247,26 +247,30 @@ async function executeTool(name, args, businessId, business = null) {
       if (!name) return { success: false, error: "El nombre es obligatorio" };
       if (!prisma.superCategory) return { success: false, error: "Función aún no disponible. Contactá al soporte." };
 
-      const existing = await prisma.superCategory.findFirst({
-        where: { businessId, name: { equals: name, mode: "insensitive" } },
-      });
-      if (existing) return { success: false, error: `Ya existe la categoría superior "${existing.name}"` };
+      try {
+        const existing = await prisma.superCategory.findFirst({
+          where: { businessId, name: { equals: name, mode: "insensitive" } },
+        });
+        if (existing) return { success: false, error: `Ya existe la categoría superior "${existing.name}"` };
 
-      const maxOrder = await prisma.superCategory.aggregate({
-        where: { businessId },
-        _max: { sortOrder: true },
-      });
+        const maxOrder = await prisma.superCategory.aggregate({
+          where: { businessId },
+          _max: { sortOrder: true },
+        });
 
-      const sc = await prisma.superCategory.create({
-        data: {
-          businessId,
-          name: String(name).trim(),
-          sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
-          isActive: true,
-        },
-      });
+        const sc = await prisma.superCategory.create({
+          data: {
+            businessId,
+            name: String(name).trim(),
+            sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
+            isActive: true,
+          },
+        });
 
-      return { success: true, superCategory: { id: sc.id, name: sc.name } };
+        return { success: true, superCategory: { id: sc.id, name: sc.name } };
+      } catch {
+        return { success: false, error: "Función aún no disponible en este entorno. Contactá al soporte." };
+      }
     }
 
     case "asignar_categoria_a_superior": {
@@ -275,23 +279,27 @@ async function executeTool(name, args, businessId, business = null) {
         return { success: false, error: "Necesito el nombre de la categoría y de la categoría superior" };
       }
       if (!prisma.superCategory) return { success: false, error: "Función aún no disponible. Contactá al soporte." };
-//asdasd
-      const cat = await prisma.category.findFirst({
-        where: { businessId, name: { contains: categoryName, mode: "insensitive" } },
-      });
-      if (!cat) return { success: false, error: `No encontré la categoría "${categoryName}"` };
 
-      const sc = await prisma.superCategory.findFirst({
-        where: { businessId, name: { contains: superCategoryName, mode: "insensitive" } },
-      });
-      if (!sc) return { success: false, error: `No encontré la categoría superior "${superCategoryName}". Creála primero con crear_categoria_superior.` };
+      try {
+        const cat = await prisma.category.findFirst({
+          where: { businessId, name: { contains: categoryName, mode: "insensitive" } },
+        });
+        if (!cat) return { success: false, error: `No encontré la categoría "${categoryName}"` };
 
-      await prisma.category.update({
-        where: { id: cat.id },
-        data: { superCategoryId: sc.id },
-      });
+        const sc = await prisma.superCategory.findFirst({
+          where: { businessId, name: { contains: superCategoryName, mode: "insensitive" } },
+        });
+        if (!sc) return { success: false, error: `No encontré la categoría superior "${superCategoryName}". Creála primero con crear_categoria_superior.` };
 
-      return { success: true, message: `"${cat.name}" asignada a la categoría superior "${sc.name}"` };
+        await prisma.category.update({
+          where: { id: cat.id },
+          data: { superCategoryId: sc.id },
+        });
+
+        return { success: true, message: `"${cat.name}" asignada a la categoría superior "${sc.name}"` };
+      } catch {
+        return { success: false, error: "Función aún no disponible en este entorno. Contactá al soporte." };
+      }
     }
 
     default:
