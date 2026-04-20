@@ -122,7 +122,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
 
   async function quickMoveSection(sectionId: number, newCategoryId: string) {
     try {
-      await updateSection(sectionId, { categoryId: Number(newCategoryId) } as any);
+      await updateSection(sectionId, { categoryId: Number(newCategoryId) });
       notify.success("Subcategoría movida ✅");
       await loadSections();
     } catch (err: any) {

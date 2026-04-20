@@ -368,12 +368,18 @@ export const chat = async (req, res) => {
     while (iterations < MAX_TOOL_ITERATIONS) {
       iterations++;
 
-      const result = await Promise.race([
-        model.generateContent({ contents: allContents }),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Gemini timeout")), 25000)
-        ),
-      ]);
+      let timeoutId;
+      let result;
+      try {
+        result = await Promise.race([
+          model.generateContent({ contents: allContents }),
+          new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error("Gemini timeout")), 25000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const candidate = result.response.candidates?.[0];
       const parts = candidate?.content?.parts || [];
 

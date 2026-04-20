@@ -685,7 +685,7 @@ export async function createSection(
 // Actualizar sección
 export async function updateSection(
   sectionId: number,
-  input: Partial<Pick<Section, "name" | "sortOrder" | "isActive">>
+  input: Partial<Pick<Section, "name" | "sortOrder" | "isActive" | "categoryId">>
 ): Promise<Section> {
   const raw = await apiFetch<{ section: Section }>(`/api/sections/${sectionId}`, {
     method: "PATCH",
