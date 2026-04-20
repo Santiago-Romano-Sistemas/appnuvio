@@ -935,6 +935,65 @@ export default function PublicMenuClient({
     setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
   }
 
+  // Mapeo category.id → super-category.id (para abrir el super-cat al clickear un tab de categoría)
+  const catToSuperCat = useMemo(() => {
+    const m = new Map<number, number>();
+    superCategories.forEach((sc) => sc.categories.forEach((c) => m.set(c.id, sc.id)));
+    return m;
+  }, [superCategories]);
+
+  function goToCat(catId: number) {
+    const scId = catToSuperCat.get(catId);
+    setOpen((prev) => {
+      const next = { ...prev };
+      if (scId !== undefined) next[scKey(scId)] = true;
+      next[catId] = true;
+      return next;
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById(`cat-${catId}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  }
+
+  function goToUngrouped() {
+    setOpen((prev) => ({ ...prev, [-1]: true }));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  }
+
+  // Drag-to-scroll en los tabs (desktop): mantener apretado y arrastrar
+  const tabDrag = useRef({ isDown: false, startX: 0, startScroll: 0, moved: false });
+  function onTabsMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    const el = tabsRef.current;
+    if (!el) return;
+    tabDrag.current = {
+      isDown: true,
+      startX: e.pageX - el.offsetLeft,
+      startScroll: el.scrollLeft,
+      moved: false,
+    };
+  }
+  function onTabsMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    const el = tabsRef.current;
+    const s = tabDrag.current;
+    if (!el || !s.isDown) return;
+    const x = e.pageX - el.offsetLeft;
+    const walk = x - s.startX;
+    if (Math.abs(walk) > 5) s.moved = true;
+    el.scrollLeft = s.startScroll - walk;
+  }
+  function onTabsMouseEnd() {
+    tabDrag.current.isDown = false;
+  }
+  function onTabsClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (tabDrag.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      tabDrag.current.moved = false;
+    }
+  }
+
   function setAll(nextOpen: boolean) {
     const m: Record<number, boolean> = {};
     superCategories.forEach((sc) => (m[scKey(sc.id)] = nextOpen));
@@ -1221,7 +1280,7 @@ export default function PublicMenuClient({
           <div className="mx-auto max-w-6xl px-4">
             <div
               ref={tabsRef}
-              className="flex gap-1.5 overflow-x-auto py-2.5"
+              className="flex gap-1.5 overflow-x-auto py-2.5 cursor-grab active:cursor-grabbing select-none"
               style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
               onWheel={(e) => {
                 if (tabsRef.current && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
@@ -1229,13 +1288,18 @@ export default function PublicMenuClient({
                   tabsRef.current.scrollLeft += e.deltaY;
                 }
               }}
+              onMouseDown={onTabsMouseDown}
+              onMouseMove={onTabsMouseMove}
+              onMouseUp={onTabsMouseEnd}
+              onMouseLeave={onTabsMouseEnd}
+              onClickCapture={onTabsClickCapture}
             >
               {filteredSuperCategories.flatMap((sc) =>
                 sc.categories.map((c) => (
                   <button
                     key={`sc-cat-${c.id}`}
                     type="button"
-                    onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    onClick={() => goToCat(c.id)}
                     className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                   >
                     {c.name}
@@ -1246,7 +1310,7 @@ export default function PublicMenuClient({
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  onClick={() => goToCat(c.id)}
                   className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                 >
                   {c.name}
@@ -1255,7 +1319,7 @@ export default function PublicMenuClient({
               {filteredUngrouped.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  onClick={goToUngrouped}
                   className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                 >
                   Otros
