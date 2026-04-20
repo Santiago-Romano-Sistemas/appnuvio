@@ -215,13 +215,77 @@ async function executeTool(name, args, businessId, business = null) {
         return { success: false, error: "Categoría no encontrada o no te pertenece" };
       }
 
-      // Hard delete: primero desligar productos
       await prisma.$transaction([
         prisma.product.updateMany({ where: { categoryId }, data: { categoryId: null } }),
         prisma.category.delete({ where: { id: categoryId } }),
       ]);
 
       return { success: true, deleted: category.name };
+    }
+
+    case "listar_categorias_superiores": {
+      const superCategories = await prisma.superCategory.findMany({
+        where: { businessId },
+        orderBy: { sortOrder: "asc" },
+        include: { categories: { select: { id: true, name: true } } },
+      });
+      return {
+        superCategories: superCategories.map(sc => ({
+          id: sc.id,
+          name: sc.name,
+          categories: sc.categories.map(c => ({ id: c.id, name: c.name })),
+        })),
+      };
+    }
+
+    case "crear_categoria_superior": {
+      const { name } = args;
+      if (!name) return { success: false, error: "El nombre es obligatorio" };
+
+      const existing = await prisma.superCategory.findFirst({
+        where: { businessId, name: { equals: name, mode: "insensitive" } },
+      });
+      if (existing) return { success: false, error: `Ya existe la categoría superior "${existing.name}"` };
+
+      const maxOrder = await prisma.superCategory.aggregate({
+        where: { businessId },
+        _max: { sortOrder: true },
+      });
+
+      const sc = await prisma.superCategory.create({
+        data: {
+          businessId,
+          name: String(name).trim(),
+          sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
+          isActive: true,
+        },
+      });
+
+      return { success: true, superCategory: { id: sc.id, name: sc.name } };
+    }
+
+    case "asignar_categoria_a_superior": {
+      const { categoryName, superCategoryName } = args;
+      if (!categoryName || !superCategoryName) {
+        return { success: false, error: "Necesito el nombre de la categoría y de la categoría superior" };
+      }
+
+      const cat = await prisma.category.findFirst({
+        where: { businessId, name: { contains: categoryName, mode: "insensitive" } },
+      });
+      if (!cat) return { success: false, error: `No encontré la categoría "${categoryName}"` };
+
+      const sc = await prisma.superCategory.findFirst({
+        where: { businessId, name: { contains: superCategoryName, mode: "insensitive" } },
+      });
+      if (!sc) return { success: false, error: `No encontré la categoría superior "${superCategoryName}". Creála primero con crear_categoria_superior.` };
+
+      await prisma.category.update({
+        where: { id: cat.id },
+        data: { superCategoryId: sc.id },
+      });
+
+      return { success: true, message: `"${cat.name}" asignada a la categoría superior "${sc.name}"` };
     }
 
     default:
@@ -255,7 +319,7 @@ export const chat = async (req, res) => {
     }
 
     // Obtener catálogo completo
-    const [products, categories] = await Promise.all([
+    const [products, categories, superCategories] = await Promise.all([
       prisma.product.findMany({
         where: { businessId: business.id },
         include: { category: { select: { id: true, name: true } } },
@@ -265,10 +329,15 @@ export const chat = async (req, res) => {
         where: { businessId: business.id },
         orderBy: { sortOrder: "asc" },
       }),
+      prisma.superCategory.findMany({
+        where: { businessId: business.id },
+        orderBy: { sortOrder: "asc" },
+        include: { categories: { select: { id: true, name: true } } },
+      }),
     ]);
 
     // Armar system prompt + llamada a Gemini
-    const systemPrompt = buildSystemPrompt(business, products, categories);
+    const systemPrompt = buildSystemPrompt(business, products, categories, superCategories);
     const { model, contents } = await callGemini(systemPrompt, safeHistory, message.trim());
 
     // Loop de tool calling
