@@ -658,68 +658,82 @@ export async function confirmImportProducts(req, res) {
       productsUpdated: 0,
     };
 
-    // Solo writes adentro de la transacción (sin findFirst → no timeout)
-    await prisma.$transaction(async (tx) => {
-      for (const [categoryName, products] of categoriesMap) {
-        const categoryNameLower = categoryName.toLowerCase();
-        let categoryId = categoryNameToId.get(categoryNameLower);
+    // Paso 1: crear categorías y secciones faltantes (secuencial, sin tx)
+    for (const [categoryName] of categoriesMap) {
+      const categoryNameLower = categoryName.toLowerCase();
+      if (!categoryNameToId.has(categoryNameLower)) {
+        const newCat = await prisma.category.create({
+          data: { businessId, name: categoryName, sortOrder: 0, isActive: true },
+        });
+        categoryNameToId.set(categoryNameLower, newCat.id);
+        results.categoriesCreated++;
+      }
+    }
 
-        if (!categoryId) {
-          const newCat = await tx.category.create({
-            data: { businessId, name: categoryName, sortOrder: 0, isActive: true },
+    for (const [categoryName, products] of categoriesMap) {
+      const categoryId = categoryNameToId.get(categoryName.toLowerCase());
+      for (const prod of products) {
+        if (!prod.sectionName || !prod.sectionName.trim()) continue;
+        const sectionKey = `${categoryId}-${prod.sectionName.toLowerCase()}`;
+        if (!sectionKeyToId.has(sectionKey)) {
+          const newSection = await prisma.section.create({
+            data: { businessId, categoryId, name: prod.sectionName, sortOrder: 0, isActive: true },
           });
-          categoryId = newCat.id;
-          categoryNameToId.set(categoryNameLower, categoryId);
-          results.categoriesCreated++;
-        }
-
-        for (const prod of products) {
-          let sectionId = null;
-          if (prod.sectionName && prod.sectionName.trim() !== "") {
-            const sectionKey = `${categoryId}-${prod.sectionName.toLowerCase()}`;
-            sectionId = sectionKeyToId.get(sectionKey) ?? null;
-
-            if (!sectionId) {
-              const newSection = await tx.section.create({
-                data: { businessId, categoryId, name: prod.sectionName, sortOrder: 0, isActive: true },
-              });
-              sectionId = newSection.id;
-              sectionKeyToId.set(sectionKey, sectionId);
-              results.sectionsCreated++;
-            }
-          }
-
-          const productKey = `${categoryId}-${prod.productName.toLowerCase()}`;
-          const existingProd = productKeyToData.get(productKey);
-
-          if (existingProd) {
-            const updateData = {
-              description: prod.description || existingProd.description,
-            };
-            if (prod.price !== null) updateData.price = toDecimal(prod.price);
-            if (sectionId !== null) updateData.sectionId = sectionId;
-
-            await tx.product.update({ where: { id: existingProd.id }, data: updateData });
-            results.productsUpdated++;
-          } else {
-            const newProduct = await tx.product.create({
-              data: {
-                businessId,
-                categoryId,
-                sectionId,
-                name: prod.productName,
-                price: prod.price !== null ? toDecimal(prod.price) : toDecimal(0),
-                description: prod.description,
-                status: "ACTIVE",
-                sortOrder: 0,
-              },
-            });
-            productKeyToData.set(productKey, { id: newProduct.id, description: prod.description });
-            results.productsCreated++;
-          }
+          sectionKeyToId.set(sectionKey, newSection.id);
+          results.sectionsCreated++;
         }
       }
-    }, { timeout: 30000, maxWait: 10000 });
+    }
+
+    // Paso 2: separar productos en creates y updates
+    const toCreate = [];
+    const toUpdate = [];
+
+    for (const [categoryName, products] of categoriesMap) {
+      const categoryId = categoryNameToId.get(categoryName.toLowerCase());
+      for (const prod of products) {
+        let sectionId = null;
+        if (prod.sectionName && prod.sectionName.trim()) {
+          sectionId = sectionKeyToId.get(`${categoryId}-${prod.sectionName.toLowerCase()}`) ?? null;
+        }
+        const productKey = `${categoryId}-${prod.productName.toLowerCase()}`;
+        const existingProd = productKeyToData.get(productKey);
+
+        if (existingProd) {
+          const updateData = { description: prod.description || existingProd.description };
+          if (prod.price !== null) updateData.price = toDecimal(prod.price);
+          if (sectionId !== null) updateData.sectionId = sectionId;
+          toUpdate.push({ id: existingProd.id, data: updateData });
+        } else {
+          toCreate.push({
+            businessId, categoryId, sectionId,
+            name: prod.productName,
+            price: prod.price !== null ? toDecimal(prod.price) : toDecimal(0),
+            description: prod.description,
+            status: "ACTIVE",
+            sortOrder: 0,
+          });
+          productKeyToData.set(productKey, { id: null, description: prod.description });
+        }
+      }
+    }
+
+    // Paso 3: createMany para nuevos (una sola query)
+    if (toCreate.length > 0) {
+      await prisma.product.createMany({ data: toCreate, skipDuplicates: true });
+      results.productsCreated = toCreate.length;
+    }
+
+    // Paso 4: updates en paralelo (Promise.all por lotes de 20)
+    const BATCH = 20;
+    for (let i = 0; i < toUpdate.length; i += BATCH) {
+      await Promise.all(
+        toUpdate.slice(i, i + BATCH).map(({ id, data }) =>
+          prisma.product.update({ where: { id }, data })
+        )
+      );
+    }
+    results.productsUpdated = toUpdate.length;
 
     return res.json({
       message: "Importación completada exitosamente",
