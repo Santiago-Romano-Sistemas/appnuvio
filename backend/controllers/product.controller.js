@@ -702,7 +702,7 @@ export async function confirmImportProducts(req, res) {
             await tx.product.update({ where: { id: existingProd.id }, data: updateData });
             results.productsUpdated++;
           } else {
-            await tx.product.create({
+            const newProduct = await tx.product.create({
               data: {
                 businessId,
                 categoryId,
@@ -714,7 +714,7 @@ export async function confirmImportProducts(req, res) {
                 sortOrder: 0,
               },
             });
-            productKeyToData.set(productKey, { id: null, description: prod.description });
+            productKeyToData.set(productKey, { id: newProduct.id, description: prod.description });
             results.productsCreated++;
           }
         }

@@ -246,44 +246,81 @@ type CartItem = {
 
 // ── Cart Drawer ──────────────────────────────────────────────────────────────
 
+const ORDER_MODES = [
+  { id: "takeaway" as const,  icon: "🏃", label: "Retiro"       },
+  { id: "delivery" as const,  icon: "🚗", label: "Delivery"     },
+  { id: "dinein"   as const,  icon: "🍽️", label: "En el local"  },
+  { id: "custom"   as const,  icon: "✍️", label: "Otro"         },
+] as const;
+
+type OrderMode = (typeof ORDER_MODES)[number]["id"];
+
 function CartDrawer({
   cart,
   onAdd,
   onRemove,
   onClose,
+  onClear,
   waBase,
   businessName,
   currencySymbol,
+  dateEnabled,
   theme,
 }: {
   cart: CartItem[];
   onAdd: (id: number) => void;
   onRemove: (id: number) => void;
   onClose: () => void;
+  onClear: () => void;
   waBase: string | null;
   businessName: string;
   currencySymbol: string;
+  dateEnabled: boolean;
   theme: Theme;
 }) {
   const cartTotal = cart.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
-  const cardBg = theme === "dark" ? "bg-slate-900 border-slate-700" : theme === "light" ? "bg-white border-gray-200" : "bg-amber-50 border-amber-200";
-  const textMain = theme === "dark" ? "text-slate-100" : theme === "light" ? "text-gray-900" : "text-amber-950";
-  const textSub = theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-500" : "text-amber-700";
-  const itemBg = theme === "dark" ? "bg-slate-800/60 border-slate-700/60" : theme === "light" ? "bg-gray-50 border-gray-200" : "bg-amber-100/60 border-amber-200";
-  const btnCtrl = theme === "dark" ? "bg-slate-700 hover:bg-slate-600 text-slate-200" : theme === "light" ? "bg-gray-200 hover:bg-gray-300 text-gray-700" : "bg-amber-200 hover:bg-amber-300 text-amber-900";
+  const [orderMode, setOrderMode] = useState<OrderMode | null>(null);
+  const [customMode, setCustomMode] = useState("");
+  const [orderDate, setOrderDate] = useState("");
+  const [note, setNote] = useState("");
+  const [clearConfirm, setClearConfirm] = useState(false);
+
+  useEffect(() => {
+    if (!clearConfirm) return;
+    const t = setTimeout(() => setClearConfirm(false), 3000);
+    return () => clearTimeout(t);
+  }, [clearConfirm]);
+
+  const cardBg  = theme === "dark" ? "bg-slate-900 border-slate-700"       : theme === "light" ? "bg-white border-gray-200"     : "bg-amber-50 border-amber-200";
+  const textMain = theme === "dark" ? "text-slate-100"                      : theme === "light" ? "text-gray-900"                : "text-amber-950";
+  const textSub  = theme === "dark" ? "text-slate-400"                      : theme === "light" ? "text-gray-500"                : "text-amber-700";
+  const itemBg   = theme === "dark" ? "bg-slate-800/60 border-slate-700/60" : theme === "light" ? "bg-gray-50 border-gray-200"   : "bg-amber-100/60 border-amber-200";
+  const btnCtrl  = theme === "dark" ? "bg-slate-700 hover:bg-slate-600 text-slate-200" : theme === "light" ? "bg-gray-200 hover:bg-gray-300 text-gray-700" : "bg-amber-200 hover:bg-amber-300 text-amber-900";
+  const divider  = theme === "dark" ? "border-slate-700" : theme === "light" ? "border-gray-200" : "border-amber-200";
+  const inputBg  = theme === "dark" ? "bg-slate-800 border-slate-600 text-slate-100 placeholder:text-slate-500" : theme === "light" ? "bg-gray-50 border-gray-300 text-gray-900 placeholder:text-gray-400" : "bg-white border-amber-300 text-amber-900 placeholder:text-amber-400";
+
+  const modeLabel =
+    orderMode === "takeaway" ? "Retiro en el local"
+    : orderMode === "delivery" ? "Delivery a domicilio"
+    : orderMode === "dinein"   ? "Consumir en el local"
+    : orderMode === "custom"   ? (customMode.trim() || "Modalidad personalizada")
+    : null;
 
   function handleCheckout() {
-    if (!waBase && typeof window === "undefined") return;
-    const lines = cart.map(
-      (item) =>
-        `• ${item.qty}x ${item.name}${item.price ? ` - ${formatMoney(item.price * item.qty, currencySymbol)}` : ""}`
+    if (typeof window === "undefined") return;
+    const lines = cart.map((item) =>
+      `• ${item.qty}x ${item.name}${item.price ? ` - ${formatMoney(item.price * item.qty, currencySymbol)}` : ""}`
     );
     const totalLine = cartTotal > 0 ? `\nTotal: ${formatMoney(cartTotal, currencySymbol)}` : "";
-    const menuUrl = typeof window !== "undefined" ? window.location.href : "";
-    const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:\n\n${lines.join("\n")}${totalLine}\n\nMenú: ${menuUrl}`;
-
+    const modeLine  = modeLabel ? `\nModalidad: ${modeLabel}` : "";
+    const dateLine  = orderDate
+      ? `\nFecha: ${new Date(orderDate).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}`
+      : "";
+    const noteLine  = note.trim() ? `\nNota: ${note.trim()}` : "";
+    const menuUrl   = window.location.href;
+    const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:${modeLine}${dateLine}\n\n${lines.join("\n")}${totalLine}${noteLine}\n\nMenú: ${menuUrl}`;
     const base = waBase ?? "https://wa.me/";
     window.open(buildWaLink(base, msg), "_blank", "noopener,noreferrer");
   }
@@ -294,25 +331,47 @@ function CartDrawer({
       onClick={onClose}
     >
       <div
-        className={`w-full md:max-w-md max-h-[85vh] flex flex-col rounded-t-2xl md:rounded-2xl border-t md:border ${cardBg} ${textMain} shadow-2xl`}
+        className={`w-full md:max-w-md max-h-[90dvh] flex flex-col rounded-t-2xl md:rounded-2xl border-t md:border ${cardBg} ${textMain} shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className={`flex items-center justify-between px-5 py-4 border-b ${theme === "dark" ? "border-slate-700" : theme === "light" ? "border-gray-200" : "border-amber-200"}`}>
+        <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <div>
             <h2 className="text-lg font-bold">Tu pedido</h2>
             <p className={`text-xs ${textSub}`}>
               {cartCount === 0 ? "Sin productos" : `${cartCount} ${cartCount === 1 ? "producto" : "productos"}`}
             </p>
           </div>
-          <button
-            onClick={onClose}
-            className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${btnCtrl}`}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-2">
+            {cart.length > 0 && (
+              clearConfirm ? (
+                <button
+                  onClick={() => { onClear(); setClearConfirm(false); }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white transition-colors animate-pulse"
+                >
+                  ¿Confirmar?
+                </button>
+              ) : (
+                <button
+                  onClick={() => setClearConfirm(true)}
+                  className={`h-8 px-3 rounded-lg flex items-center gap-1.5 text-xs font-medium transition-colors ${btnCtrl}`}
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  Limpiar
+                </button>
+              )
+            )}
+            <button
+              onClick={onClose}
+              className={`h-8 w-8 rounded-full flex items-center justify-center transition-colors ${btnCtrl}`}
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* Items */}
@@ -334,23 +393,11 @@ function CartDrawer({
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => onRemove(item.id)}
-                    className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}
-                  >
-                    −
-                  </button>
+                  <button onClick={() => onRemove(item.id)} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}>−</button>
                   <span className="w-5 text-center text-sm font-semibold">{item.qty}</span>
-                  <button
-                    onClick={() => onAdd(item.id)}
-                    className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
-                  >
-                    +
-                  </button>
+                  <button onClick={() => onAdd(item.id)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
                   {item.price != null && (
-                    <div className="w-20 text-right text-sm font-semibold">
-                      {formatMoney(item.price * item.qty, currencySymbol)}
-                    </div>
+                    <div className="w-20 text-right text-sm font-semibold">{formatMoney(item.price * item.qty, currencySymbol)}</div>
                   )}
                 </div>
               </div>
@@ -360,25 +407,85 @@ function CartDrawer({
 
         {/* Footer */}
         {cart.length > 0 && (
-          <div className={`px-5 py-4 border-t space-y-3 ${theme === "dark" ? "border-slate-700" : theme === "light" ? "border-gray-200" : "border-amber-200"}`}>
+          <div className={`px-5 py-4 border-t space-y-4 overflow-y-auto ${divider}`} style={{ maxHeight: "55vh" }}>
+
+            {/* ── Modalidad ── */}
+            <div>
+              <p className={`text-xs font-bold uppercase tracking-wider mb-2.5 ${textSub}`}>¿Cómo lo recibís?</p>
+              <div className="grid grid-cols-2 gap-2">
+                {ORDER_MODES.map(({ id, icon, label }) => (
+                  <button
+                    key={id}
+                    onClick={() => setOrderMode(id)}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold border transition-all ${
+                      orderMode === id
+                        ? "bg-emerald-600 border-emerald-500 text-white shadow-md shadow-emerald-500/20"
+                        : `${btnCtrl} border-transparent`
+                    }`}
+                  >
+                    <span>{icon}</span>{label}
+                  </button>
+                ))}
+              </div>
+              {orderMode === "custom" && (
+                <input
+                  value={customMode}
+                  onChange={(e) => setCustomMode(e.target.value)}
+                  placeholder="Describí tu modalidad..."
+                  className={`mt-2 w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputBg}`}
+                />
+              )}
+            </div>
+
+            {/* ── Fecha/hora (configurable) ── */}
+            {dateEnabled && orderMode && (
+              <div>
+                <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${textSub}`}>¿Para cuándo?</p>
+                <input
+                  type="datetime-local"
+                  value={orderDate}
+                  onChange={(e) => setOrderDate(e.target.value)}
+                  className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputBg}`}
+                />
+              </div>
+            )}
+
+            {/* ── Nota ── */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className={`text-xs font-bold uppercase tracking-wider ${textSub}`}>
+                  Nota <span className="font-normal opacity-60 normal-case tracking-normal">(opcional)</span>
+                </p>
+                <span className={`text-xs ${textSub} opacity-50`}>{note.length}/280</span>
+              </div>
+              <textarea
+                value={note}
+                onChange={(e) => { if (e.target.value.length <= 280) setNote(e.target.value); }}
+                rows={2}
+                placeholder="Ej: sin cebolla, alergia al maní..."
+                className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none ${inputBg}`}
+              />
+            </div>
+
+            {/* ── Total ── */}
             {cartTotal > 0 && (
               <div className="flex items-center justify-between">
                 <span className={`text-sm font-medium ${textSub}`}>Total estimado</span>
                 <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
               </div>
             )}
+
+            {/* ── CTA ── */}
             <button
               onClick={handleCheckout}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-3.5 text-sm font-semibold text-white transition-colors shadow-lg shadow-emerald-500/20"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
               </svg>
               Enviar pedido por WhatsApp
             </button>
-            <p className={`text-center text-xs ${textSub}`}>
-              Se abrirá WhatsApp con tu pedido listo para enviar
-            </p>
+            <p className={`text-center text-xs pb-1 ${textSub}`}>Se abrirá WhatsApp con tu pedido listo para enviar</p>
           </div>
         )}
       </div>
@@ -855,6 +962,7 @@ export default function PublicMenuClient({
       secondaryColor: info.menuConfig?.secondaryColor || null,
       currencySymbol: symbolFromCurrencyLabel(info.menuConfig?.currency),
       reviewsEnabled: info.menuConfig?.reviewsEnabled !== false,
+      orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
     };
   }, [business]);
 
@@ -963,56 +1071,19 @@ export default function PublicMenuClient({
           }}
           onRemove={removeFromCart}
           onClose={() => setCartOpen(false)}
+          onClear={() => setCart([])}
           waBase={waBase}
           businessName={business.name}
           currencySymbol={businessInfo.currencySymbol}
+          dateEnabled={businessInfo.orderDateEnabled}
           theme={theme}
         />
       )}
 
-      {/* Sticky category tabs */}
-      {(filteredSuperCategories.length > 0 || filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
-        <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-              {filteredSuperCategories.map((sc) => (
-                <button
-                  key={`sc-${sc.id}`}
-                  type="button"
-                  onClick={() => document.getElementById(`sc-${sc.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-5 py-2.5 text-base font-bold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                >
-                  {sc.name}
-                </button>
-              ))}
-              {filteredCategories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                >
-                  {c.name}
-                </button>
-              ))}
-              {filteredUngrouped.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                >
-                  Otros
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="mx-auto max-w-6xl px-4 pt-8">
 
         {/* ── Header ── */}
-        <header className="space-y-4 mb-8">
+        <header className="space-y-4 pb-8">
           {/* Hero banner */}
           <div
             className="relative w-full rounded-2xl overflow-hidden"
@@ -1141,6 +1212,48 @@ export default function PublicMenuClient({
             className={`w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/50 ${t.input}`}
           />
         </header>
+      </div>
+
+      {/* Sticky category tabs — after header, sticks on scroll */}
+      {(filteredSuperCategories.length > 0 || filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
+        <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
+          <div className="mx-auto max-w-6xl px-4">
+            <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+              {filteredSuperCategories.map((sc) => (
+                <button
+                  key={`sc-${sc.id}`}
+                  type="button"
+                  onClick={() => document.getElementById(`sc-${sc.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-bold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  {sc.name}
+                </button>
+              ))}
+              {filteredCategories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  {c.name}
+                </button>
+              ))}
+              {filteredUngrouped.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("cat-ungrouped")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  Otros
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-6xl px-4 pb-8">
 
         {/* No results */}
         {searchQuery && filteredSuperCategories.length === 0 && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
