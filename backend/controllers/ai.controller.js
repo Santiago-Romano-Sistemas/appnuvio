@@ -275,7 +275,7 @@ async function executeTool(name, args, businessId, business = null) {
         return { success: false, error: "Necesito el nombre de la categoría y de la categoría superior" };
       }
       if (!prisma.superCategory) return { success: false, error: "Función aún no disponible. Contactá al soporte." };
-
+//asdasd
       const cat = await prisma.category.findFirst({
         where: { businessId, name: { contains: categoryName, mode: "insensitive" } },
       });
