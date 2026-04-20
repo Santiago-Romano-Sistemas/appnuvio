@@ -816,6 +816,7 @@ export default function PublicMenuClient({
   ungroupedProducts: MenuProduct[];
 }) {
   const tracked = useRef(false);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (tracked.current || !slug) return;
@@ -1218,17 +1219,29 @@ export default function PublicMenuClient({
       {(filteredSuperCategories.length > 0 || filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
         <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
           <div className="mx-auto max-w-6xl px-4">
-            <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-              {filteredSuperCategories.map((sc) => (
-                <button
-                  key={`sc-${sc.id}`}
-                  type="button"
-                  onClick={() => document.getElementById(`sc-${sc.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className={`shrink-0 border px-5 py-2.5 text-base font-bold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
-                >
-                  {sc.name}
-                </button>
-              ))}
+            <div
+              ref={tabsRef}
+              className="flex gap-1.5 overflow-x-auto py-2.5"
+              style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+              onWheel={(e) => {
+                if (tabsRef.current && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+                  e.preventDefault();
+                  tabsRef.current.scrollLeft += e.deltaY;
+                }
+              }}
+            >
+              {filteredSuperCategories.flatMap((sc) =>
+                sc.categories.map((c) => (
+                  <button
+                    key={`sc-cat-${c.id}`}
+                    type="button"
+                    onClick={() => document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                  >
+                    {c.name}
+                  </button>
+                ))
+              )}
               {filteredCategories.map((c) => (
                 <button
                   key={c.id}

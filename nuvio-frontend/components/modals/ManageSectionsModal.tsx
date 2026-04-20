@@ -10,6 +10,7 @@ import {
   deleteSection,
   type Section,
 } from "@/lib/api";
+import { SortableList } from "@/components/ui/SortableList";
 
 type Props = {
   categoryId: number;
@@ -117,6 +118,22 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
     setEditSortOrder("");
   }
 
+  async function persistSectionOrder(next: Section[]) {
+    const normalized = next.map((s, idx) => ({ ...s, sortOrder: idx + 1 }));
+    setSections(normalized);
+    const changed = normalized.filter((s, idx) => {
+      const old = sections[idx];
+      return old?.id !== s.id || (old?.sortOrder ?? 0) !== s.sortOrder;
+    });
+    if (changed.length === 0) return;
+    try {
+      await Promise.all(normalized.map(s => updateSection(s.id, { sortOrder: s.sortOrder })));
+      notify.success("Orden actualizado ✅");
+    } catch (err: any) {
+      notify.error(err.message || "Error al guardar el orden");
+    }
+  }
+
   if (!isOpen) return null;
 
   return (
@@ -190,10 +207,15 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
                 No hay secciones creadas. Creá una para organizar tus productos.
               </p>
             ) : (
-              <div className="space-y-2">
-                {sections.map((section) => (
+              <SortableList
+                items={sections}
+                getId={s => s.id}
+                dragGroup="sections"
+                onReorder={persistSectionOrder}
+                className="space-y-2"
+                renderItem={({ item: section, draggableProps, handleProps }) => (
                   <div
-                    key={section.id}
+                    {...draggableProps}
                     className="bg-slate-800/50 rounded-lg border border-slate-700 p-3"
                   >
                     {editingId === section.id ? (
@@ -235,6 +257,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
                     ) : (
                       // Modo vista
                       <div className="flex items-center justify-between">
+                        <span {...handleProps} className="cursor-grab select-none text-slate-500 hover:text-slate-300 px-1 mr-1">≡</span>
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-medium text-slate-100">
@@ -271,8 +294,8 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
                       </div>
                     )}
                   </div>
-                ))}
-              </div>
+                )}
+              />
             )}
           </div>
         </div>

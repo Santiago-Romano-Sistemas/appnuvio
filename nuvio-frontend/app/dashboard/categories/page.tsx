@@ -20,6 +20,7 @@ import {
   listProducts,
   type Category, type SuperCategory,
 } from "@/lib/api";
+import { SortableList } from "@/components/ui/SortableList";
 
 const MySwal = withReactContent(Swal);
 
@@ -50,6 +51,9 @@ export default function CategoriesPage() {
   const [editCatSortOrder, setEditCatSortOrder] = useState("1");
   const [editCatImageUrl, setEditCatImageUrl] = useState("");
   const [editCatSuperCategoryId, setEditCatSuperCategoryId] = useState<string>("");
+
+  // Quick move
+  const [movingCatId, setMovingCatId] = useState<number | null>(null);
 
   // Edit super category panel
   const [editingSuperCatId, setEditingSuperCatId] = useState<number | null>(null);
@@ -188,6 +192,56 @@ export default function CategoriesPage() {
       setEditingSuperCatId(null);
     } catch (e: any) { notify.error(e?.message || "Error actualizando."); }
     finally { setLoading(false); }
+  }
+
+  // ── Quick move to super category ─────────────────────────────────────────
+  async function quickMoveCat(cat: Category, superCategoryId: string) {
+    try {
+      const updated = await updateCategory(cat.id, {
+        superCategoryId: superCategoryId ? Number(superCategoryId) : null,
+      } as any);
+      setCategories(p => p.map(c => c.id === cat.id ? updated : c));
+      notify.success("Categoría movida ✅");
+    } catch (e: any) {
+      notify.error(e?.message || "Error al mover la categoría");
+    } finally {
+      setMovingCatId(null);
+    }
+  }
+
+  // ── Reorder ───────────────────────────────────────────────────────────────
+  async function persistSuperCatOrder(next: SuperCategory[]) {
+    const normalized = next.map((sc, idx) => ({ ...sc, sortOrder: idx + 1 }));
+    setSuperCategories(prev => prev.map(sc => {
+      const found = normalized.find(x => x.id === sc.id);
+      return found ? { ...sc, sortOrder: found.sortOrder } : sc;
+    }));
+    const changed = normalized.filter(sc => {
+      const old = superCategories.find(x => x.id === sc.id);
+      return (old?.sortOrder ?? 0) !== sc.sortOrder;
+    });
+    if (changed.length === 0) return;
+    try {
+      await Promise.all(changed.map(sc => updateSuperCategory(sc.id, { sortOrder: sc.sortOrder })));
+      notify.success("Orden actualizado ✅");
+    } catch (e: any) { notify.error(e?.message || "Error al guardar el orden"); }
+  }
+
+  async function persistCatOrder(next: Category[]) {
+    const normalized = next.map((c, idx) => ({ ...c, sortOrder: idx + 1 }));
+    setCategories(prev => prev.map(c => {
+      const found = normalized.find(x => x.id === c.id);
+      return found ? { ...c, sortOrder: found.sortOrder } : c;
+    }));
+    const changed = normalized.filter(c => {
+      const old = categories.find(x => x.id === c.id);
+      return (old?.sortOrder ?? 0) !== c.sortOrder;
+    });
+    if (changed.length === 0) return;
+    try {
+      await Promise.all(changed.map(c => updateCategory(c.id, { sortOrder: c.sortOrder } as any)));
+      notify.success("Orden actualizado ✅");
+    } catch (e: any) { notify.error(e?.message || "Error al guardar el orden"); }
   }
 
   // ── Toggle / Delete ───────────────────────────────────────────────────────
@@ -387,12 +441,18 @@ export default function CategoriesPage() {
                 <h2 className="text-sm font-bold text-indigo-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                   <span>📂</span> Categorías superiores
                 </h2>
-                <div className="space-y-2">
-                  {[...activeSuperCats, ...inactiveSuperCats].map(sc => {
+                <SortableList
+                  items={[...activeSuperCats, ...inactiveSuperCats]}
+                  getId={sc => sc.id}
+                  dragGroup="super-categories"
+                  onReorder={persistSuperCatOrder}
+                  className="space-y-2"
+                  renderItem={({ item: sc, draggableProps, handleProps }) => {
                     const assignedCats = categories.filter(c => c.superCategoryId === sc.id);
                     return (
-                      <div key={sc.id} className={`rounded-2xl border transition-colors ${editingSuperCatId === sc.id ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"}`}>
+                      <div {...draggableProps} className={`rounded-2xl border transition-colors ${editingSuperCatId === sc.id ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"}`}>
                         <div className="flex items-center gap-3 p-4">
+                          <span {...handleProps} className="cursor-grab select-none text-slate-500 hover:text-slate-300 px-1">≡</span>
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${sc.isActive ? "bg-indigo-900/40 border border-indigo-700/40" : "bg-slate-800 border border-slate-700"}`}>
                             📂
                           </div>
@@ -439,8 +499,8 @@ export default function CategoriesPage() {
                         )}
                       </div>
                     );
-                  })}
-                </div>
+                  }}
+                />
               </div>
             )}
 
@@ -453,15 +513,21 @@ export default function CategoriesPage() {
               {categories.length === 0 ? (
                 <Card><p className="text-sm text-slate-400">No hay categorías creadas.</p></Card>
               ) : (
-                <div className="space-y-2">
-                  {[...activeCats, ...inactiveCats].map(cat => {
+                <SortableList
+                  items={[...activeCats, ...inactiveCats]}
+                  getId={cat => cat.id}
+                  dragGroup="categories"
+                  onReorder={persistCatOrder}
+                  className="space-y-2"
+                  renderItem={({ item: cat, draggableProps, handleProps }) => {
                     const imgSrc = cat.imageUrl ? resolveMediaUrl(cat.imageUrl) : null;
                     const superCat = superCategories.find(sc => sc.id === cat.superCategoryId);
                     const prodCount = catProductCount[cat.id] ?? 0;
                     const isEditing = editingCatId === cat.id;
                     return (
-                      <div key={cat.id} className={`rounded-2xl border transition-colors ${isEditing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"}`}>
+                      <div {...draggableProps} className={`rounded-2xl border transition-colors ${isEditing ? "border-indigo-500/40 bg-slate-900/80" : "border-slate-800 bg-slate-950/40"}`}>
                         <div className="flex items-center gap-3 p-4">
+                          <span {...handleProps} className="cursor-grab select-none text-slate-500 hover:text-slate-300 px-1">≡</span>
                           {imgSrc ? (
                             <img src={imgSrc} alt={cat.name} className="h-12 w-12 rounded-xl object-cover border border-slate-800 shrink-0" />
                           ) : (
@@ -520,6 +586,26 @@ export default function CategoriesPage() {
                           <div className="flex flex-wrap gap-2 px-4 pb-4 border-t border-slate-800/40 pt-3">
                             <button onClick={() => startCatEdit(cat)} className="h-8 px-3 rounded-xl border border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 transition-all">✏️ Editar</button>
                             <button onClick={() => { setSelectedCategory(cat); setSectionsModalOpen(true); }} className="h-8 px-3 rounded-xl border border-blue-800/60 bg-blue-950/30 text-xs text-blue-300 hover:bg-blue-950/60 transition-all">🗂️ Subcategorías</button>
+                            {superCategories.length > 0 && (
+                              movingCatId === cat.id ? (
+                                <select
+                                  autoFocus
+                                  defaultValue={cat.superCategoryId ? String(cat.superCategoryId) : ""}
+                                  onChange={e => quickMoveCat(cat, e.target.value)}
+                                  onBlur={() => setMovingCatId(null)}
+                                  className="h-8 rounded-xl bg-slate-800 border border-indigo-600 px-2 text-xs text-white outline-none"
+                                >
+                                  <option value="">— Sin categoría superior —</option>
+                                  {superCategories.map(sc => (
+                                    <option key={sc.id} value={sc.id}>{sc.name}</option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <button onClick={() => setMovingCatId(cat.id)} className="h-8 px-3 rounded-xl border border-indigo-800/60 bg-indigo-950/30 text-xs text-indigo-300 hover:bg-indigo-950/60 transition-all">
+                                  📂 Mover a...
+                                </button>
+                              )
+                            )}
                             <button onClick={() => toggleCat(cat)} className={`h-8 px-3 rounded-xl border text-xs transition-all ${cat.isActive ? "border-amber-800/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60" : "border-emerald-800/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"}`}>
                               {cat.isActive ? "⏸ Desactivar" : "▶ Activar"}
                             </button>
@@ -528,8 +614,8 @@ export default function CategoriesPage() {
                         )}
                       </div>
                     );
-                  })}
-                </div>
+                  }}
+                />
               )}
             </div>
           </div>
