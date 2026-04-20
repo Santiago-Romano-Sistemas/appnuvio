@@ -17,9 +17,10 @@ type Props = {
   categoryName: string;
   isOpen: boolean;
   onClose: () => void;
+  allCategories?: { id: number; name: string }[];
 };
 
-export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose }: Props) {
+export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose, allCategories = [] }: Props) {
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -31,6 +32,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editSortOrder, setEditSortOrder] = useState("");
+  const [movingId, setMovingId] = useState<number | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -116,6 +118,18 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
     setEditingId(null);
     setEditName("");
     setEditSortOrder("");
+  }
+
+  async function quickMoveSection(sectionId: number, newCategoryId: string) {
+    try {
+      await updateSection(sectionId, { categoryId: Number(newCategoryId) } as any);
+      notify.success("Subcategoría movida ✅");
+      await loadSections();
+    } catch (err: any) {
+      notify.error(err.message || "Error al mover la subcategoría");
+    } finally {
+      setMovingId(null);
+    }
   }
 
   async function persistSectionOrder(next: Section[]) {
@@ -277,13 +291,35 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose 
                             Orden: {section.sortOrder} · ID: {section.id}
                           </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap justify-end">
                           <button
                             onClick={() => startEdit(section)}
                             className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                           >
                             Editar
                           </button>
+                          {allCategories.length > 1 && (
+                            movingId === section.id ? (
+                              <select
+                                autoFocus
+                                defaultValue={categoryId}
+                                onChange={e => quickMoveSection(section.id, e.target.value)}
+                                onBlur={() => setMovingId(null)}
+                                className="rounded-lg bg-slate-800 border border-indigo-600 px-2 text-xs text-white outline-none"
+                              >
+                                {allCategories.map(c => (
+                                  <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <button
+                                onClick={() => setMovingId(section.id)}
+                                className="rounded-lg border border-indigo-800/60 bg-indigo-950/30 px-3 py-1.5 text-sm text-indigo-300 hover:bg-indigo-950/60"
+                              >
+                                📂 Mover a...
+                              </button>
+                            )
+                          )}
                           <button
                             onClick={() => handleDelete(section.id)}
                             className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"

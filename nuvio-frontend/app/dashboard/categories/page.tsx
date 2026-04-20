@@ -628,6 +628,7 @@ export default function CategoriesPage() {
           categoryName={selectedCategory.name}
           isOpen={sectionsModalOpen}
           onClose={() => { setSectionsModalOpen(false); setSelectedCategory(null); }}
+          allCategories={categories.map(c => ({ id: c.id, name: c.name }))}
         />
       )}
     </PageShell>

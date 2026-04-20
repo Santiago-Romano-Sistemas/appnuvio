@@ -112,7 +112,7 @@ export async function createSection(req, res) {
 export async function updateSection(req, res) {
   try {
     const id = Number(req.params.id);
-    const { name, sortOrder, isActive } = req.body;
+    const { name, sortOrder, isActive, categoryId } = req.body;
 
     if (Number.isNaN(id)) {
       return res.status(400).json({ message: "ID inválido" });
@@ -135,6 +135,7 @@ export async function updateSection(req, res) {
         name: name !== undefined ? String(name).trim() : undefined,
         sortOrder: sortOrder !== undefined ? Number(sortOrder) : undefined,
         isActive: isActive !== undefined ? Boolean(isActive) : undefined,
+        categoryId: categoryId !== undefined ? Number(categoryId) : undefined,
       },
     });
 
