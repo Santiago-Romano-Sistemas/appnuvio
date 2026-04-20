@@ -27,11 +27,24 @@ export const categoryCreateSchema = z.object({
   imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
   sortOrder: intField(0, 10000).optional(),
   isActive: z.boolean().optional(),
+  superCategoryId: intField(1, 1_000_000_000).nullable().optional(),
 });
 
 export const categoryUpdateSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
+  sortOrder: intField(0, 10000).optional(),
+  isActive: z.boolean().optional(),
+  superCategoryId: intField(1, 1_000_000_000).nullable().optional(),
+});
+
+export const superCategoryCreateSchema = z.object({
+  name: z.string().trim().min(1, "name es obligatorio").max(120),
+  sortOrder: intField(0, 10000).optional(),
+});
+
+export const superCategoryUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
   sortOrder: intField(0, 10000).optional(),
   isActive: z.boolean().optional(),
 });

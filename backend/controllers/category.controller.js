@@ -56,7 +56,7 @@ export const listCategories = async (req, res) => {
 export const createCategory = async (req, res) => {
   try {
     const businessId = Number(req.params.businessId);
-    const { name, imageUrl, sortOrder } = req.body;
+    const { name, imageUrl, sortOrder, superCategoryId } = req.body;
 
     if (!businessId) return res.status(400).json({ message: "businessId inválido" });
     if (!name || !String(name).trim()) return res.status(400).json({ message: "name es obligatorio" });
@@ -70,6 +70,7 @@ export const createCategory = async (req, res) => {
         imageUrl: imageUrl ?? null,
         sortOrder: typeof sortOrder === "number" ? sortOrder : 0,
         isActive: true,
+        superCategoryId: superCategoryId ? Number(superCategoryId) : null,
       },
     });
 
@@ -98,7 +99,7 @@ export const updateCategory = async (req, res) => {
 
     await assertCanAccessBusiness(req, existing.businessId);
 
-    const { name, imageUrl, sortOrder, isActive } = req.body;
+    const { name, imageUrl, sortOrder, isActive, superCategoryId } = req.body;
 
     const category = await prisma.category.update({
       where: { id },
@@ -107,6 +108,9 @@ export const updateCategory = async (req, res) => {
         imageUrl: imageUrl === undefined ? undefined : imageUrl,
         sortOrder: sortOrder === undefined ? undefined : sortOrder,
         isActive: typeof isActive === "boolean" ? isActive : undefined,
+        superCategoryId: superCategoryId === undefined
+          ? undefined
+          : superCategoryId === null ? null : Number(superCategoryId),
       },
     });
 

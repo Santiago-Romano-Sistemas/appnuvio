@@ -114,10 +114,11 @@ model Business {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  categories Category[]
-  sections   Section[]
-  products   Product[]
-  orders     Order[]
+  categories      Category[]
+  superCategories SuperCategory[]
+  sections        Section[]
+  products        Product[]
+  orders          Order[]
   
   // Relaciones de analytics
   menuViews     MenuView[]
@@ -128,21 +129,42 @@ model Business {
   promotions    Promotion[]
 }
 
+model SuperCategory {
+  id         Int      @id @default(autoincrement())
+  business   Business @relation(fields: [businessId], references: [id])
+  businessId Int
+  name       String
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  categories Category[]
+
+  @@index([businessId])
+}
+
 model Category {
   id         Int      @id @default(autoincrement())
   business   Business @relation(fields: [businessId], references: [id])
   businessId Int
   name       String
 
-  imageUrl  String?
-  sortOrder Int     @default(0)
-  isActive  Boolean @default(true)
+  imageUrl        String?
+  sortOrder       Int     @default(0)
+  isActive        Boolean @default(true)
+
+  superCategory   SuperCategory? @relation(fields: [superCategoryId], references: [id], onDelete: SetNull)
+  superCategoryId Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
   sections Section[]
   products Product[]
+
+  @@index([superCategoryId])
 }
 
 model Section {

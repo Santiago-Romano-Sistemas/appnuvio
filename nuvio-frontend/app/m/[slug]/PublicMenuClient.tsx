@@ -697,12 +697,14 @@ export default function PublicMenuClient({
   slug,
   business,
   waBase,
+  superCategories = [],
   categories,
   ungroupedProducts,
 }: {
   slug: string;
   business: MenuBusiness & { [key: string]: any };
   waBase: string | null;
+  superCategories?: import("./types").MenuSuperCategory[];
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
 }) {
@@ -754,9 +756,13 @@ export default function PublicMenuClient({
   }
 
   // ── Theme & UI state ──
+  // Super cat open key: use large negative to avoid collision with cat ids
+  const scKey = (scId: number) => -(scId + 10000);
+
   const [open, setOpen] = useState<Record<number, boolean>>(() => {
     const initial: Record<number, boolean> = {};
-    categories.forEach((c, idx) => (initial[c.id] = idx === 0));
+    superCategories.forEach((sc, idx) => { initial[scKey(sc.id)] = idx === 0; });
+    if (superCategories.length === 0) categories.forEach((c, idx) => (initial[c.id] = idx === 0));
     if (ungroupedProducts.length) initial[-1] = true;
     return initial;
   });
@@ -776,20 +782,38 @@ export default function PublicMenuClient({
   const [customSecondary, setCustomSecondary] = useState(false);
 
   const allOpen = useMemo(() => {
+    const scAll = superCategories.length ? superCategories.every((sc) => open[scKey(sc.id)] === true) : true;
     const catAll = categories.length ? categories.every((c) => open[c.id] === true) : true;
     const otherAll = ungroupedProducts.length ? open[-1] === true : true;
-    return catAll && otherAll;
-  }, [categories, open, ungroupedProducts.length]);
+    return scAll && catAll && otherAll;
+  }, [superCategories, categories, open, ungroupedProducts.length]);
+
+  function filterCategory(cat: MenuCategory, query: string) {
+    return {
+      ...cat,
+      sections: cat.sections?.map((s) => ({ ...s, products: s.products.filter((p) => p.name.toLowerCase().includes(query)) })).filter((s) => s.products.length > 0),
+      products: cat.products.filter((p) => p.name.toLowerCase().includes(query)),
+    };
+  }
+
+  const filteredSuperCategories = useMemo(() => {
+    if (!searchQuery.trim()) return superCategories;
+    const query = searchQuery.toLowerCase();
+    return superCategories
+      .map((sc) => ({
+        ...sc,
+        categories: sc.categories
+          .map((c) => filterCategory(c, query))
+          .filter((c) => (c.sections && c.sections.length > 0) || c.products.length > 0),
+      }))
+      .filter((sc) => sc.categories.length > 0);
+  }, [superCategories, searchQuery]);
 
   const filteredCategories = useMemo(() => {
     if (!searchQuery.trim()) return categories;
     const query = searchQuery.toLowerCase();
     return categories
-      .map((cat) => ({
-        ...cat,
-        sections: cat.sections?.map((s) => ({ ...s, products: s.products.filter((p) => p.name.toLowerCase().includes(query)) })).filter((s) => s.products.length > 0),
-        products: cat.products.filter((p) => p.name.toLowerCase().includes(query)),
-      }))
+      .map((cat) => filterCategory(cat, query))
       .filter((c) => (c.sections && c.sections.length > 0) || c.products.length > 0);
   }, [categories, searchQuery]);
 
@@ -805,6 +829,7 @@ export default function PublicMenuClient({
 
   function setAll(nextOpen: boolean) {
     const m: Record<number, boolean> = {};
+    superCategories.forEach((sc) => (m[scKey(sc.id)] = nextOpen));
     categories.forEach((c) => (m[c.id] = nextOpen));
     if (ungroupedProducts.length) m[-1] = nextOpen;
     setOpen(m);
@@ -835,13 +860,15 @@ export default function PublicMenuClient({
 
   const featuredProducts = useMemo(() => {
     const all: MenuProduct[] = [];
-    categories.forEach((cat) => {
+    const addFromCat = (cat: MenuCategory) => {
       cat.sections?.forEach((s) => s.products.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); }));
       cat.products.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); });
-    });
+    };
+    superCategories.forEach((sc) => sc.categories.forEach(addFromCat));
+    categories.forEach(addFromCat);
     ungroupedProducts.forEach((p) => { if ((p as any).isFeatured && (p as any).isAvailable !== false) all.push(p); });
     return all;
-  }, [categories, ungroupedProducts]);
+  }, [superCategories, categories, ungroupedProducts]);
 
   function getContrastColor(hex?: string) {
     if (!hex) return "#ffffff";
@@ -944,10 +971,20 @@ export default function PublicMenuClient({
       )}
 
       {/* Sticky category tabs */}
-      {(filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
+      {(filteredSuperCategories.length > 0 || filteredCategories.length > 0 || filteredUngrouped.length > 0) && (
         <div className={`sticky top-0 z-30 ${t.bg} border-b ${t.footer}`} style={customBg ? { backgroundColor: primaryColor } : undefined}>
           <div className="mx-auto max-w-6xl px-4">
             <div className="flex gap-1.5 overflow-x-auto py-2.5" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+              {filteredSuperCategories.map((sc) => (
+                <button
+                  key={`sc-${sc.id}`}
+                  type="button"
+                  onClick={() => document.getElementById(`sc-${sc.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`shrink-0 border px-5 py-2.5 text-base font-bold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
+                >
+                  {sc.name}
+                </button>
+              ))}
               {filteredCategories.map((c) => (
                 <button
                   key={c.id}
@@ -1106,7 +1143,7 @@ export default function PublicMenuClient({
         </header>
 
         {/* No results */}
-        {searchQuery && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
+        {searchQuery && filteredSuperCategories.length === 0 && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
           <div className={`rounded-2xl border p-8 text-center ${t.card}`}>
             <p className="text-sm opacity-70">No se encontraron productos con "{searchQuery}"</p>
           </div>
@@ -1123,6 +1160,94 @@ export default function PublicMenuClient({
             onRemove={removeFromCart}
             getQty={getQty}
           />
+
+          {filteredSuperCategories.map((sc) => {
+            const scIsOpen = open[scKey(sc.id)] !== false;
+            return (
+              <section key={sc.id} id={`sc-${sc.id}`} className="scroll-mt-14 space-y-3">
+                {/* Super Category header */}
+                <button
+                  onClick={() => toggleCat(scKey(sc.id))}
+                  className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl border transition-colors ${t.card}`}
+                  style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <h2 className="text-2xl font-extrabold truncate">{sc.name}</h2>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>
+                      {sc.categories.length} {sc.categories.length === 1 ? "categoría" : "categorías"}
+                    </span>
+                    <svg className={`w-5 h-5 transition-transform ${scIsOpen ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </button>
+
+                {scIsOpen && (
+                  <div className="space-y-3 sm:pl-4 border-l-2 ml-2 sm:ml-4" style={{ borderColor: `${primaryColor}55` }}>
+                    {sc.categories.map((cat) => {
+                      const isOpen = open[cat.id] === true;
+                      const catImgSrc = resolveMediaUrl(cat.imageUrl);
+                      const totalProducts = (cat.sections?.reduce((s, sec) => s + sec.products.length, 0) ?? 0) + cat.products.length;
+                      return (
+                        <section key={cat.id} id={`cat-${cat.id}`} className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
+                          <button onClick={() => toggleCat(cat.id)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
+                            <div className="flex items-center gap-4 min-w-0">
+                              {catImgSrc ? (
+                                <img src={catImgSrc} alt={cat.name} className="h-16 w-16 rounded-2xl object-cover shrink-0 shadow-sm" />
+                              ) : (
+                                <div className={`h-16 w-16 rounded-2xl shrink-0 flex items-center justify-center text-2xl ${theme === "dark" ? "bg-slate-800/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>🏷️</div>
+                              )}
+                              <h3 className="text-xl font-bold truncate">{cat.name}</h3>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>{totalProducts}</span>
+                              <svg className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </div>
+                          </button>
+                          {isOpen && (
+                            <div>
+                              {cat.sections && cat.sections.length > 0 && cat.sections.map((section) => (
+                                <div key={section.id}>
+                                  <div className={`px-5 py-3.5 border-b border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
+                                    <h4 className="text-base font-bold">{section.name}</h4>
+                                  </div>
+                                  {section.products.length > 0 && (
+                                    <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
+                                      {section.products.map((p) => (
+                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              ))}
+                              {cat.products.length > 0 && (
+                                <>
+                                  {cat.sections && cat.sections.length > 0 && (
+                                    <div className={`px-5 py-3.5 border-b border-t border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
+                                      <h4 className="text-base font-bold">Sin subcategoría</h4>
+                                    </div>
+                                  )}
+                                  <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
+                                    {cat.products.map((p) => (
+                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                                    ))}
+                                  </ul>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
 
           {filteredUngrouped.length > 0 && (
             <section id="cat-ungrouped" className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>

@@ -33,8 +33,16 @@ export type MenuCategory = {
   name: string;
   imageUrl?: string | null;
   sortOrder?: number | null;
-  sections?: MenuSection[]; // ✨ NUEVO: secciones dentro de la categoría
-  products: MenuProduct[]; // Productos sin sección
+  superCategoryId?: number | null;
+  sections?: MenuSection[];
+  products: MenuProduct[];
+};
+
+export type MenuSuperCategory = {
+  id: number;
+  name: string;
+  sortOrder?: number | null;
+  categories: MenuCategory[];
 };
 
 export type MenuBusiness = {
@@ -60,6 +68,7 @@ export type MenuBusiness = {
 
 export type MenuResponse = {
   business: MenuBusiness;
+  superCategories?: MenuSuperCategory[];
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
 };

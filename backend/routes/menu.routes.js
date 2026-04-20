@@ -76,73 +76,68 @@ router.get("/:slug", async (req, res) => {
         .json({ message: "Menú no disponible para este negocio" });
     }
 
-    // Obtener categorías activas con secciones y productos
-    const categories = await prisma.category.findMany({
-      where: {
-        businessId: business.id,
-        isActive: true,
+    const productFilter = { status: "ACTIVE", isAvailable: true };
+    const productOrder = [{ isFeatured: "desc" }, { sortOrder: "asc" }];
+    const categoryInclude = {
+      sections: {
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+        include: { products: { where: productFilter, orderBy: productOrder } },
       },
-      orderBy: { sortOrder: "asc" },
+      products: { where: { ...productFilter, sectionId: null }, orderBy: productOrder },
+    };
+
+    function formatCategory(cat) {
+      return {
+        id: cat.id,
+        name: cat.name,
+        imageUrl: cat.imageUrl,
+        sortOrder: cat.sortOrder,
+        superCategoryId: cat.superCategoryId ?? null,
+        sections: cat.sections.map((s) => ({
+          id: s.id, name: s.name, sortOrder: s.sortOrder, products: s.products,
+        })),
+        products: cat.products,
+      };
+    }
+
+    function hasContent(cat) {
+      return cat.sections.some((s) => s.products.length > 0) || cat.products.length > 0;
+    }
+
+    // Super categorías activas con sus categorías anidadas
+    const rawSuperCategories = await prisma.superCategory.findMany({
+      where: { businessId: business.id, isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: {
-        sections: {
+        categories: {
           where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          include: {
-            products: {
-              where: { 
-                status: "ACTIVE",
-                isAvailable: true  // ✨ MÓDULO 5: Solo productos disponibles
-              },
-              orderBy: [
-                { isFeatured: "desc" },  // ✨ MÓDULO 5: Destacados primero
-                { sortOrder: "asc" }
-              ],
-            },
-          },
-        },
-        // Productos SIN sección
-        products: {
-          where: {
-            status: "ACTIVE",
-            isAvailable: true,  // ✨ MÓDULO 5: Solo productos disponibles
-            sectionId: null,
-          },
-          orderBy: [
-            { isFeatured: "desc" },  // ✨ MÓDULO 5: Destacados primero
-            { sortOrder: "asc" }
-          ],
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: categoryInclude,
         },
       },
     });
 
-    // Productos sin categoría (ungrouped)
+    // Categorías sin super categoría
+    const rawCategories = await prisma.category.findMany({
+      where: { businessId: business.id, isActive: true, superCategoryId: null },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: categoryInclude,
+    });
+
     const ungroupedProducts = await prisma.product.findMany({
-      where: {
-        businessId: business.id,
-        status: "ACTIVE",
-        isAvailable: true,  // ✨ MÓDULO 5: Solo productos disponibles
-        categoryId: null,
-      },
-      orderBy: [
-        { isFeatured: "desc" },  // ✨ MÓDULO 5: Destacados primero
-        { sortOrder: "asc" }
-      ],
+      where: { businessId: business.id, ...productFilter, categoryId: null },
+      orderBy: productOrder,
     });
 
-    // Formatear respuesta con secciones
-    const formattedCategories = categories.map((cat) => ({
-      id: cat.id,
-      name: cat.name,
-      imageUrl: cat.imageUrl,
-      sortOrder: cat.sortOrder,
-      sections: cat.sections.map((section) => ({
-        id: section.id,
-        name: section.name,
-        sortOrder: section.sortOrder,
-        products: section.products,
-      })),
-      products: cat.products,
-    }));
+    const superCategories = rawSuperCategories
+      .map((sc) => ({
+        id: sc.id, name: sc.name, sortOrder: sc.sortOrder,
+        categories: sc.categories.map(formatCategory).filter(hasContent),
+      }))
+      .filter((sc) => sc.categories.length > 0);
+
+    const categories = rawCategories.map(formatCategory).filter(hasContent);
 
     res.json({
       business: {
@@ -151,7 +146,6 @@ router.get("/:slug", async (req, res) => {
         slug: business.slug,
         whatsapp: business.whatsapp,
         address: business.address,
-        // MÓDULO 4: Incluir en respuesta
         description: business.description,
         logo: business.logo,
         instagram: business.instagram,
@@ -166,7 +160,8 @@ router.get("/:slug", async (req, res) => {
         alias: business.alias,
         mapEmbed: business.mapEmbed,
       },
-      categories: formattedCategories,
+      superCategories,
+      categories,
       ungroupedProducts,
     });
   } catch (error) {

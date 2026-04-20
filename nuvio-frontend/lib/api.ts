@@ -377,12 +377,21 @@ export async function adminUpdateUserEmail(userId: number, email: string): Promi
   CATEGORIES / PRODUCTS
 ========================= */
 
+export type SuperCategory = {
+  id: number;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  categories?: Category[];
+};
+
 export type Category = {
   id: number;
   name: string;
   imageUrl: string | null;
   isActive: boolean;
   sortOrder: number;
+  superCategoryId?: number | null;
 };
 
 // ✅ price puede venir number o string desde Prisma/JSON
@@ -468,6 +477,34 @@ export async function updateCategory(
 
 export async function deleteCategory(categoryId: number): Promise<void> {
   await apiFetch<void>(`/api/categories/${categoryId}`, { method: "DELETE" });
+}
+
+/** SUPER CATEGORIES **/
+export async function listSuperCategories(): Promise<{ superCategories: SuperCategory[] }> {
+  const business = await ensureBusinessCtx();
+  const raw = await apiFetch<any>(`/api/business/${business.id}/super-categories`);
+  return { superCategories: raw.superCategories ?? [] };
+}
+
+export async function createSuperCategory(input: { name: string; sortOrder?: number }): Promise<SuperCategory> {
+  const business = await ensureBusinessCtx();
+  const raw = await apiFetch<any>(`/api/business/${business.id}/super-categories`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return pickEntity<SuperCategory>(raw, "superCategory");
+}
+
+export async function updateSuperCategory(id: number, input: Partial<Pick<SuperCategory, "name" | "sortOrder" | "isActive">>): Promise<SuperCategory> {
+  const raw = await apiFetch<any>(`/api/super-categories/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return pickEntity<SuperCategory>(raw, "superCategory");
+}
+
+export async function deleteSuperCategory(id: number): Promise<void> {
+  await apiFetch<void>(`/api/super-categories/${id}`, { method: "DELETE" });
 }
 
 /** PRODUCTS **/
