@@ -129,6 +129,17 @@ export async function updateSection(req, res) {
 
     await assertCanAccessBusiness(req, existing.businessId);
 
+    // Validar que la categoría destino pertenece al mismo negocio
+    if (categoryId !== undefined) {
+      const targetCat = await prisma.category.findUnique({
+        where: { id: Number(categoryId) },
+        select: { businessId: true },
+      });
+      if (!targetCat || targetCat.businessId !== existing.businessId) {
+        return res.status(400).json({ message: "Categoría destino no válida" });
+      }
+    }
+
     const section = await prisma.section.update({
       where: { id },
       data: {
