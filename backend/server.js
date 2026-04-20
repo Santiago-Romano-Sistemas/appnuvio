@@ -4,6 +4,14 @@ import cors from "cors";
 import "dotenv/config";
 import cron from "node-cron";
 
+// Evitar que errores no capturados tiren abajo el proceso
+process.on("unhandledRejection", (reason) => {
+  console.error("[unhandledRejection]", reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("[uncaughtException]", err);
+});
+
 import path from "path";
 import prisma from "./prismaClient.js";
 import authRoutes from "./routes/auth.routes.js";
