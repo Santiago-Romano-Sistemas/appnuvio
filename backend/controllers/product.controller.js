@@ -699,11 +699,14 @@ export async function confirmImportProducts(req, res) {
         const productKey = `${categoryId}-${prod.productName.toLowerCase()}`;
         const existingProd = productKeyToData.get(productKey);
 
-        if (existingProd) {
+        if (existingProd && existingProd.id !== null) {
           const updateData = { description: prod.description || existingProd.description };
           if (prod.price !== null) updateData.price = toDecimal(prod.price);
           if (sectionId !== null) updateData.sectionId = sectionId;
           toUpdate.push({ id: existingProd.id, data: updateData });
+        } else if (existingProd && existingProd.id === null) {
+          // Duplicado dentro del mismo Excel (ya está en toCreate): saltar.
+          continue;
         } else {
           toCreate.push({
             businessId, categoryId, sectionId,

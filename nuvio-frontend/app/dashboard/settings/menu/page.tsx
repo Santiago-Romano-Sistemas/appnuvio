@@ -124,7 +124,9 @@ export default function MenuSettingsPage() {
   const [primaryColor, setPrimaryColor] = useState("#6366f1");
   const [cardColor, setCardColor] = useState("#0f172a");
   const [secondaryColor, setSecondaryColor] = useState("#10b981");
-  const [menuTheme, setMenuTheme] = useState<"dark" | "light" | "warm">("dark");
+  const [menuTheme, setMenuTheme] = useState<"dark" | "light" | "warm" | "custom">("dark");
+  const [productImageMode, setProductImageMode] = useState<"auto" | "all" | "none">("auto");
+  const [categoryImageMode, setCategoryImageMode] = useState<"auto" | "all" | "none">("auto");
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -179,8 +181,18 @@ export default function MenuSettingsPage() {
           setPrimaryColor(mc.primaryColor || "#6366f1");
           setCardColor(mc.cardColor || "#0f172a");
           setSecondaryColor(mc.secondaryColor || "#10b981");
-          setMenuTheme(mc.theme || "dark");
-          const { primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t, ...rest } = mc;
+          // Migración: el valor "warm" viejo estaba mal-etiquetado como "Personalizado".
+          // Si defaultCustom está activo, mostramos "custom"; si el valor guardado es "warm" sin defaultCustom, lo tratamos como custom.
+          if (mc.defaultCustom === true) {
+            setMenuTheme("custom");
+          } else if (mc.theme === "warm") {
+            setMenuTheme("custom");
+          } else {
+            setMenuTheme(mc.theme || "dark");
+          }
+          setProductImageMode(mc.productImageMode || "auto");
+          setCategoryImageMode(mc.categoryImageMode || "auto");
+          const { primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t, defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim, ...rest } = mc;
           setMenuConfigRest(rest);
         }
       } catch (e: any) {
@@ -250,7 +262,10 @@ export default function MenuSettingsPage() {
           primaryColor,
           cardColor,
           secondaryColor,
-          theme: menuTheme,
+          theme: menuTheme === "custom" ? "dark" : menuTheme,
+          defaultCustom: menuTheme === "custom",
+          productImageMode,
+          categoryImageMode,
         },
       } as any);
 
@@ -667,13 +682,42 @@ export default function MenuSettingsPage() {
                   <label className="block text-sm text-slate-300 mb-1">Tema predeterminado</label>
                   <select
                     value={menuTheme}
-                    onChange={(e) => setMenuTheme(e.target.value as "dark" | "light" | "warm")}
+                    onChange={(e) => setMenuTheme(e.target.value as "dark" | "light" | "warm" | "custom")}
                     className="w-full max-w-xs rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   >
                     <option value="dark">Oscuro 🌙</option>
                     <option value="light">Claro ☀️</option>
-                    <option value="warm">Personalizado 🎨</option>
+                    <option value="warm">Cálido ☕</option>
+                    <option value="custom">Personalizado 🎨</option>
                   </select>
+                  <p className="mt-1 text-xs text-slate-400">Al elegir "Personalizado" se aplican los colores configurados arriba como tema por defecto.</p>
+                </div>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="block text-sm text-slate-300 mb-1">Imágenes de productos</label>
+                    <select
+                      value={productImageMode}
+                      onChange={(e) => setProductImageMode(e.target.value as "auto" | "all" | "none")}
+                      className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    >
+                      <option value="auto">Solo si hay foto subida</option>
+                      <option value="all">Siempre mostrar espacio de foto</option>
+                      <option value="none">Sin fotos (solo texto)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm text-slate-300 mb-1">Imágenes de categorías</label>
+                    <select
+                      value={categoryImageMode}
+                      onChange={(e) => setCategoryImageMode(e.target.value as "auto" | "all" | "none")}
+                      className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                    >
+                      <option value="auto">Solo si hay foto subida</option>
+                      <option value="all">Siempre mostrar espacio de foto</option>
+                      <option value="none">Sin fotos (solo texto)</option>
+                    </select>
+                  </div>
                 </div>
               </Card>
             </div>

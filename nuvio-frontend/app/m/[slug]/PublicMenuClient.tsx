@@ -532,6 +532,7 @@ function ProductRow({
   businessId,
   theme,
   currencySymbol,
+  imageMode = "auto",
 }: {
   p: MenuProduct;
   qty: number;
@@ -541,9 +542,11 @@ function ProductRow({
   businessId: number;
   theme: Theme;
   currencySymbol: string;
+  imageMode?: "auto" | "all" | "none";
 }) {
   const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
+  const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
   const hasLabels = (p.labels?.length ?? 0) > 0;
   const hasDetail = !!(p.description || hasLabels);
 
@@ -555,7 +558,7 @@ function ProductRow({
       : "bg-amber-50/60 border-amber-200 hover:bg-amber-50";
 
   const textSub =
-    theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-400" : "text-amber-700";
+    theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-600" : "text-amber-800";
 
   const btnMinus =
     theme === "dark"
@@ -613,7 +616,13 @@ function ProductRow({
           {hasDetail && (
             <button
               onClick={onViewDetail}
-              className="self-start text-xs font-semibold text-slate-200 hover:text-white underline underline-offset-2 transition-colors"
+              className={`self-start text-xs font-semibold underline underline-offset-2 transition-colors ${
+                theme === "dark"
+                  ? "text-slate-300 hover:text-white"
+                  : theme === "light"
+                  ? "text-indigo-600 hover:text-indigo-700"
+                  : "text-amber-800 hover:text-amber-900"
+              }`}
             >
               Ver detalle →
             </button>
@@ -646,25 +655,27 @@ function ProductRow({
         </div>
 
         {/* Right: image */}
-        <button
-          onClick={onViewDetail}
-          className="w-28 sm:w-36 shrink-0 focus:outline-none relative overflow-hidden"
-          aria-label={`Ver detalle de ${p.name}`}
-        >
-          {imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={p.name}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-          ) : (
-            <div className={`absolute inset-0 flex items-center justify-center ${imgPlaceholder}`}>
-              <span className="text-3xl opacity-20">🍽️</span>
-            </div>
-          )}
-        </button>
+        {showImage && (
+          <button
+            onClick={onViewDetail}
+            className="w-28 sm:w-36 shrink-0 focus:outline-none relative overflow-hidden"
+            aria-label={`Ver detalle de ${p.name}`}
+          >
+            {imgSrc ? (
+              <img
+                src={imgSrc}
+                alt={p.name}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+            ) : (
+              <div className={`absolute inset-0 flex items-center justify-center ${imgPlaceholder}`}>
+                <span className="text-3xl opacity-20">🍽️</span>
+              </div>
+            )}
+          </button>
+        )}
       </div>
     </li>
   );
@@ -680,6 +691,7 @@ function ProductDetailModal({
   onClose,
   theme,
   currencySymbol,
+  imageMode = "auto",
 }: {
   p: MenuProduct;
   qty: number;
@@ -688,8 +700,10 @@ function ProductDetailModal({
   onClose: () => void;
   theme: Theme;
   currencySymbol: string;
+  imageMode?: "auto" | "all" | "none";
 }) {
   const imgSrc = resolveMediaUrl(p.imageUrl);
+  const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
   const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
 
   const cardBg = theme === "dark"
@@ -715,32 +729,50 @@ function ProductDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Imagen con overlay */}
-        <div className="relative w-full aspect-4/3 shrink-0 overflow-hidden">
-          {imgSrc ? (
-            <img src={imgSrc} alt={p.name} className="absolute inset-0 w-full h-full object-cover" />
-          ) : (
-            <div className={`absolute inset-0 flex items-center justify-center text-6xl ${theme === "dark" ? "bg-slate-800" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
-              🍽️
-            </div>
-          )}
-          {/* Degradado inferior */}
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/60 to-transparent" />
-          {/* Oferta badge */}
-          {p.isOnSale && (
-            <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
-              🔥 Oferta
-            </span>
-          )}
-          {/* Botón cerrar */}
-          <button
-            onClick={onClose}
-            className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+        {showImage ? (
+          <div className="relative w-full aspect-4/3 shrink-0 overflow-hidden">
+            {imgSrc ? (
+              <img src={imgSrc} alt={p.name} className="absolute inset-0 w-full h-full object-cover" />
+            ) : (
+              <div className={`absolute inset-0 flex items-center justify-center text-6xl ${theme === "dark" ? "bg-slate-800" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
+                🍽️
+              </div>
+            )}
+            {/* Degradado inferior */}
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/60 to-transparent" />
+            {/* Oferta badge */}
+            {p.isOnSale && (
+              <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
+                🔥 Oferta
+              </span>
+            )}
+            {/* Botón cerrar */}
+            <button
+              onClick={onClose}
+              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className="relative flex items-center justify-between px-5 pt-4 shrink-0">
+            {p.isOnSale ? (
+              <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-sm">
+                🔥 Oferta
+              </span>
+            ) : <span />}
+            <button
+              onClick={onClose}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
 
         {/* Contenido scrolleable */}
         <div className="flex-1 overflow-y-auto">
@@ -879,15 +911,32 @@ export default function PublicMenuClient({
 
   const defaultTheme = useMemo(() => {
     const config = (business as any).menuConfig;
+    // Si el negocio eligió "Personalizado" como default, elegimos la base (dark/light)
+    // según la luminosidad del color principal para que tabs/inputs/cards combinen.
+    if (config?.defaultCustom === true) {
+      const hex = String(config.primaryColor || "#0f172a").replace("#", "");
+      const h = hex.length === 3 ? hex.split("").map((c: string) => c + c).join("") : hex;
+      const bigint = parseInt(h, 16);
+      if (!Number.isNaN(bigint)) {
+        const r = (bigint >> 16) & 255;
+        const g = (bigint >> 8) & 255;
+        const b = bigint & 255;
+        const lum = (r * 299 + g * 587 + b * 114) / 1000;
+        return lum >= 160 ? "light" : "dark";
+      }
+    }
     if (config && typeof config === "object" && config.theme) return config.theme as Theme;
     return "dark";
   }, [business]);
 
+  const menuConfigRaw = (business as any).menuConfig || {};
+  const defaultCustom = menuConfigRaw?.defaultCustom === true;
+
   const [theme, setTheme] = useState<Theme>(defaultTheme);
-  const [customBg, setCustomBg] = useState(false);
-  const [customAll, setCustomAll] = useState(false);
-  const [customCard, setCustomCard] = useState(false);
-  const [customSecondary, setCustomSecondary] = useState(false);
+  const [customBg, setCustomBg] = useState(defaultCustom);
+  const [customAll, setCustomAll] = useState(defaultCustom);
+  const [customCard, setCustomCard] = useState(defaultCustom);
+  const [customSecondary, setCustomSecondary] = useState(defaultCustom);
 
   const allOpen = useMemo(() => {
     const scAll = superCategories.length ? superCategories.every((sc) => open[scKey(sc.id)] === true) : true;
@@ -1023,6 +1072,9 @@ export default function PublicMenuClient({
       currencySymbol: symbolFromCurrencyLabel(info.menuConfig?.currency),
       reviewsEnabled: info.menuConfig?.reviewsEnabled !== false,
       orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
+      defaultCustom: info.menuConfig?.defaultCustom === true,
+      productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
+      categoryImageMode: (info.menuConfig?.categoryImageMode as "auto" | "all" | "none") || "auto",
     };
   }, [business]);
 
@@ -1061,13 +1113,28 @@ export default function PublicMenuClient({
   const secondaryColor = businessInfo.secondaryColor || "#10b981";
   const secondaryTextColor = getContrastColor(secondaryColor);
 
+  // Base theme ideal para el modo Personalizado: claro si el primaryColor es luminoso.
+  const customBaseTheme = useMemo<Theme>(() => {
+    const hex = primaryColor.replace("#", "");
+    const h = hex.length === 3 ? hex.split("").map((c: string) => c + c).join("") : hex;
+    const bigint = parseInt(h, 16);
+    if (Number.isNaN(bigint)) return "dark";
+    const r = (bigint >> 16) & 255;
+    const g = (bigint >> 8) & 255;
+    const b = bigint & 255;
+    const lum = (r * 299 + g * 587 + b * 114) / 1000;
+    return lum >= 160 ? "light" : "dark";
+  }, [primaryColor]);
+
   const menuConfigVersion = useMemo(() => { try { return JSON.stringify((business as any).menuConfig || {}); } catch { return ""; } }, [business]);
 
   useEffect(() => {
     setCustomBg(customAll);
     setCustomCard(customAll);
     setCustomSecondary(customAll);
-  }, [customAll]);
+    // Cuando se activa Personalizado, alineamos la base (claro/oscuro) al color principal.
+    if (customAll) setTheme(customBaseTheme);
+  }, [customAll, customBaseTheme]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1118,6 +1185,7 @@ export default function PublicMenuClient({
           onClose={() => setDetailProduct(null)}
           theme={theme}
           currencySymbol={businessInfo.currencySymbol}
+          imageMode={businessInfo.productImageMode}
         />
       )}
 
@@ -1248,7 +1316,7 @@ export default function PublicMenuClient({
               ]).map(({ th, icon, label }) => (
                 <button
                   key={th}
-                  onClick={() => { setTheme(th); setCustomBg(false); setCustomCard(false); setCustomSecondary(false); }}
+                  onClick={() => { setTheme(th); setCustomAll(false); setCustomBg(false); setCustomCard(false); setCustomSecondary(false); }}
                   className={`flex items-center gap-1 px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${theme === th && !customAll ? (th === "dark" ? "bg-slate-700 border-slate-600 text-slate-100" : "bg-gray-200 border-gray-400 text-gray-900") : t.button}`}
                 >
                   {icon} {label}
@@ -1349,6 +1417,7 @@ export default function PublicMenuClient({
             onAdd={(product) => addToCart(product as any)}
             onRemove={removeFromCart}
             getQty={getQty}
+            imageMode={businessInfo.productImageMode}
           />
 
           {filteredSuperCategories.map((sc) => {
@@ -1379,16 +1448,17 @@ export default function PublicMenuClient({
                     {sc.categories.map((cat) => {
                       const isOpen = open[cat.id] === true;
                       const catImgSrc = resolveMediaUrl(cat.imageUrl);
+                      const showCatImg = businessInfo.categoryImageMode === "all" || (businessInfo.categoryImageMode === "auto" && !!catImgSrc);
                       const totalProducts = (cat.sections?.reduce((s, sec) => s + sec.products.length, 0) ?? 0) + cat.products.length;
                       return (
                         <section key={cat.id} id={`cat-${cat.id}`} className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
                           <button onClick={() => toggleCat(cat.id)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
                             <div className="flex items-center gap-4 min-w-0">
-                              {catImgSrc ? (
+                              {showCatImg && (catImgSrc ? (
                                 <img src={catImgSrc} alt={cat.name} className="h-16 w-16 rounded-2xl object-cover shrink-0 shadow-sm" />
                               ) : (
                                 <div className={`h-16 w-16 rounded-2xl shrink-0 flex items-center justify-center text-2xl ${theme === "dark" ? "bg-slate-800/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>🏷️</div>
-                              )}
+                              ))}
                               <h3 className="text-xl font-bold truncate">{cat.name}</h3>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
@@ -1408,7 +1478,7 @@ export default function PublicMenuClient({
                                   {section.products.length > 0 && (
                                     <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                       {section.products.map((p) => (
-                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
                                       ))}
                                     </ul>
                                   )}
@@ -1423,7 +1493,7 @@ export default function PublicMenuClient({
                                   )}
                                   <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                     {cat.products.map((p) => (
-                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
                                     ))}
                                   </ul>
                                 </>
@@ -1453,7 +1523,7 @@ export default function PublicMenuClient({
               {open[-1] !== false && (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                   {filteredUngrouped.map((p) => (
-                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
                   ))}
                 </ul>
               )}
@@ -1463,19 +1533,20 @@ export default function PublicMenuClient({
           {filteredCategories.map((cat) => {
             const isOpen = open[cat.id] === true;
             const catImgSrc = resolveMediaUrl(cat.imageUrl);
+            const showCatImg = businessInfo.categoryImageMode === "all" || (businessInfo.categoryImageMode === "auto" && !!catImgSrc);
             const totalProducts = (cat.sections?.reduce((s, sec) => s + sec.products.length, 0) ?? 0) + cat.products.length;
 
             return (
               <section key={cat.id} id={`cat-${cat.id}`} className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
                 <button onClick={() => toggleCat(cat.id)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
                   <div className="flex items-center gap-4 min-w-0">
-                    {catImgSrc ? (
+                    {showCatImg && (catImgSrc ? (
                       <img src={catImgSrc} alt={cat.name} className="h-16 w-16 rounded-2xl object-cover shrink-0 shadow-sm" />
                     ) : (
                       <div className={`h-16 w-16 rounded-2xl shrink-0 flex items-center justify-center text-2xl ${theme === "dark" ? "bg-slate-800/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
                         🏷️
                       </div>
-                    )}
+                    ))}
                     <h2 className="text-xl font-bold truncate">{cat.name}</h2>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -1496,7 +1567,7 @@ export default function PublicMenuClient({
                         {section.products.length > 0 && (
                           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                             {section.products.map((p) => (
-                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
                             ))}
                           </ul>
                         )}
@@ -1512,7 +1583,7 @@ export default function PublicMenuClient({
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                           {cat.products.map((p) => (
-                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} />
+                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
                           ))}
                         </ul>
                       </>

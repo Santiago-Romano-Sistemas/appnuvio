@@ -29,6 +29,7 @@ export function FeaturedProducts({
   onRemove,
   getQty,
   currencySymbol = "$",
+  imageMode = "auto",
 }: {
   products: FeaturedProduct[];
   theme?: Theme;
@@ -37,6 +38,7 @@ export function FeaturedProducts({
   onRemove?: (id: number) => void;
   getQty?: (id: number) => number;
   currencySymbol?: string;
+  imageMode?: "auto" | "all" | "none";
 }) {
   if (products.length === 0) return null;
 
@@ -89,6 +91,7 @@ export function FeaturedProducts({
       >
         {products.map((product) => {
           const imgSrc = resolveMediaUrl(product.imageUrl);
+          const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
           const qty = getQty?.(product.id) ?? 0;
           const price = product.price != null ? `${currencySymbol} ${moneyArs(product.price)}` : null;
 
@@ -100,27 +103,34 @@ export function FeaturedProducts({
               onClick={() => onOpenDetail?.(product)}
             >
               {/* Imagen */}
-              <div className="relative w-full aspect-square overflow-hidden">
-                {imgSrc ? (
-                  <img
-                    src={imgSrc}
-                    alt={product.name}
-                    loading="lazy"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className={`absolute inset-0 flex items-center justify-center text-4xl ${
-                    theme === "dark" ? "bg-slate-700/60" : "bg-gray-100"
-                  }`}>
-                    🍽️
-                  </div>
-                )}
-                {product.isOnSale && (
-                  <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white">
-                    🔥 Oferta
-                  </span>
-                )}
-              </div>
+              {showImage && (
+                <div className="relative w-full aspect-square overflow-hidden">
+                  {imgSrc ? (
+                    <img
+                      src={imgSrc}
+                      alt={product.name}
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className={`absolute inset-0 flex items-center justify-center text-4xl ${
+                      theme === "dark" ? "bg-slate-700/60" : "bg-gray-100"
+                    }`}>
+                      🍽️
+                    </div>
+                  )}
+                  {product.isOnSale && (
+                    <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white">
+                      🔥 Oferta
+                    </span>
+                  )}
+                </div>
+              )}
+              {!showImage && product.isOnSale && (
+                <span className="inline-flex items-center self-start rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white mt-2 ml-2">
+                  🔥 Oferta
+                </span>
+              )}
 
               {/* Info */}
               <div className="p-2.5 flex flex-col gap-2 flex-1">
