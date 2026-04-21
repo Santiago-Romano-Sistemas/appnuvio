@@ -4,6 +4,10 @@ const API_BASE =
 
 export function resolveMediaUrl(url?: string | null): string | null {
   if (!url) return null;
+  // Defensa contra strings literales "null"/"undefined" guardados en DB.
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === "null" || trimmed === "undefined") return null;
+  url = trimmed;
 
   // data urls
   if (url.startsWith("data:")) return url;

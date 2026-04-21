@@ -71,6 +71,16 @@ export function FeaturedProducts({
     theme === "dark" ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/30"
     : "bg-yellow-100 text-yellow-800 border-yellow-300";
 
+  const placeholderBg =
+    theme === "dark" ? "bg-gradient-to-br from-indigo-900/50 via-slate-800 to-slate-900"
+    : theme === "light" ? "bg-gradient-to-br from-indigo-50 via-white to-purple-50"
+    : "bg-gradient-to-br from-amber-100 via-orange-50 to-amber-50";
+
+  const placeholderText =
+    theme === "dark" ? "text-slate-200"
+    : theme === "light" ? "text-slate-700"
+    : "text-amber-900";
+
   return (
     <section className={`rounded-2xl border overflow-hidden ${wrapper} mb-5`}>
       {/* Header */}
@@ -91,7 +101,7 @@ export function FeaturedProducts({
       >
         {products.map((product) => {
           const imgSrc = resolveMediaUrl(product.imageUrl);
-          const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
+          const hasImageSlot = imageMode !== "none";
           const qty = getQty?.(product.id) ?? 0;
           const price = product.price != null ? `${currencySymbol} ${moneyArs(product.price)}` : null;
 
@@ -102,8 +112,8 @@ export function FeaturedProducts({
               style={{ width: "clamp(140px, 42vw, 180px)" }}
               onClick={() => onOpenDetail?.(product)}
             >
-              {/* Imagen */}
-              {showImage && (
+              {/* Imagen o fallback premium con descripción */}
+              {hasImageSlot && (
                 <div className="relative w-full aspect-square overflow-hidden">
                   {imgSrc ? (
                     <img
@@ -113,20 +123,24 @@ export function FeaturedProducts({
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   ) : (
-                    <div className={`absolute inset-0 flex items-center justify-center text-4xl ${
-                      theme === "dark" ? "bg-slate-700/60" : "bg-gray-100"
-                    }`}>
-                      🍽️
+                    <div className={`absolute inset-0 flex items-center justify-center p-2.5 text-center ${placeholderBg}`}>
+                      {product.description ? (
+                        <p className={`text-[11px] sm:text-xs leading-snug font-medium line-clamp-5 ${placeholderText}`}>
+                          {product.description}
+                        </p>
+                      ) : (
+                        <span className="text-5xl opacity-60">🍽️</span>
+                      )}
                     </div>
                   )}
                   {product.isOnSale && (
-                    <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white">
+                    <span className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white shadow-md">
                       🔥 Oferta
                     </span>
                   )}
                 </div>
               )}
-              {!showImage && product.isOnSale && (
+              {!hasImageSlot && product.isOnSale && (
                 <span className="inline-flex items-center self-start rounded-full px-2 py-0.5 text-xs font-bold bg-red-500 text-white mt-2 ml-2">
                   🔥 Oferta
                 </span>

@@ -220,7 +220,12 @@ export async function updateProduct(req, res) {
 
         sectionId: parsedSectionId,
 
-        imageUrl: imageUrl === undefined ? undefined : (String(imageUrl).trim() || null),
+        imageUrl:
+          imageUrl === undefined
+            ? undefined
+            : imageUrl === null
+              ? null
+              : (String(imageUrl).trim() || null),
 
         isFeatured: isFeatured === undefined ? undefined : isFeatured,
         isAvailable: isAvailable === undefined ? undefined : isAvailable,

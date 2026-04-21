@@ -11,6 +11,7 @@ const NAV = [
   { href: "productos",  icon: "📦", label: "Productos" },
   { href: "categorias", icon: "🏷️", label: "Categorías" },
   { href: "editor",     icon: "📝", label: "Editor Masivo" },
+  { href: "ia",         icon: "🤖", label: "Asistente IA" },
   { href: "configurar", icon: "🎨", label: "Configurar Menú" },
   { href: "qr",         icon: "📱", label: "Código QR" },
   { href: "cuenta",     icon: "⚙️", label: "Mi Cuenta" },
@@ -156,7 +157,7 @@ export default function ManualPage() {
         {/* Cover */}
         <header className={`rounded-2xl p-10 mb-14 border ${dark ? "bg-linear-to-br from-indigo-950/60 to-slate-900 border-indigo-900/40" : "bg-linear-to-br from-indigo-50 to-white border-indigo-100"}`}>
           <span className={`inline-block text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full mb-5 ${dark ? "bg-indigo-900/60 text-indigo-300" : "bg-indigo-100 text-indigo-600"}`}>
-            Versión 1.1 · 2025
+            Versión 1.2 · 2026
           </span>
           <h1 className={`text-4xl font-extrabold mb-3 tracking-tight ${text}`}>Manual de Usuario</h1>
           <p className={`text-base ${muted} max-w-lg`}>Todo lo que necesitás saber para gestionar tu menú digital y potenciar tu negocio con Nuvio.</p>
@@ -232,8 +233,9 @@ export default function ManualPage() {
                 <tbody>
                   <Row label="🏠 Dashboard"       desc="Resumen general y accesos rápidos." />
                   <Row label="📦 Productos"        desc="Crear, editar catálogo e importar desde Excel." />
-                  <Row label="🏷️ Categorías"      desc="Organizar productos en categorías y subcategorías." />
+                  <Row label="🏷️ Categorías"      desc="Organizar productos en categorías superiores, categorías y subcategorías." />
                   <Row label="📝 Editor Masivo"    desc="Editar múltiples precios o estados a la vez." />
+                  <Row label="🤖 Asistente IA"     desc="Creá productos y categorías hablándole en lenguaje natural." />
                   <Row label="📊 Analítica"        desc="Ver estadísticas de visitas y conversiones." />
                   <Row label="📱 QR"               desc="Generar y descargar tu código QR personalizado." />
                   <Row label="🎨 Configurar Menú"  desc="Logo, redes, mapa, horarios y apariencia del menú." />
@@ -311,17 +313,25 @@ export default function ManualPage() {
 
           {/* ── 5. CATEGORÍAS ── */}
           <section id="categorias">
-            <SectionTitle n={5} icon="🏷️" title="Categorías y Subcategorías" sub="Organización visual del menú" />
+            <SectionTitle n={5} icon="🏷️" title="Categorías Superiores, Categorías y Subcategorías" sub="Organización visual del menú en tres niveles" />
             <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
-              Las <strong className={text}>categorías</strong> agrupan tus productos (ej: "Hamburguesas", "Bebidas"). Las <strong className={text}>subcategorías</strong> permiten una organización más fina dentro de cada categoría (ej: "Clásicas" y "Especiales" dentro de "Pizzas").
+              Nuvio soporta tres niveles de organización: las <strong className={text}>categorías superiores</strong> agrupan varias categorías (ej: "Comidas", "Bebidas", "Postres"), las <strong className={text}>categorías</strong> agrupan tus productos (ej: "Hamburguesas", "Pizzas") y las <strong className={text}>subcategorías</strong> permiten una organización más fina dentro de cada categoría (ej: "Clásicas" y "Especiales" dentro de "Pizzas"). Las categorías superiores son opcionales: si no las usás, tus categorías se muestran directamente.
             </p>
             <div className="space-y-6">
               <div>
-                <h3 className={`text-sm font-semibold mb-4 ${text}`}>Crear una categoría</h3>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>Crear una categoría superior</h3>
                 <Steps items={[
                   <>Ir a <strong className={text}>Categorías</strong> en el panel lateral.</>,
+                  <>En la sección <strong className={text}>"Categorías Superiores"</strong>, hacer clic en <strong className={text}>"+ Nueva"</strong>.</>,
+                  <>Ingresar nombre y orden numérico.</>,
+                  <>Desde cada categoría normal, elegí a qué categoría superior pertenece (campo <em>"Categoría superior"</em>).</>,
+                ]} />
+              </div>
+              <div>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>Crear una categoría</h3>
+                <Steps items={[
                   <>Hacer clic en <strong className={text}>"+ Nueva Categoría"</strong>.</>,
-                  <>Ingresar nombre, orden numérico e imagen (opcional).</>,
+                  <>Ingresar nombre, orden numérico, imagen (opcional) y categoría superior (opcional).</>,
                   <>Guardar.</>,
                 ]} />
               </div>
@@ -333,7 +343,7 @@ export default function ManualPage() {
                 ]} />
               </div>
             </div>
-            <Tip>Podés <strong className={text}>reordenar</strong> las categorías arrastrándolas. El orden se refleja exactamente en el menú público.</Tip>
+            <Tip>Podés <strong className={text}>reordenar</strong> cualquier nivel arrastrándolo. El orden se refleja exactamente en el menú público. En el menú público las categorías superiores aparecen como secciones <strong className={text}>colapsables</strong>: el cliente las abre o cierra con un toque.</Tip>
           </section>
 
           {/* ── 6. EDITOR MASIVO ── */}
@@ -355,9 +365,38 @@ export default function ManualPage() {
             <Tip>Ideal para una <strong className={text}>actualización de precios masiva</strong>: cambiás toda la carta en minutos sin entrar a cada producto.</Tip>
           </section>
 
-          {/* ── 7. CONFIGURAR MENÚ ── */}
+          {/* ── 7. ASISTENTE IA ── */}
+          <section id="ia">
+            <SectionTitle n={7} icon="🤖" title="Asistente IA" sub="Gestioná tu catálogo hablando en lenguaje natural" />
+            <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
+              El <strong className={text}>Asistente IA</strong> entiende pedidos en español y ejecuta acciones sobre tu menú. Perfecto para cargas rápidas y dudas operativas.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-4 mb-5">
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h4 className={`font-semibold mb-2 ${text}`}>✨ Qué puede hacer</h4>
+                <ul className={`text-sm space-y-1 ${muted}`}>
+                  <li>• Crear productos y categorías</li>
+                  <li>• Actualizar precios y descripciones</li>
+                  <li>• Destacar o pausar productos</li>
+                  <li>• Responder dudas sobre Nuvio</li>
+                </ul>
+              </div>
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h4 className={`font-semibold mb-2 ${text}`}>💬 Ejemplos</h4>
+                <ul className={`text-sm space-y-1 ${muted}`}>
+                  <li>• "Agregá 3 hamburguesas a $12000"</li>
+                  <li>• "Subí 10% todos los postres"</li>
+                  <li>• "Destacá la pizza napolitana"</li>
+                  <li>• "¿Cómo cambio mi URL?"</li>
+                </ul>
+              </div>
+            </div>
+            <Tip>Antes de aplicar cambios, el asistente muestra una <strong className={text}>vista previa</strong> para que confirmes. Tus acciones nunca se ejecutan sin tu OK.</Tip>
+          </section>
+
+          {/* ── 8. CONFIGURAR MENÚ ── */}
           <section id="configurar">
-            <SectionTitle n={7} icon="🎨" title="Configurar el Menú" sub="Identidad visual e información pública" />
+            <SectionTitle n={8} icon="🎨" title="Configurar el Menú" sub="Identidad visual e información pública" />
             <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
               Toda la <strong className={text}>apariencia e información</strong> que verán tus clientes. Está dividida en pestañas:
             </p>
@@ -368,7 +407,8 @@ export default function ManualPage() {
                 ["3", "Transferencia", "CBU y Alias para que los clientes sepan cómo pagarte."],
                 ["4", "Ubicación", "Pegá el código <iframe> de Google Maps para mostrar un mapa interactivo al pie del menú."],
                 ["5", "Horarios", 'Configurá días y horas de atención. Podés usar "+ Agregar turno cortado" si cerrás al mediodía.'],
-                ["6", "Apariencia", "Personalizá colores de tu marca (Color principal, tarjetas y botones). Elegí el tema por defecto: Oscuro, Claro o Personalizado."],
+                ["6", "Apariencia", "Elegí el tema por defecto (Oscuro 🌙, Claro ☀️, Cálido ☕ o Personalizado 🎨) y si usás Personalizado, definí el Color principal (fondo), Color de tarjetas y Color secundario. Nuvio elige automáticamente base clara u oscura según la luminosidad de tu color principal para que todo se lea bien."],
+                ["7", "Modos de imagen", 'Controlá cómo se muestran las fotos en el menú público, independiente para categorías y productos: "Solo si hay foto subida" (sin placeholder), "Siempre mostrar espacio de foto" (muestra placeholder 🍽️ / 🏷️ si falta), o "Sin fotos (solo texto)" para un menú minimalista.'],
               ].map(([n, title, desc]) => (
                 <div key={n} className={`flex items-start gap-4 p-4 rounded-xl border ${card}`}>
                   <div className={`w-8 h-8 rounded-lg border ${divider} ${cardAlt} flex items-center justify-center text-indigo-400 font-bold text-sm shrink-0`}>{n}</div>
@@ -382,9 +422,9 @@ export default function ManualPage() {
             <Warn>El <strong className={text}>WhatsApp</strong> es el campo más importante. Sin él, el botón de pedidos no funciona. Formato: <code className={`text-xs px-1.5 py-0.5 rounded border ${codeBg}`}>+5491155555555</code></Warn>
           </section>
 
-          {/* ── 8. QR ── */}
+          {/* ── 9. QR ── */}
           <section id="qr">
-            <SectionTitle n={8} icon="📱" title="Código QR del Menú" sub="Para mesas, mostrador y flyers" />
+            <SectionTitle n={9} icon="📱" title="Código QR del Menú" sub="Para mesas, mostrador y flyers" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>Nuvio incrusta tu logo en el centro del QR automáticamente. Podés personalizarlo antes de descargar.</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className={`rounded-xl border ${card} p-5`}>
@@ -406,9 +446,9 @@ export default function ManualPage() {
             <Tip>Para imprimir en carteles o banners, usá siempre el formato <strong className={text}>SVG</strong>: no pierde calidad a ningún tamaño.</Tip>
           </section>
 
-          {/* ── 9. MI CUENTA ── */}
+          {/* ── 10. MI CUENTA ── */}
           <section id="cuenta">
-            <SectionTitle n={9} icon="⚙️" title="Mi Cuenta" sub="Perfil, seguridad y preferencias" />
+            <SectionTitle n={10} icon="⚙️" title="Mi Cuenta" sub="Perfil, seguridad y preferencias" />
             <ul className={`text-sm space-y-3 ${muted}`}>
               {[
                 ["Datos de perfil", "Cambiá tu nombre y email."],
@@ -424,9 +464,9 @@ export default function ManualPage() {
             </ul>
           </section>
 
-          {/* ── 10. ANALÍTICA ── */}
+          {/* ── 11. ANALÍTICA ── */}
           <section id="analitica">
-            <SectionTitle n={10} icon="📊" title="Analítica" sub="Estadísticas de visitas y engagement" />
+            <SectionTitle n={11} icon="📊" title="Analítica" sub="Estadísticas de visitas y engagement" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               Filtrá por período: <span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>Hoy</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>7 días</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>30 días</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>Todo</span>
             </p>
@@ -446,9 +486,9 @@ export default function ManualPage() {
             </div>
           </section>
 
-          {/* ── 11. MENÚ PÚBLICO ── */}
+          {/* ── 12. MENÚ PÚBLICO ── */}
           <section id="publico">
-            <SectionTitle n={11} icon="🍽️" title="El Menú Público" sub="Lo que ven tus clientes" />
+            <SectionTitle n={12} icon="🍽️" title="El Menú Público" sub="Lo que ven tus clientes" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               Accesible en <code className={`text-xs px-1.5 py-0.5 rounded border ${codeBg}`}>nuvio.app/m/tu-slug</code>. No requiere descargas, ni registros ni contraseñas de los clientes.
             </p>
@@ -457,12 +497,14 @@ export default function ManualPage() {
               <ul className={`text-sm space-y-2 ${muted}`}>
                 {[
                   "Logo, nombre y descripción del negocio con botones a redes sociales.",
-                  "Tabs de categorías en forma de píldoras para saltar entre secciones.",
+                  "Tabs de categorías en forma de píldoras para saltar entre secciones. En mobile scrollean con el dedo; en PC podés mantener apretado y arrastrar para navegar.",
+                  "Categorías superiores colapsables: el cliente abre y cierra cada grupo con un toque. Tocar una categoría normal abre automáticamente su grupo padre.",
                   "Productos con imagen, nombre, descripción, precio y badges (Oferta 🔴, Envío, Retiro, Local).",
                   "Etiquetas de producto: badges de color con características (🥦 Vegetariano, 🌾 Sin TACC, etc.) y etiquetas personalizadas (⭐ Chef, 🔥 Más vendido, o cualquier texto custom).",
                   "Sección de productos destacados al inicio del menú.",
                   "Buscador de productos por nombre.",
-                  "Botón para alternar entre tema Oscuro / Claro / Personalizado.",
+                  "Botón para alternar entre tema Oscuro / Claro / Cálido / Personalizado.",
+                  "Mozo Virtual 💬: botón flotante con pulso animado, abre un chat con IA que responde dudas sobre el menú, recomienda productos y ayuda a armar el pedido.",
                   "Mapa interactivo, horarios de atención y CBU/Alias al pie del menú.",
                   "Sección de reseñas de clientes (si está activada en Mi Cuenta).",
                 ].map((item, i) => (
@@ -475,9 +517,9 @@ export default function ManualPage() {
             </div>
           </section>
 
-          {/* ── 12. CARRITO ── */}
+          {/* ── 13. CARRITO ── */}
           <section id="carrito">
-            <SectionTitle n={12} icon="🛒" title="Carrito y Pedidos por WhatsApp" sub="El proceso de compra del cliente" />
+            <SectionTitle n={13} icon="🛒" title="Carrito y Pedidos por WhatsApp" sub="El proceso de compra del cliente" />
             <div className="space-y-5">
               <Steps items={[
                 <>El cliente navega y toca <strong className={text}>"+"</strong> para agregar productos al carrito.</>,
@@ -501,9 +543,9 @@ export default function ManualPage() {
             </div>
           </section>
 
-          {/* ── 13. FAQ ── */}
+          {/* ── 14. FAQ ── */}
           <section id="faq">
-            <SectionTitle n={13} icon="❓" title="Preguntas Frecuentes" sub="Las dudas más comunes" />
+            <SectionTitle n={14} icon="❓" title="Preguntas Frecuentes" sub="Las dudas más comunes" />
             <div className="space-y-3">
               {[
                 ["¿Cómo cambio la URL de mi menú?", "En Configurar Menú → Información, editá el campo \"Slug\". Después de guardar, tu menú estará disponible en la nueva dirección."],
@@ -513,6 +555,10 @@ export default function ManualPage() {
                 ["¿Nuvio cobra comisión por los pedidos?", "No. Los pedidos van directo a tu WhatsApp sin intermediarios y sin comisión."],
                 ["¿Cómo activo las reseñas de clientes?", "En Mi Cuenta, activá el Módulo de Reseñas. Los clientes verán la sección en el pie del menú."],
                 ["¿Puedo usar etiquetas personalizadas en mis productos?", "Sí. En la sección Etiquetas de cada producto hay dos partes: checkboxes de características (Vegetariano, Sin TACC, etc.) y un campo de texto libre donde podés escribir cualquier etiqueta y presionar Enter. Las etiquetas que ya usaste aparecen como sugerencias automáticas."],
+                ["¿Para qué sirven las Categorías Superiores?", "Sirven para agrupar varias categorías bajo un título común (ej: \"Comidas\" agrupa \"Hamburguesas\", \"Pizzas\" y \"Empanadas\"). En el menú público aparecen como secciones colapsables. Son opcionales: si no las usás, tus categorías se muestran directamente."],
+                ["¿Puedo mostrar mi menú sin fotos?", "Sí. En Configurar Menú → Apariencia, usá los Modos de imagen. Elegí \"Sin fotos (solo texto)\" para un look minimalista. Podés configurarlo independiente para categorías y productos."],
+                ["¿Qué es el Mozo Virtual?", "Es un asistente con IA en el menú público que responde dudas de tus clientes, recomienda productos y los ayuda a armar el pedido. Aparece como botón flotante con ícono 💬."],
+                ["¿Cómo uso el Asistente IA del panel?", "Entrá a Asistente IA en el panel lateral y escribí lo que querés hacer en lenguaje natural (\"agregá 5 pizzas a $15000\", \"subí 10% las bebidas\"). El asistente te muestra una vista previa antes de aplicar los cambios."],
                 ["¿Cómo inicio sesión si creé mi cuenta con Google?", "Usá siempre el botón \"Continuar con Google\". Las cuentas Google no tienen contraseña propia."],
                 ["¿Necesito soporte?", "Hacé clic en el botón verde \"Soporte\" en la barra superior del panel para contactarnos por WhatsApp."],
               ].map(([q, a]) => (
@@ -529,7 +575,7 @@ export default function ManualPage() {
         {/* Footer */}
         <footer className={`mt-16 pt-8 border-t ${divider} text-center`}>
           <img src="/nuvio-logo-full.png" alt="Nuvio" className={`h-7 w-auto object-contain mx-auto mb-3 opacity-50 ${dark ? "invert" : ""}`} />
-          <p className={`text-sm ${muted}`}>Manual de Usuario v1.1 · 2025</p>
+          <p className={`text-sm ${muted}`}>Manual de Usuario v1.2 · 2026</p>
           <p className={`text-xs mt-1 ${muted}`}>¿Dudas? Contactanos por WhatsApp desde el botón de Soporte en el panel.</p>
         </footer>
 

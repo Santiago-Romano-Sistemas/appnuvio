@@ -104,7 +104,7 @@ export function ImagePicker({
       {label ? <label className="block text-sm text-slate-300">{label}</label> : null}
 
       <div className="flex items-center gap-3">
-        {value ? (
+        {previewSrc ? (
           <img
             src={previewSrc}
             alt="imagen"
