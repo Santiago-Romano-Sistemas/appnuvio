@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { resolveMediaUrl } from "@/lib/media";
 
 type Theme = "dark" | "light" | "warm";
@@ -40,6 +41,41 @@ export function FeaturedProducts({
   currencySymbol?: string;
   imageMode?: "auto" | "all" | "none";
 }) {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const drag = useRef({ isDown: false, startX: 0, startScroll: 0, moved: false });
+
+  function onScrollerMouseDown(e: React.MouseEvent<HTMLDivElement>) {
+    const el = scrollerRef.current;
+    if (!el) return;
+    drag.current = {
+      isDown: true,
+      startX: e.pageX - el.offsetLeft,
+      startScroll: el.scrollLeft,
+      moved: false,
+    };
+  }
+
+  function onScrollerMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    const el = scrollerRef.current;
+    if (!el || !drag.current.isDown) return;
+    const x = e.pageX - el.offsetLeft;
+    const dx = x - drag.current.startX;
+    if (Math.abs(dx) > 5) drag.current.moved = true;
+    el.scrollLeft = drag.current.startScroll - dx;
+  }
+
+  function onScrollerMouseEnd() {
+    drag.current.isDown = false;
+  }
+
+  function onScrollerClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    if (drag.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      drag.current.moved = false;
+    }
+  }
+
   if (products.length === 0) return null;
 
   const card =
@@ -96,8 +132,14 @@ export function FeaturedProducts({
 
       {/* Carousel horizontal */}
       <div
-        className="flex gap-3 px-4 sm:px-5 py-4 overflow-x-auto"
+        ref={scrollerRef}
+        className="flex gap-3 px-4 sm:px-5 py-4 overflow-x-auto cursor-grab active:cursor-grabbing select-none"
         style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
+        onMouseDown={onScrollerMouseDown}
+        onMouseMove={onScrollerMouseMove}
+        onMouseUp={onScrollerMouseEnd}
+        onMouseLeave={onScrollerMouseEnd}
+        onClickCapture={onScrollerClickCapture}
       >
         {products.map((product) => {
           const imgSrc = resolveMediaUrl(product.imageUrl);

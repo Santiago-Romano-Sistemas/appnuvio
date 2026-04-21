@@ -265,6 +265,7 @@ function CartDrawer({
   businessName,
   currencySymbol,
   dateEnabled,
+  availableModes,
   theme,
 }: {
   cart: CartItem[];
@@ -276,6 +277,7 @@ function CartDrawer({
   businessName: string;
   currencySymbol: string;
   dateEnabled: boolean;
+  availableModes: OrderMode[];
   theme: Theme;
 }) {
   const cartTotal = cart.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
@@ -286,6 +288,12 @@ function CartDrawer({
   const [orderDate, setOrderDate] = useState("");
   const [note, setNote] = useState("");
   const [clearConfirm, setClearConfirm] = useState(false);
+
+  const visibleModes = ORDER_MODES.filter((m) => availableModes.includes(m.id));
+
+  useEffect(() => {
+    if (orderMode && !availableModes.includes(orderMode)) setOrderMode(null);
+  }, [availableModes, orderMode]);
 
   useEffect(() => {
     if (!clearConfirm) return;
@@ -412,8 +420,12 @@ function CartDrawer({
             {/* ── Modalidad ── */}
             <div>
               <p className={`text-xs font-bold uppercase tracking-wider mb-2.5 ${textSub}`}>¿Cómo lo recibís?</p>
-              <div className="grid grid-cols-2 gap-2">
-                {ORDER_MODES.map(({ id, icon, label }) => (
+              <div className={`grid gap-2 ${
+                visibleModes.length === 1 ? "grid-cols-1"
+                : visibleModes.length === 3 ? "grid-cols-1 sm:grid-cols-3"
+                : "grid-cols-2"
+              }`}>
+                {visibleModes.map(({ id, icon, label }) => (
                   <button
                     key={id}
                     onClick={() => setOrderMode(id)}
@@ -1075,6 +1087,10 @@ export default function PublicMenuClient({
       defaultCustom: info.menuConfig?.defaultCustom === true,
       productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
       categoryImageMode: (info.menuConfig?.categoryImageMode as "auto" | "all" | "none") || "auto",
+      cartOrderModes:
+        Array.isArray(info.menuConfig?.cartOrderModes) && info.menuConfig.cartOrderModes.length > 0
+          ? (info.menuConfig.cartOrderModes as string[])
+          : ["takeaway", "delivery", "dinein", "custom"],
     };
   }, [business]);
 
@@ -1204,6 +1220,7 @@ export default function PublicMenuClient({
           businessName={business.name}
           currencySymbol={businessInfo.currencySymbol}
           dateEnabled={businessInfo.orderDateEnabled}
+          availableModes={businessInfo.cartOrderModes as OrderMode[]}
           theme={theme}
         />
       )}

@@ -88,7 +88,17 @@ const ANCHORS = [
   { id: "ubicacion",    label: "Ubicación" },
   { id: "horarios",     label: "Horarios" },
   { id: "apariencia",   label: "Apariencia" },
+  { id: "carrito",      label: "Carrito" },
 ];
+
+const CART_ORDER_MODES = [
+  { id: "takeaway", icon: "🏃", label: "Retiro"     },
+  { id: "delivery", icon: "🚗", label: "Delivery"   },
+  { id: "dinein",   icon: "🍽️", label: "En el local" },
+  { id: "custom",   icon: "✍️", label: "Otro"       },
+] as const;
+type CartOrderModeId = (typeof CART_ORDER_MODES)[number]["id"];
+const DEFAULT_CART_MODES: CartOrderModeId[] = ["takeaway", "delivery", "dinein", "custom"];
 
 export default function MenuSettingsPage() {
   const router = useRouter();
@@ -127,6 +137,8 @@ export default function MenuSettingsPage() {
   const [menuTheme, setMenuTheme] = useState<"dark" | "light" | "warm" | "custom">("dark");
   const [productImageMode, setProductImageMode] = useState<"auto" | "all" | "none">("auto");
   const [categoryImageMode, setCategoryImageMode] = useState<"auto" | "all" | "none">("auto");
+  const [cartOrderModes, setCartOrderModes] = useState<CartOrderModeId[]>(DEFAULT_CART_MODES);
+  const [orderDateEnabled, setOrderDateEnabled] = useState(false);
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -192,7 +204,22 @@ export default function MenuSettingsPage() {
           }
           setProductImageMode(mc.productImageMode || "auto");
           setCategoryImageMode(mc.categoryImageMode || "auto");
-          const { primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t, defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim, ...rest } = mc;
+          if (Array.isArray(mc.cartOrderModes) && mc.cartOrderModes.length > 0) {
+            setCartOrderModes(
+              (mc.cartOrderModes as string[]).filter((m): m is CartOrderModeId =>
+                (DEFAULT_CART_MODES as string[]).includes(m)
+              )
+            );
+          } else {
+            setCartOrderModes(DEFAULT_CART_MODES);
+          }
+          setOrderDateEnabled(mc.orderDateEnabled === true);
+          const {
+            primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
+            defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
+            cartOrderModes: _com, orderDateEnabled: _ode,
+            ...rest
+          } = mc;
           setMenuConfigRest(rest);
         }
       } catch (e: any) {
@@ -266,6 +293,8 @@ export default function MenuSettingsPage() {
           defaultCustom: menuTheme === "custom",
           productImageMode,
           categoryImageMode,
+          cartOrderModes,
+          orderDateEnabled,
         },
       } as any);
 
@@ -718,6 +747,69 @@ export default function MenuSettingsPage() {
                       <option value="none">Sin fotos (solo texto)</option>
                     </select>
                   </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Carrito */}
+            <div id="carrito" className="scroll-mt-16">
+              <Card>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">Opciones del Carrito</h2>
+                <p className="text-xs text-slate-400 mb-4">Elegí qué modalidades de entrega ve tu cliente al armar el pedido.</p>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {CART_ORDER_MODES.map(({ id, icon, label }) => {
+                    const checked = cartOrderModes.includes(id);
+                    return (
+                      <label
+                        key={id}
+                        className={`flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-all ${
+                          checked
+                            ? "bg-indigo-950/40 border-indigo-500/60"
+                            : "bg-slate-800/40 border-slate-700 hover:bg-slate-800"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              const ordered = (DEFAULT_CART_MODES as CartOrderModeId[]).filter(
+                                (m) => cartOrderModes.includes(m) || m === id
+                              );
+                              setCartOrderModes(ordered);
+                            } else {
+                              const next = cartOrderModes.filter((m) => m !== id);
+                              if (next.length === 0) {
+                                notify.error("Tenés que dejar al menos una modalidad habilitada.");
+                                return;
+                              }
+                              setCartOrderModes(next);
+                            }
+                          }}
+                          className="w-4 h-4 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span className="text-base">{icon}</span>
+                        <span className="text-sm text-slate-200 font-medium">{label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-slate-500">"Otro" permite que el cliente describa su propia modalidad (útil si ofrecés algo distinto a lo habitual).</p>
+
+                <div className="mt-5 pt-4 border-t border-slate-800">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={orderDateEnabled}
+                      onChange={(e) => setOrderDateEnabled(e.target.checked)}
+                      className="w-4 h-4 mt-0.5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <div>
+                      <span className="text-sm text-slate-200 font-medium">Pedir fecha y hora del pedido</span>
+                      <p className="text-xs text-slate-400 mt-0.5">Muestra un selector de fecha/hora en el carrito para que el cliente indique cuándo quiere recibir el pedido.</p>
+                    </div>
+                  </label>
                 </div>
               </Card>
             </div>
