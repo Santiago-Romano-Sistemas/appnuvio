@@ -192,6 +192,24 @@ export default function ReviewsSection({
   const isDark = theme === "dark" || (theme === "warm" && !cardColor);
   const accent = primaryColor || (isDark ? "#3B82F6" : "#2563EB");
 
+  // Luminosity helper para decidir contraste sobre un color de fondo.
+  const luminosity = (hex: string) => {
+    const h = hex.replace("#", "");
+    const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+    const n = parseInt(full, 16);
+    if (Number.isNaN(n)) return 128;
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000;
+  };
+  const accentLum = luminosity(accent);
+  const accentIsLight = accentLum >= 180;
+  // Cuando el accent es muy claro, usamos negro para texto sobre accent (botón)
+  // y un color oscuro de marca para texto que debe leerse sobre el sectionBg (link "Nuvio").
+  const onAccentText = accentIsLight ? "#0B1220" : "#FFFFFF";
+  const accentReadable = accentIsLight ? (isDark ? "#93C5FD" : "#4F46E5") : accent;
+
   const load = useCallback(async () => {
     try {
       const res = await fetch(`${API_BASE}/api/reviews/${slug}`);
@@ -581,7 +599,7 @@ export default function ReviewsSection({
             style={{
               width: "100%", padding: "13px 0", borderRadius: 14,
               fontWeight: 700, fontSize: 14, cursor: "pointer",
-              background: accent, color: "#fff", border: "none",
+              background: accent, color: onAccentText, border: "none",
               letterSpacing: "0.03em",
               boxShadow: isDark ? `0 4px 20px ${accent}33` : `0 4px 16px ${accent}28`,
             }}
@@ -643,7 +661,7 @@ export default function ReviewsSection({
                 width: "100%", padding: "12px 0", borderRadius: 12,
                 fontWeight: 700, fontSize: 14,
                 cursor: submitting ? "not-allowed" : "pointer",
-                background: accent, color: "#fff", border: "none",
+                background: accent, color: onAccentText, border: "none",
                 opacity: submitting ? 0.55 : 1,
                 boxShadow: submitting ? "none" : (isDark ? `0 4px 16px ${accent}33` : `0 4px 12px ${accent}28`),
               }}
@@ -670,7 +688,7 @@ export default function ReviewsSection({
           href="https://nuviostudio.com/"
           target="_blank"
           rel="noreferrer"
-          style={{ color: accent, textDecoration: "underline", fontWeight: 700 }}
+          style={{ color: accentReadable, textDecoration: "underline", fontWeight: 700 }}
         >
           Nuvio
         </a>

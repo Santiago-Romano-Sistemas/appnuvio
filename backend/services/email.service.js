@@ -181,6 +181,68 @@ export async function sendSubscriptionActiveEmail({ to, name, plan, cycle }) {
   await resend.emails.send({ from: FROM, to, subject: "Tu suscripción de Nuvio Studio está activa ✅", html });
 }
 
+// ── Factura electrónica emitida (Factura C) ───────────────────────────────
+export async function sendInvoiceEmittedEmail({ to, name, invoice, viewUrl }) {
+  const numeroFmt = `${String(invoice.puntoVenta ?? 0).padStart(5, "0")}-${String(invoice.numeroComprobante ?? 0).padStart(8, "0")}`;
+  const amountFmt = new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: invoice.currency || "ARS",
+    minimumFractionDigits: 2,
+  }).format(Number(invoice.amount));
+  const dateFmt = new Date(invoice.emittedAt || Date.now()).toLocaleDateString("es-AR", {
+    day: "2-digit", month: "long", year: "numeric",
+  });
+
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Factura emitida</p>
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      Tu Factura C está lista 🧾
+    </h1>
+    <p style="margin:0 0 24px;font-size:14px;color:#94a3b8;line-height:1.7;">
+      Hola ${name}, emitimos la factura correspondiente al cobro de tu suscripción de Nuvio Studio.
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;margin-bottom:24px;">
+      <tr><td style="padding:18px 20px;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="padding:6px 0;font-size:12px;color:#64748b;">Comprobante</td>
+            <td style="padding:6px 0;font-size:13px;font-weight:700;color:#e2e8f0;text-align:right;font-family:ui-monospace,monospace;">Factura C ${numeroFmt}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;font-size:12px;color:#64748b;">Fecha</td>
+            <td style="padding:6px 0;font-size:13px;color:#e2e8f0;text-align:right;">${dateFmt}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;font-size:12px;color:#64748b;">Importe</td>
+            <td style="padding:6px 0;font-size:15px;font-weight:700;color:#818cf8;text-align:right;">${amountFmt}</td>
+          </tr>
+          ${invoice.cae ? `
+          <tr>
+            <td style="padding:6px 0;font-size:12px;color:#64748b;">CAE</td>
+            <td style="padding:6px 0;font-size:12px;color:#e2e8f0;text-align:right;font-family:ui-monospace,monospace;">${invoice.cae}</td>
+          </tr>` : ""}
+        </table>
+      </td></tr>
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+      <tr><td align="center">
+        <a href="${viewUrl}"
+           style="display:inline-block;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);color:#ffffff;font-weight:700;font-size:14px;padding:13px 30px;border-radius:12px;text-decoration:none;">
+          Ver / Descargar factura →
+        </a>
+      </td></tr>
+    </table>
+
+    <p style="margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;line-height:1.6;">
+      Desde ese enlace podés imprimir o guardar como PDF. Conservala 10 años según la normativa AFIP.
+    </p>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: `Factura C ${numeroFmt} — Nuvio Studio`, html });
+}
+
 // ── Suscripción cancelada ──────────────────────────────────────────────────
 export async function sendSubscriptionCancelledEmail({ to, name, plan }) {
   const html = emailWrapper(`

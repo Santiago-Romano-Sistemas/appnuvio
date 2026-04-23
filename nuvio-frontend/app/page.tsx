@@ -64,7 +64,12 @@ export default function Home() {
           </svg>
         </Link>
 
-        <p className="mt-6 text-xs text-slate-700">
+        <div className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+          <Link href="/terminos" className="hover:text-slate-400 transition">Términos</Link>
+          <Link href="/privacidad" className="hover:text-slate-400 transition">Privacidad</Link>
+          <Link href="/arrepentimiento" className="hover:text-slate-400 transition">Arrepentimiento</Link>
+        </div>
+        <p className="mt-3 text-xs text-slate-700">
           © 2025 Nuvio Studio
         </p>
 

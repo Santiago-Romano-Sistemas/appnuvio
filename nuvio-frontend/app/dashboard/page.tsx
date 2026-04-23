@@ -508,16 +508,30 @@ export default function DashboardPage() {
               <p className="text-sm text-slate-500">Resumen de contenido publicado</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
-              <div className="text-4xl font-bold text-white mb-1">{menu?.categories?.length ?? 0}</div>
-              <div className="text-sm text-slate-400">🏷️ Categorías</div>
-            </div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
-              <div className="text-4xl font-bold text-white mb-1">{menu?.ungroupedProducts?.length ?? 0}</div>
-              <div className="text-sm text-slate-400">📦 Sin categoría</div>
-            </div>
-          </div>
+          {(() => {
+            // Sumamos categorías sueltas + anidadas dentro de supercategorías
+            // (el endpoint separa superCategories[].categories de las top-level).
+            const totalCategories =
+              (menu?.categories?.length ?? 0) +
+              (Array.isArray(menu?.superCategories)
+                ? menu.superCategories.reduce(
+                    (acc: number, sc: any) => acc + (sc?.categories?.length ?? 0),
+                    0,
+                  )
+                : 0);
+            return (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
+                  <div className="text-4xl font-bold text-white mb-1">{totalCategories}</div>
+                  <div className="text-sm text-slate-400">🏷️ Categorías</div>
+                </div>
+                <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
+                  <div className="text-4xl font-bold text-white mb-1">{menu?.ungroupedProducts?.length ?? 0}</div>
+                  <div className="text-sm text-slate-400">📦 Sin categoría</div>
+                </div>
+              </div>
+            );
+          })()}
         </Card>
       </main>
 

@@ -14,8 +14,13 @@ import {
   cancelSubscription,
   createSubscription,
   listProducts,
+  getFiscalInfo,
+  updateFiscalInfo,
   type SubscriptionInfo,
   type PlanType,
+  type FiscalInfo,
+  type FiscalDocType,
+  type FiscalCondition,
 } from "@/lib/api";
 
 /* ─── Constantes de planes ─────────────────────────────────── */
@@ -210,6 +215,239 @@ function CancelModal({
   );
 }
 
+/* ─── Datos fiscales (para facturación electrónica) ─────────── */
+
+function FiscalInfoCard() {
+  const [data, setData] = useState<FiscalInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const [form, setForm] = useState({
+    fiscalDocType: "CUIT" as FiscalDocType,
+    fiscalDocNumber: "",
+    fiscalName: "",
+    fiscalCondition: "MONOTRIBUTO" as FiscalCondition,
+    fiscalAddress: "",
+  });
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const d = await getFiscalInfo();
+        setData(d);
+        if (d.fiscalDocNumber) {
+          setForm({
+            fiscalDocType: (d.fiscalDocType ?? "CUIT") as FiscalDocType,
+            fiscalDocNumber: d.fiscalDocNumber ?? "",
+            fiscalName: d.fiscalName ?? "",
+            fiscalCondition: (d.fiscalCondition ?? "MONOTRIBUTO") as FiscalCondition,
+            fiscalAddress: d.fiscalAddress ?? "",
+          });
+        }
+      } catch (e: any) {
+        notify.error(e?.message || "Error cargando datos fiscales");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  async function handleSave() {
+    if (!form.fiscalDocNumber.trim()) {
+      notify.error("Ingresá el número de documento");
+      return;
+    }
+    if (!form.fiscalName.trim()) {
+      notify.error("Ingresá el nombre o razón social");
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await updateFiscalInfo({
+        fiscalDocType: form.fiscalDocType,
+        fiscalDocNumber: form.fiscalDocNumber.replace(/\D/g, ""),
+        fiscalName: form.fiscalName.trim(),
+        fiscalCondition: form.fiscalCondition,
+        fiscalAddress: form.fiscalAddress.trim() || null,
+      });
+      setData(updated);
+      setEditing(false);
+      notify.success("Datos fiscales guardados");
+    } catch (e: any) {
+      notify.error(e?.message || "Error guardando datos fiscales");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const CONDITION_LABEL: Record<FiscalCondition, string> = {
+    CF: "Consumidor Final",
+    MONOTRIBUTO: "Monotributo",
+    RI: "Responsable Inscripto",
+    EXENTO: "Exento",
+  };
+
+  const hasData = !!data?.fiscalDocNumber;
+
+  return (
+    <Card>
+      <div className="flex items-start justify-between gap-3 mb-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-base">📄</div>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-100">Datos fiscales</h3>
+            <p className="text-xs text-slate-500">Para emitir tu Factura C electrónica AFIP</p>
+          </div>
+        </div>
+        {hasData && !editing && (
+          <button
+            onClick={() => setEditing(true)}
+            className="text-xs rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-slate-300 transition"
+          >
+            Editar
+          </button>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="space-y-3 animate-pulse">
+          <div className="h-4 w-64 rounded bg-slate-800" />
+          <div className="h-4 w-48 rounded bg-slate-800/60" />
+        </div>
+      ) : !editing && hasData ? (
+        <div className="space-y-2.5">
+          {[
+            { label: "Condición IVA", value: CONDITION_LABEL[data!.fiscalCondition as FiscalCondition] ?? "—" },
+            { label: data!.fiscalDocType, value: data!.fiscalDocNumber ?? "—" },
+            { label: "Nombre / Razón social", value: data!.fiscalName ?? "—" },
+            { label: "Domicilio fiscal", value: data!.fiscalAddress || "—" },
+          ].map(({ label, value }) => (
+            <div key={label} className="flex items-center justify-between py-2 border-b border-slate-800/60 last:border-0">
+              <span className="text-sm text-slate-400">{label}</span>
+              <span className="text-sm font-medium text-slate-100 text-right">{value}</span>
+            </div>
+          ))}
+        </div>
+      ) : !editing && !hasData ? (
+        <div className="rounded-xl bg-slate-800/40 border border-slate-700/40 px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+          <p className="text-xs text-slate-400 leading-relaxed max-w-md">
+            Tomamos automáticamente los datos del pagador que registra Mercado Pago en el primer cobro (DNI o CUIT + nombre). Si preferís facturar con un CUIT distinto (ej: monotributo), cargalos vos.
+          </p>
+          <button
+            onClick={() => setEditing(true)}
+            className="text-xs rounded-lg border border-indigo-700/60 bg-indigo-950/30 hover:bg-indigo-900/40 px-3 py-1.5 text-indigo-300 transition whitespace-nowrap"
+          >
+            Cargar manualmente
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1.5">Condición frente al IVA</label>
+              <select
+                value={form.fiscalCondition}
+                onChange={(e) => {
+                  const cond = e.target.value as FiscalCondition;
+                  setForm((f) => ({
+                    ...f,
+                    fiscalCondition: cond,
+                    fiscalDocType: cond === "MONOTRIBUTO" || cond === "RI" ? "CUIT" : f.fiscalDocType,
+                  }));
+                }}
+                className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500 transition"
+              >
+                <option value="MONOTRIBUTO">Monotributo</option>
+                <option value="RI">Responsable Inscripto</option>
+                <option value="EXENTO">Exento</option>
+                <option value="CF">Consumidor Final</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs text-slate-400 mb-1.5">Tipo de documento</label>
+              <select
+                value={form.fiscalDocType}
+                onChange={(e) => setForm((f) => ({ ...f, fiscalDocType: e.target.value as FiscalDocType }))}
+                disabled={form.fiscalCondition === "MONOTRIBUTO" || form.fiscalCondition === "RI"}
+                className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500 transition disabled:opacity-60"
+              >
+                <option value="CUIT">CUIT</option>
+                <option value="CUIL">CUIL</option>
+                <option value="DNI">DNI</option>
+                <option value="CF">Sin identificar</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs text-slate-400 mb-1.5">Número</label>
+            <input
+              type="text"
+              value={form.fiscalDocNumber}
+              onChange={(e) => setForm((f) => ({ ...f, fiscalDocNumber: e.target.value.replace(/\D/g, "") }))}
+              placeholder={form.fiscalDocType === "DNI" ? "12345678" : "20123456789"}
+              className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white font-mono outline-none focus:border-indigo-500 transition"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-slate-400 mb-1.5">Nombre / Razón social</label>
+            <input
+              type="text"
+              value={form.fiscalName}
+              onChange={(e) => setForm((f) => ({ ...f, fiscalName: e.target.value }))}
+              placeholder="Pérez Juan"
+              className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500 transition"
+              maxLength={255}
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-slate-400 mb-1.5">Domicilio fiscal <span className="text-slate-600">(opcional)</span></label>
+            <input
+              type="text"
+              value={form.fiscalAddress}
+              onChange={(e) => setForm((f) => ({ ...f, fiscalAddress: e.target.value }))}
+              placeholder="Av. Siempre Viva 123, CABA"
+              className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500 transition"
+              maxLength={500}
+            />
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            <button
+              onClick={() => {
+                setEditing(false);
+                if (data && data.fiscalDocNumber) {
+                  setForm({
+                    fiscalDocType: (data.fiscalDocType ?? "CUIT") as FiscalDocType,
+                    fiscalDocNumber: data.fiscalDocNumber ?? "",
+                    fiscalName: data.fiscalName ?? "",
+                    fiscalCondition: (data.fiscalCondition ?? "MONOTRIBUTO") as FiscalCondition,
+                    fiscalAddress: data.fiscalAddress ?? "",
+                  });
+                }
+              }}
+              className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2.5 text-sm font-semibold text-white transition"
+            >
+              {saving ? "Guardando…" : "Guardar datos fiscales"}
+            </button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /* ─── Página principal ─────────────────────────────────────── */
 
 type StoredUser = { name: string; email: string; role?: string };
@@ -338,12 +576,18 @@ export default function SubscriptionPage() {
       <main className="space-y-6">
 
         {/* ── Nav de regreso ── */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <Link
             href="/dashboard"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
           >
             ← Volver al Dashboard
+          </Link>
+          <Link
+            href="/dashboard/invoices"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
+          >
+            🧾 Mis facturas
           </Link>
         </div>
 
@@ -645,6 +889,11 @@ export default function SubscriptionPage() {
             </Card>
 
             {/* ═══════════════════════════════════════════
+                DATOS FISCALES
+            ═══════════════════════════════════════════ */}
+            <FiscalInfoCard />
+
+            {/* ═══════════════════════════════════════════
                 ZONA DE PELIGRO
             ═══════════════════════════════════════════ */}
             {isActive && (
@@ -654,6 +903,13 @@ export default function SubscriptionPage() {
                     <h3 className="text-sm font-semibold text-red-300">Zona peligrosa</h3>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Al cancelar seguís activo hasta el fin del período ya pagado. Podés reactivar cuando quieras.
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Si contrataste hace menos de 10 días hábiles, usá el{" "}
+                      <Link href="/arrepentimiento" className="text-indigo-400 hover:underline">
+                        botón de arrepentimiento
+                      </Link>{" "}
+                      para recibir el reintegro íntegro.
                     </p>
                   </div>
                   <button

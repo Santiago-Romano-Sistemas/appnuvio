@@ -22,6 +22,10 @@ async function executeTool(name, args, businessId, business = null) {
           category: p.category?.name ?? null,
           categoryId: p.categoryId,
           status: p.status,
+          labels: Array.isArray(p.labels) ? p.labels : [],
+          isOnSale: !!p.isOnSale,
+          isFeatured: !!p.isFeatured,
+          isAvailable: p.isAvailable !== false,
         })),
       };
     }
@@ -104,7 +108,7 @@ async function executeTool(name, args, businessId, business = null) {
     }
 
     case "actualizar_producto": {
-      const { id, searchName, name, price, description, status, categoryName } = args;
+      const { id, searchName, name, price, description, status, categoryName, labels, addLabels, removeLabels } = args;
 
       let productId = id;
       if (!productId && searchName) {
@@ -115,6 +119,10 @@ async function executeTool(name, args, businessId, business = null) {
         productId = p.id;
       }
       if (!productId) return { success: false, error: "Necesito el ID o el nombre del producto" };
+
+      // AI-BUG-01: verificar que el producto pertenece al negocio antes de actualizar
+      const owned = await prisma.product.findFirst({ where: { id: productId, businessId } });
+      if (!owned) return { success: false, error: "Producto no encontrado o no te pertenece" };
 
       const updateData = {};
       if (name !== undefined) updateData.name = String(name).trim();
@@ -128,16 +136,27 @@ async function executeTool(name, args, businessId, business = null) {
         updateData.categoryId = cat ? cat.id : null;
       }
 
-      // AI-BUG-01: verificar que el producto pertenece al negocio antes de actualizar
-      const owned = await prisma.product.findFirst({ where: { id: productId, businessId } });
-      if (!owned) return { success: false, error: "Producto no encontrado o no te pertenece" };
+      // Gestión de etiquetas: `labels` reemplaza, `addLabels`/`removeLabels` son deltas.
+      // Normalizamos a minúsculas + sin espacios para consistencia con el sistema.
+      const normalize = (s) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+      if (Array.isArray(labels)) {
+        updateData.labels = Array.from(new Set(labels.map(normalize).filter(Boolean)));
+      } else if (Array.isArray(addLabels) || Array.isArray(removeLabels)) {
+        const current = Array.isArray(owned.labels) ? owned.labels : [];
+        const toAdd = Array.isArray(addLabels) ? addLabels.map(normalize).filter(Boolean) : [];
+        const toRemove = new Set(Array.isArray(removeLabels) ? removeLabels.map(normalize).filter(Boolean) : []);
+        updateData.labels = Array.from(new Set([...current, ...toAdd])).filter(l => !toRemove.has(l));
+      }
 
       const product = await prisma.product.update({
         where: { id: productId },
         data: updateData,
       });
 
-      return { success: true, product: { id: product.id, name: product.name } };
+      return {
+        success: true,
+        product: { id: product.id, name: product.name, labels: product.labels ?? [] },
+      };
     }
 
     case "actualizar_categoria": {

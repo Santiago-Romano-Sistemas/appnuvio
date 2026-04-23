@@ -30,6 +30,15 @@ import paymentRoutes from "./routes/payment.routes.js";
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Trust proxy: necesario detrás de Render/Railway/Nginx para que
+// req.ip y x-forwarded-for se resuelvan correctamente (rate limiters, reviews).
+// Configurable por env para no asumir topología en dev.
+const TRUST_PROXY = process.env.TRUST_PROXY ?? (process.env.NODE_ENV === "production" ? "1" : "");
+if (TRUST_PROXY) {
+  const val = /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : TRUST_PROXY;
+  app.set("trust proxy", val);
+}
+
 // ✅ uploads SIEMPRE en la raíz del backend
 const uploadDir = path.join(process.cwd(), "uploads");
 
@@ -74,11 +83,17 @@ app.use("/api/reviews", reviewsRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/payments", paymentRoutes);
 
-// Global error handler — siempre al final, después de todas las rutas
+// Global error handler — siempre al final, después de todas las rutas.
+// En prod no exponemos err.message para 5xx (puede filtrar detalles de SQL/stack).
 app.use((err, _req, res, _next) => {
   console.error("Unhandled error:", err);
   const status = err.status || err.statusCode || 500;
-  res.status(status).json({ message: err.message || "Internal Server Error" });
+  const isProd = process.env.NODE_ENV === "production";
+  const safeMessage =
+    status >= 500
+      ? isProd ? "Internal Server Error" : (err.message || "Internal Server Error")
+      : (err.message || "Request error");
+  res.status(status).json({ message: safeMessage });
 });
 
 app.listen(PORT, () => {

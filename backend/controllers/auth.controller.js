@@ -14,7 +14,10 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 // ── reCAPTCHA v3 verification ──────────────────────────────────────────────
 async function verifyRecaptcha(token) {
   const secret = process.env.RECAPTCHA_SECRET_KEY;
-  if (!secret || !token) return true; // skip si no está configurado
+  // Si no hay secret configurado (dev), seguimos permitiendo.
+  if (!secret) return true;
+  // Si hay secret pero no vino token del cliente → fallar cerrado.
+  if (!token) return false;
   try {
     const res = await fetch(
       `https://www.google.com/recaptcha/api/siteverify?secret=${secret}&response=${token}`,
@@ -22,8 +25,9 @@ async function verifyRecaptcha(token) {
     );
     const data = await res.json();
     return data.success && data.score >= 0.5;
-  } catch {
-    return true; // ante duda, dejar pasar
+  } catch (e) {
+    console.error("[recaptcha] error de verificación:", e);
+    return false; // fail-closed: si el servicio falla, no dejamos pasar
   }
 }
 
@@ -420,6 +424,14 @@ export async function googleAuth(req, res) {
       });
       payload = await googleRes.json();
       if (!payload.email) return res.status(401).json({ message: "Token de Google inválido" });
+    }
+
+    // Google devuelve email_verified como string "true"/"false" en tokeninfo
+    // y como boolean en userinfo. Normalizamos y rechazamos si no está verificado.
+    const emailVerified =
+      payload.email_verified === true || payload.email_verified === "true";
+    if (!emailVerified) {
+      return res.status(401).json({ message: "El email de Google no está verificado" });
     }
 
     const normalizedEmail = payload.email.toLowerCase();

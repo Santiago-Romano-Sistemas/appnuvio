@@ -69,7 +69,7 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: "actualizar_producto",
-    description: "Actualiza uno o más campos de un producto existente. Buscalo por ID o por nombre.",
+    description: "Actualiza uno o más campos de un producto existente. Buscalo por ID o por nombre. Permite también gestionar etiquetas (ej: vegetariano, vegano, sin_tacc, sin_lactosa, picante, nuevo, o etiquetas personalizadas).",
     parameters: {
       type: "object",
       properties: {
@@ -80,6 +80,21 @@ export const TOOL_DECLARATIONS = [
         description: { type: "string", description: "Nueva descripción" },
         status:      { type: "string", description: "ACTIVE o INACTIVE" },
         categoryName:{ type: "string", description: "Nueva categoría (nombre)" },
+        labels:      {
+          type: "array",
+          items: { type: "string" },
+          description: "Lista COMPLETA de etiquetas del producto (reemplaza las anteriores). Valores del sistema: vegetariano, vegano, sin_tacc, sin_lactosa, picante, nuevo. Se pueden agregar etiquetas personalizadas en minúsculas y sin espacios (ej: 'chef', 'popular', 'compartir').",
+        },
+        addLabels:   {
+          type: "array",
+          items: { type: "string" },
+          description: "Etiquetas a AGREGAR sin borrar las existentes.",
+        },
+        removeLabels:{
+          type: "array",
+          items: { type: "string" },
+          description: "Etiquetas a QUITAR del producto.",
+        },
       },
     },
   },
@@ -121,16 +136,42 @@ export const TOOL_DECLARATIONS = [
 ];
 
 // ─── System prompt ────────────────────────────────────────────────────────────
+// Formatea una etiqueta del sistema a texto legible humano (sin_tacc → "sin TACC").
+function formatLabel(l) {
+  const map = {
+    vegetariano: "vegetariano",
+    vegano: "vegano",
+    sin_tacc: "sin TACC",
+    sin_lactosa: "sin lactosa",
+    picante: "picante",
+    nuevo: "nuevo",
+  };
+  return map[l] ?? l.replace(/_/g, " ");
+}
+
 export function buildSystemPrompt(business, products, categories, superCategories = []) {
   const productList = products.length
-    ? products.map(p =>
-        `  • [ID:${p.id}] ${p.name} | $${p.price ?? "S/P"} | Cat: ${p.category?.name ?? "Sin categoría"} | ${p.status}`
-      ).join("\n")
+    ? products.map(p => {
+        const labels = Array.isArray(p.labels) && p.labels.length
+          ? ` | Etiquetas: ${p.labels.map(formatLabel).join(", ")}`
+          : "";
+        const flags = [
+          p.isOnSale ? "oferta" : null,
+          p.isFeatured ? "destacado" : null,
+          p.isAvailable === false ? "no disponible" : null,
+        ].filter(Boolean);
+        const flagsTxt = flags.length ? ` | ${flags.join(", ")}` : "";
+        return `  • [ID:${p.id}] ${p.name} | $${p.price ?? "S/P"} | Cat: ${p.category?.name ?? "Sin categoría"} | ${p.status}${labels}${flagsTxt}`;
+      }).join("\n")
     : "  (sin productos aún)";
 
   const categoryList = categories.length
     ? categories.map(c => `  • [ID:${c.id}] ${c.name} | ${c.isActive ? "activa" : "inactiva"}`).join("\n")
     : "  (sin categorías aún)";
+
+  // Lista de etiquetas únicas realmente usadas en el catálogo, para que la IA
+  // pueda filtrar/buscar conociendo el vocabulario personalizado del negocio.
+  const usedLabels = Array.from(new Set(products.flatMap(p => p.labels ?? []))).sort();
 
   return `Sos **Nuvio AI**, el asistente inteligente de **Nuvio Studio**.
 Siempre respondés en español, de forma amigable, clara y directa.
@@ -147,6 +188,13 @@ ${productList}
 
 ### Categorías (${categories.length})
 ${categoryList}
+
+### Etiquetas usadas en el catálogo
+${usedLabels.length ? usedLabels.map(l => `  • ${formatLabel(l)} (valor: ${l})`).join("\n") : "  (ninguna todavía)"}
+
+Las etiquetas del sistema son: vegetariano, vegano, sin_tacc, sin_lactosa, picante, nuevo.
+Además el usuario puede crear etiquetas personalizadas (ej: chef, popular, compartir, especial, picante_leve, etc.).
+Cuando el usuario pida sugerencias o filtros (ej: "¿qué platos veganos tengo?", "agregale sin_tacc a todos los productos sin harina", "marcá como nuevo el de la semana"), usá las etiquetas reales del catálogo y las herramientas para leer/modificar.
 
 ## TU ROL
 Tenés dos funciones principales:
@@ -206,8 +254,38 @@ No des información ni sugerencias sobre temas ajenos a la app, aunque el usuari
 }
 
 // ─── System prompt del mesero virtual (comensal) ─────────────────────────────
+// Mapa de sinónimos naturales → valor de etiqueta del sistema. Ayuda al modelo a
+// matchear cuando el comensal pregunta "¿tienen algo sin gluten?" y la etiqueta
+// guardada es "sin_tacc".
+const LABEL_SYNONYMS = {
+  sin_tacc: ["celíaco", "celiaco", "sin gluten", "sin TACC", "apto celíacos", "gluten free"],
+  sin_lactosa: ["sin lactosa", "sin leche", "lactose free", "intolerante a la lactosa"],
+  vegano: ["vegano", "vegan", "plant-based", "sin productos animales", "100% vegetal"],
+  vegetariano: ["vegetariano", "vegetarian", "sin carne"],
+  picante: ["picante", "spicy", "con ají", "con chile"],
+  nuevo: ["nuevo", "novedad", "recién agregado", "del mes"],
+};
+
+function formatProductLineForWaiter(p) {
+  const price = p.price ? `$${Number(p.price).toLocaleString("es-AR")}` : "consultar precio";
+  const desc = p.description ? ` — ${p.description}` : "";
+  const labelsArr = Array.isArray(p.labels) ? p.labels : [];
+
+  // Las etiquetas van como BADGES EN MAYÚSCULA al principio de la línea para
+  // que el modelo las lea sí o sí antes de considerar la descripción.
+  const badges = [];
+  if (p.isOnSale) badges.push("🔥OFERTA");
+  for (const l of labelsArr) {
+    badges.push(`🏷️${formatLabel(l).toUpperCase()}`);
+  }
+  const badgesTxt = badges.length ? `[${badges.join(" ")}] ` : "";
+
+  return `• ${badgesTxt}${p.name}: ${price}${desc}`;
+}
+
 export function buildWaiterSystemPrompt(business, categories, ungroupedProducts) {
-  // Armar texto del menú
+  // Armar texto del menú con precios, descripciones, oferta y etiquetas.
+  const allShownProducts = [];
   let menuText = "";
   for (const cat of categories) {
     const allProducts = [
@@ -217,19 +295,40 @@ export function buildWaiterSystemPrompt(business, categories, ungroupedProducts)
     if (allProducts.length === 0) continue;
     menuText += `\n### ${cat.name}\n`;
     for (const p of allProducts) {
-      const price = p.price ? `$${Number(p.price).toLocaleString("es-AR")}` : "consultar precio";
-      const desc = p.description ? ` — ${p.description}` : "";
-      menuText += `• ${p.name}: ${price}${desc}\n`;
+      menuText += formatProductLineForWaiter(p) + "\n";
+      allShownProducts.push(p);
     }
   }
   if (ungroupedProducts.length > 0) {
     menuText += `\n### Otros\n`;
     for (const p of ungroupedProducts) {
-      const price = p.price ? `$${Number(p.price).toLocaleString("es-AR")}` : "consultar precio";
-      const desc = p.description ? ` — ${p.description}` : "";
-      menuText += `• ${p.name}: ${price}${desc}\n`;
+      menuText += formatProductLineForWaiter(p) + "\n";
+      allShownProducts.push(p);
     }
   }
+
+  // Índice inverso: etiqueta → productos que la tienen.
+  // Incluimos sinónimos naturales para que el modelo matchee consultas como
+  // "¿tienen algo sin gluten?" aunque la etiqueta real sea sin_tacc.
+  const labelIndex = new Map();
+  for (const p of allShownProducts) {
+    for (const l of (p.labels ?? [])) {
+      if (!labelIndex.has(l)) labelIndex.set(l, []);
+      labelIndex.get(l).push(p.name);
+    }
+  }
+  const labelIndexText = labelIndex.size
+    ? Array.from(labelIndex.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([l, names]) => {
+          const syn = LABEL_SYNONYMS[l];
+          const synTxt = syn ? ` (sinónimos: ${syn.join(", ")})` : "";
+          const list = names.slice(0, 20).join(", ");
+          const more = names.length > 20 ? "…" : "";
+          return `  • **${formatLabel(l).toUpperCase()}**${synTxt} → ${list}${more}`;
+        })
+        .join("\n")
+    : "";
 
   // Horarios
   let hoursText = "";
@@ -264,16 +363,27 @@ ${payment.length > 0 ? `**Formas de pago:** ${payment.join(" | ")}` : ""}
 ${hoursText ? `\n**Horarios de atención:**\n${hoursText}` : ""}
 
 **MENÚ DISPONIBLE:**
+Cada producto empieza con sus **etiquetas entre corchetes en MAYÚSCULA** (ej: \`[🏷️SIN TACC 🏷️VEGANO]\`) y si está en 🔥 oferta. Estas etiquetas son la fuente de verdad para responder consultas de dieta/preferencias — **NUNCA inventes etiquetas que no están ahí** ni asumas que un producto es apto por su nombre.
 ${menuText.trim() || "El menú no tiene productos disponibles por el momento."}
 
-**INSTRUCCIONES:**
-- Solo respondés sobre este negocio y su menú
-- Si no tenés la información pedida (ej: alérgenos específicos), decí "no tengo ese dato, te recomiendo consultarlo por WhatsApp"
-- Podés sugerir productos según las preferencias del cliente (vegetariano, sin TACC, económico, etc.)
-- No podés tomar pedidos. Para hacer un pedido, indicale que use el botón de WhatsApp que está en el menú
-- Respondé siempre en español
-- Sé breve, no más de 3-4 líneas por respuesta
-- No respondas nada que no sea sobre este negocio`;
+${labelIndexText ? `**ÍNDICE POR ETIQUETA — USALO ANTES DE RESPONDER CUALQUIER PREGUNTA DE DIETA:**\n${labelIndexText}\n\n` : ""}**REGLAS CRÍTICAS SOBRE ETIQUETAS:**
+- Si el cliente pregunta por **celíaco, sin gluten, sin TACC, gluten free, apto celíacos** → buscá productos con etiqueta 🏷️SIN TACC en el índice. Si no hay ninguno, decí literalmente: "No tenemos platos marcados como sin TACC en el menú. Te recomiendo consultarlo por WhatsApp."
+- Si pregunta por **vegano, vegan, plant-based, sin productos animales** → buscá 🏷️VEGANO.
+- Si pregunta por **vegetariano, sin carne** → buscá 🏷️VEGETARIANO (ojo: los veganos también son vegetarianos).
+- Si pregunta por **sin lactosa, sin leche, intolerante a la lactosa** → buscá 🏷️SIN LACTOSA.
+- Si pregunta por **picante, spicy, con ají** → buscá 🏷️PICANTE.
+- Si pregunta por una etiqueta personalizada del negocio (ej: "chef", "popular", "compartir"), buscala en el índice.
+- **NUNCA asumas la composición de un plato por el nombre.** Aunque una "ensalada verde" suene vegana, si no tiene la etiqueta 🏷️VEGANO, no la recomiendes como tal.
+- Si no hay match exacto pero hay parcial (ej: no hay 🏷️SIN TACC pero sí 🏷️VEGANO), aclará la diferencia.
+
+**OTRAS INSTRUCCIONES:**
+- Solo respondés sobre este negocio y su menú.
+- Si el cliente pregunta por ofertas o descuentos, listá los que tienen 🔥OFERTA.
+- Si no tenés la información (ej: alérgenos específicos que no estén en las etiquetas), decí "no tengo ese dato, te recomiendo consultarlo por WhatsApp".
+- Podés recomendar combinaciones o platos según el rango de precio, la categoría y las etiquetas del menú.
+- No podés tomar pedidos. Para hacer un pedido, indicale que use el botón de WhatsApp del menú.
+- Respondé siempre en español, en 3-4 líneas, con viñetas cuando listes más de 2 productos.
+- No respondas nada que no sea sobre este negocio.`;
 }
 
 // ─── Llamada principal a Gemini ───────────────────────────────────────────────

@@ -9,12 +9,18 @@ import ReviewsSection from "./ReviewsSection";
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
 type WaiterMessage = { role: "user" | "assistant"; content: string };
 
+// Límites del historial para evitar bloat de sessionStorage + costo de Gemini.
+// El backend corta a últimos 20 igual; acá limitamos lo que guardamos/enviamos.
+const MAX_STORED_MESSAGES = 40;
+const MAX_SENT_HISTORY = 20;
+const MAX_MESSAGE_LENGTH = 2000;
+
 function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessName: string; theme: "dark" | "light" | "warm" }) {
   const [open, setOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => setShowHint(false), 6000);
+    const t = setTimeout(() => setShowHint(false), 15000);
     return () => clearTimeout(t);
   }, []);
   const [messages, setMessages] = useState<WaiterMessage[]>([]);
@@ -45,10 +51,13 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
     setMessages([welcomeMsg]);
   }, [slug]);
 
-  // Guardar en sesión
+  // Guardar en sesión (cap a últimos N para no bloatear storage)
   useEffect(() => {
     if (messages.length > 0) {
-      try { sessionStorage.setItem(storageKey, JSON.stringify(messages)); } catch {}
+      const toStore = messages.length > MAX_STORED_MESSAGES
+        ? messages.slice(-MAX_STORED_MESSAGES)
+        : messages;
+      try { sessionStorage.setItem(storageKey, JSON.stringify(toStore)); } catch {}
     }
   }, [messages]);
 
@@ -62,6 +71,7 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
   async function send() {
     const text = input.trim();
     if (!text || loading) return;
+    if (text.length > MAX_MESSAGE_LENGTH) return;
     setInput("");
 
     const userMsg: WaiterMessage = { role: "user", content: text };
@@ -70,7 +80,11 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
     setLoading(true);
 
     try {
-      const history = next.slice(0, -1).map(m => ({ role: m.role, content: m.content }));
+      // Mandamos sólo los últimos N mensajes: el backend los capea igual,
+      // pero así evitamos bandwidth inútil cuando la sesión es larga.
+      const history = next.slice(0, -1)
+        .slice(-MAX_SENT_HISTORY)
+        .map(m => ({ role: m.role, content: m.content }));
       const res = await fetch(`${API_BASE}/api/ai/menu-chat/${slug}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -156,9 +170,10 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
               <input
                 ref={inputRef}
                 value={input}
-                onChange={e => setInput(e.target.value)}
+                onChange={e => setInput(e.target.value.slice(0, MAX_MESSAGE_LENGTH))}
                 onKeyDown={e => e.key === "Enter" && send()}
                 placeholder="Escribí tu pregunta..."
+                maxLength={MAX_MESSAGE_LENGTH}
                 className={`flex-1 text-sm px-3 py-2 rounded-lg border outline-none focus:ring-2 focus:ring-indigo-500 ${inputBg}`}
               />
               <button

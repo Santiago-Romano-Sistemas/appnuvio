@@ -755,3 +755,63 @@ export async function createSubscription(plan: string, cycle: string): Promise<{
     body: JSON.stringify({ plan, cycle }),
   });
 }
+
+export type FiscalDocType = "DNI" | "CUIT" | "CUIL" | "CF";
+export type FiscalCondition = "CF" | "MONOTRIBUTO" | "RI" | "EXENTO";
+
+export type FiscalInfo = {
+  fiscalDocType: FiscalDocType | null;
+  fiscalDocNumber: string | null;
+  fiscalName: string | null;
+  fiscalCondition: FiscalCondition | null;
+  fiscalAddress: string | null;
+};
+
+export async function getFiscalInfo(): Promise<FiscalInfo> {
+  return apiFetch("/api/payments/fiscal-info");
+}
+
+export async function updateFiscalInfo(data: {
+  fiscalDocType: FiscalDocType;
+  fiscalDocNumber: string;
+  fiscalName: string;
+  fiscalCondition: FiscalCondition;
+  fiscalAddress?: string | null;
+}): Promise<FiscalInfo> {
+  return apiFetch("/api/payments/fiscal-info", {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export type InvoiceStatus = "PENDING_INVOICE" | "EMITTED" | "FAILED" | "CANCELLED";
+
+export type Invoice = {
+  id: number;
+  amount: string | number;
+  currency: string;
+  status: InvoiceStatus;
+  puntoVenta: number | null;
+  numeroComprobante: number | null;
+  tipoComprobante: number | null;
+  cae: string | null;
+  emittedAt: string | null;
+  createdAt: string;
+  errorMessage: string | null;
+};
+
+export async function listInvoices(): Promise<{ invoices: Invoice[] }> {
+  return apiFetch("/api/payments/invoices");
+}
+
+export async function fetchInvoiceHtml(id: number): Promise<string> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/api/payments/invoices/${id}/html`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error(`Error ${res.status} obteniendo la factura`);
+  }
+  return res.text();
+}

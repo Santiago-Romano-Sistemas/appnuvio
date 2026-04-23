@@ -27,6 +27,33 @@ async function assertCanAccessBusiness(req, businessId) {
   }
 }
 
+// Evitar IDOR cross-business: categoría/sección deben pertenecer al mismo negocio.
+async function assertCategoryBelongsToBusiness(categoryId, businessId) {
+  if (categoryId == null) return;
+  const cat = await prisma.category.findUnique({
+    where: { id: categoryId },
+    select: { businessId: true },
+  });
+  if (!cat || cat.businessId !== businessId) {
+    const err = new Error("CATEGORY_NOT_IN_BUSINESS");
+    err.status = 400;
+    throw err;
+  }
+}
+
+async function assertSectionBelongsToBusiness(sectionId, businessId) {
+  if (sectionId == null) return;
+  const sec = await prisma.section.findUnique({
+    where: { id: sectionId },
+    select: { businessId: true },
+  });
+  if (!sec || sec.businessId !== businessId) {
+    const err = new Error("SECTION_NOT_IN_BUSINESS");
+    err.status = 400;
+    throw err;
+  }
+}
+
 function toDecimal(val) {
   if (val === null || val === undefined || val === "") return null;
   // Prisma Decimal: aceptar string o Decimal.
@@ -84,6 +111,11 @@ export async function createProduct(req, res) {
       }
     }
 
+    const normalizedCategoryId = categoryId ? Number(categoryId) : null;
+    const normalizedSectionId = sectionId ? Number(sectionId) : null;
+    await assertCategoryBelongsToBusiness(normalizedCategoryId, businessId);
+    await assertSectionBelongsToBusiness(normalizedSectionId, businessId);
+
     const product = await prisma.product.create({
       data: {
         businessId,
@@ -94,8 +126,8 @@ export async function createProduct(req, res) {
         stock: stock != null ? Number(stock) : null,
         sortOrder: typeof sortOrder === "number" ? sortOrder : 0,
         status: status ?? "ACTIVE",
-        categoryId: categoryId ? Number(categoryId) : null,
-        sectionId: sectionId ? Number(sectionId) : null,
+        categoryId: normalizedCategoryId,
+        sectionId: normalizedSectionId,
         imageUrl: imageUrl ?? null,
         deliveryModes: Array.isArray(deliveryModes) ? deliveryModes : [],
         isOnSale: isOnSale ?? false,
@@ -110,6 +142,8 @@ export async function createProduct(req, res) {
     if (e?.status) {
       if (e.message === "BUSINESS_NOT_FOUND") return res.status(404).json({ message: "Negocio no encontrado" });
       if (e.message === "FORBIDDEN") return res.status(403).json({ message: "No tenés permisos sobre este negocio" });
+      if (e.message === "CATEGORY_NOT_IN_BUSINESS") return res.status(400).json({ message: "La categoría no pertenece a este negocio" });
+      if (e.message === "SECTION_NOT_IN_BUSINESS") return res.status(400).json({ message: "La sección no pertenece a este negocio" });
     }
     console.error("createProduct:", e);
     return res.status(500).json({ message: "Error creando producto" });
@@ -194,6 +228,14 @@ export async function updateProduct(req, res) {
       return res.status(400).json({ message: "sectionId inválido" });
     }
 
+    // Si vienen category/section, deben pertenecer al mismo business que el producto.
+    if (parsedCategoryId !== undefined && parsedCategoryId !== null) {
+      await assertCategoryBelongsToBusiness(parsedCategoryId, existing.businessId);
+    }
+    if (parsedSectionId !== undefined && parsedSectionId !== null) {
+      await assertSectionBelongsToBusiness(parsedSectionId, existing.businessId);
+    }
+
     const product = await prisma.product.update({
       where: { id },
       data: {
@@ -241,6 +283,8 @@ export async function updateProduct(req, res) {
     if (e?.status) {
       if (e.message === "BUSINESS_NOT_FOUND") return res.status(404).json({ message: "Negocio no encontrado" });
       if (e.message === "FORBIDDEN") return res.status(403).json({ message: "No tenés permisos sobre este negocio" });
+      if (e.message === "CATEGORY_NOT_IN_BUSINESS") return res.status(400).json({ message: "La categoría no pertenece a este negocio" });
+      if (e.message === "SECTION_NOT_IN_BUSINESS") return res.status(400).json({ message: "La sección no pertenece a este negocio" });
     }
     console.error("updateProduct:", e);
     return res.status(500).json({ message: "Error actualizando producto" });

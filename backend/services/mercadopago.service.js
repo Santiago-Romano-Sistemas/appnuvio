@@ -1,5 +1,5 @@
 // services/mercadopago.service.js
-import { MercadoPagoConfig, PreApproval } from "mercadopago";
+import { MercadoPagoConfig, PreApproval, Payment } from "mercadopago";
 
 export const PLAN_PRICES = {
   BASICO:      { monthly: 20000, annual: 180000 },
@@ -57,4 +57,10 @@ export async function cancelPreapproval(id) {
   const mp = getMpClient();
   const preapproval = new PreApproval(mp);
   return preapproval.update({ id, body: { status: "cancelled" } });
+}
+
+export async function getPayment(id) {
+  const mp = getMpClient();
+  const payment = new Payment(mp);
+  return payment.get({ id });
 }

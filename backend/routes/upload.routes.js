@@ -1,7 +1,6 @@
 // routes/upload.routes.js
 import { Router } from "express";
 import multer from "multer";
-import path from "path";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireActiveSubscription } from "../middlewares/subscription.middleware.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
@@ -10,13 +9,31 @@ const router = Router();
 
 const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "menu-images";
 
+// Whitelist de mimetypes: evitamos SVG (XSS si se sirve inline) y formatos raros.
+const ALLOWED_MIME = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const MIME_TO_EXT = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "image/avif": ".avif",
+};
+
 // Memoria — no toca el disco, el archivo va directo a Supabase
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 6 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (!file.mimetype?.startsWith("image/")) {
-      return cb(new Error("Solo se permiten imágenes (image/*)."));
+    if (!ALLOWED_MIME.has(file.mimetype)) {
+      return cb(new Error("Formato no permitido. Usá JPG, PNG, WEBP, GIF o AVIF."));
     }
     cb(null, true);
   },
@@ -32,7 +49,8 @@ router.post("/uploads", requireAuth, requireActiveSubscription, upload.single("f
   }
 
   try {
-    const ext = path.extname(req.file.originalname || "").toLowerCase() || ".jpg";
+    // Derivamos la extensión del mimetype validado, NO del originalname del cliente.
+    const ext = MIME_TO_EXT[req.file.mimetype] || ".jpg";
     const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
 
     const { error } = await supabaseAdmin.storage
