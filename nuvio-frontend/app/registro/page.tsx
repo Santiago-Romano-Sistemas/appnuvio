@@ -15,16 +15,16 @@ const PLANS = [
   {
     key: "BASICO",
     name: "Básico",
-    monthly: 20000,
-    annual: 180000,
+    monthly: 25000,
+    annual: 225000,
     features: ["Menú digital", "Link web + QR", "Reseñas", "Hasta 100 productos"],
     color: "slate",
   },
   {
     key: "PROFESIONAL",
     name: "Profesional",
-    monthly: 30000,
-    annual: 270000,
+    monthly: 40000,
+    annual: 360000,
     features: ["Todo lo del Básico", "Hasta 300 productos", "Imágenes por producto", "Editor masivo", "Asistente IA"],
     color: "indigo",
     recommended: true,
@@ -34,7 +34,7 @@ const PLANS = [
     name: "Premium",
     monthly: 50000,
     annual: 450000,
-    features: ["Todo lo del Profesional", "1000 productos", "Analítica avanzada (próx.)", "Soporte prioritario"],
+    features: ["Todo lo del Profesional", "Hasta 1000 productos", "Analítica avanzada", "Mozo Virtual con IA", "Chip NFC incluido", "Soporte prioritario"],
     color: "amber",
   },
 ];
@@ -53,7 +53,9 @@ function RegistroContent() {
   const [cycle, setCycle] = useState<"monthly" | "annual">(
     params.get("ciclo") === "anual" ? "annual" : "monthly"
   );
-  const [includeSetup, setIncludeSetup] = useState(false);
+  const [setupTier, setSetupTier] = useState<"none" | "small" | "large">("none");
+  const includeSetup = setupTier !== "none";
+  const setupPrice = setupTier === "small" ? 40000 : setupTier === "large" ? 70000 : 0;
 
   // Datos del formulario
   const [name, setName] = useState("");
@@ -130,7 +132,7 @@ function RegistroContent() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${regData.token}`,
         },
-        body: JSON.stringify({ plan: selectedPlan, cycle, includeSetup }),
+        body: JSON.stringify({ plan: selectedPlan, cycle, includeSetup, setupTier, setupPrice }),
       });
 
       const subData = await subRes.json();
@@ -250,29 +252,41 @@ function RegistroContent() {
             })}
 
             {/* Armado del menú */}
-            <button
-              onClick={() => setIncludeSetup(!includeSetup)}
-              className={`w-full text-left rounded-2xl border p-4 transition-all ${
-                includeSetup
-                  ? "border-amber-500 ring-2 ring-amber-500/20"
-                  : isLight ? "border-slate-200 hover:border-slate-300" : "border-slate-700 hover:border-slate-600"
-              } ${card}`}
-            >
-              <div className="flex items-start gap-3">
-                <div className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-                  includeSetup ? "bg-amber-500 border-amber-500" : isLight ? "border-slate-300" : "border-slate-600"
-                }`}>
-                  {includeSetup && <span className="text-white text-xs">✓</span>}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">Armado del menú por el equipo Nuvio</span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded ${isLight ? "bg-amber-100 text-amber-700" : "bg-amber-900/30 text-amber-400"}`}>+$40.000</span>
-                  </div>
-                  <p className={`text-xs ${muted} mt-0.5`}>Cargamos todos tus productos y categorías. Listo en 48hs hábiles. Pago único.</p>
-                </div>
+            <div className={`rounded-2xl border p-4 ${card}`}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-semibold text-sm">🛟 Armado del menú por el equipo Nuvio</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded ${isLight ? "bg-amber-100 text-amber-700" : "bg-amber-900/30 text-amber-400"}`}>OPCIONAL</span>
               </div>
-            </button>
+              <p className={`text-xs ${muted} mb-3`}>
+                Cargamos productos, descripciones y categorías por vos. Listo en 48hs hábiles, pago único.
+                Vos solo nos pasás <strong>fotos y datos del negocio</strong>.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { id: "none" as const, title: "No, gracias", price: "—", desc: "Lo cargo yo" },
+                  { id: "small" as const, title: "Hasta 100 productos", price: "+$40.000", desc: "Pago único" },
+                  { id: "large" as const, title: "Hasta 250 productos", price: "+$70.000", desc: "Pago único" },
+                ].map((opt) => {
+                  const active = setupTier === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSetupTier(opt.id)}
+                      className={`text-left rounded-xl border p-3 transition-all ${
+                        active
+                          ? "border-amber-500 ring-2 ring-amber-500/30 bg-amber-500/5"
+                          : isLight ? "border-slate-200 hover:border-slate-300" : "border-slate-700 hover:border-slate-600"
+                      }`}
+                    >
+                      <p className="text-xs font-semibold mb-1">{opt.title}</p>
+                      <p className={`text-sm font-bold ${active ? "text-amber-500" : ""}`}>{opt.price}</p>
+                      <p className={`text-[10px] ${muted} mt-0.5`}>{opt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Resumen de precio */}
             <div className={`rounded-2xl border p-4 space-y-2 ${card}`}>
@@ -282,8 +296,8 @@ function RegistroContent() {
               </div>
               {includeSetup && (
                 <div className={`flex justify-between text-sm ${muted}`}>
-                  <span>Armado del menú (único)</span>
-                  <span>$40.000</span>
+                  <span>Armado del menú ({setupTier === "small" ? "100 productos" : "250 productos"}) — único</span>
+                  <span>${setupPrice.toLocaleString("es-AR")}</span>
                 </div>
               )}
               {cycle === "annual" && (
@@ -294,7 +308,7 @@ function RegistroContent() {
               )}
               <div className={`border-t pt-2 flex justify-between font-semibold ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                 <span>Total primer pago</span>
-                <span>${(price + (includeSetup ? 40000 : 0)).toLocaleString("es-AR")}</span>
+                <span>${(price + setupPrice).toLocaleString("es-AR")}</span>
               </div>
               {cycle === "annual" && (
                 <p className={`text-xs ${muted}`}>Equivalente a ${monthlyEquiv.toLocaleString("es-AR")}/mes</p>

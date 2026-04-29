@@ -792,7 +792,7 @@ function ProductRow({
                 <span className={`text-[11px] line-through opacity-50 whitespace-nowrap ${textSub}`}>{originalPriceLabel}</span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-bold text-base sm:text-lg whitespace-nowrap text-emerald-500">{priceLabel}</span>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white leading-none">{promoBadge}</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white text-red-600 leading-none shadow-sm">{promoBadge}</span>
                 </div>
               </div>
             ) : priceLabel ? (

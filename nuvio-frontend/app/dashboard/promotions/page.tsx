@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { useTheme } from "@/context/ThemeContext";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   listPromotions, createPromotion, updatePromotion, deletePromotion,
   type Promotion, type PromotionInput,
@@ -448,23 +449,15 @@ export default function PromotionsPage() {
         </div>
       )}
 
-      {/* ── Confirm Delete ── */}
-      {confirmDelete && deleting && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onClick={() => setConfirmDelete(false)}>
-          <div className={`w-full max-w-sm rounded-2xl border p-6 shadow-2xl ${card}`} onClick={(e) => e.stopPropagation()}>
-            <p className={`font-semibold text-center ${text}`}>¿Eliminar "{deleting.name}"?</p>
-            <p className={`text-sm text-center mt-1 ${muted}`}>Esta acción no se puede deshacer.</p>
-            <div className="flex gap-3 mt-5">
-              <button onClick={() => setConfirmDelete(false)} className={`flex-1 rounded-xl border py-2.5 text-sm font-semibold ${isLight ? "border-slate-200 text-slate-700 hover:bg-slate-50" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}>
-                Cancelar
-              </button>
-              <button onClick={confirmDoDelete} className="flex-1 rounded-xl bg-red-600 hover:bg-red-500 py-2.5 text-sm font-semibold text-white transition-all">
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDelete && !!deleting}
+        title={`¿Eliminar "${deleting?.name ?? ""}"?`}
+        message="Esta acción no se puede deshacer."
+        confirmText="Eliminar"
+        danger
+        onConfirm={confirmDoDelete}
+        onClose={() => setConfirmDelete(false)}
+      />
     </PageShell>
   );
 }

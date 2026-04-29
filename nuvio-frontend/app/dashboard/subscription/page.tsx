@@ -76,7 +76,9 @@ const PLANS = [
     features: [
       "Todo lo del Profesional",
       "Hasta 1.000 productos",
-      "Analítica avanzada (próximamente)",
+      "Mozo Virtual con IA",
+      "Analítica avanzada",
+      "Chip NFC incluido",
       "Soporte prioritario",
       "Acceso anticipado a nuevas funciones",
     ],
@@ -554,9 +556,9 @@ export default function SubscriptionPage() {
   const productLimit = PLAN_LIMITS[currentPlanKey] ?? 100;
 
   const prices = sub?.prices ?? {
-    BASICO:      { monthly: 15000, annual: 135000 },
-    PROFESIONAL: { monthly: 25000, annual: 225000 },
-    PREMIUM:     { monthly: 40000, annual: 360000 },
+    BASICO:      { monthly: 25000, annual: 225000 },
+    PROFESIONAL: { monthly: 40000, annual: 360000 },
+    PREMIUM:     { monthly: 50000, annual: 450000 },
   };
 
   const currentPrice = prices[currentPlanKey as keyof typeof prices]?.[sub?.cycle ?? "monthly"] ?? 0;

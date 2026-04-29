@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageShell } from "@/components/layout/PageShell";
 import { useTheme } from "@/context/ThemeContext";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { listOrders, updateOrderStatus, deleteOrder, type Order } from "@/lib/api";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -182,22 +183,22 @@ export default function OrdersPage() {
                     {/* Row principal */}
                     <button
                       onClick={() => setExpandedId(expanded ? null : order.id)}
-                      className="w-full flex items-center gap-3 px-5 py-4 text-left"
+                      className="w-full flex items-center gap-2 sm:gap-3 px-4 sm:px-5 py-3 sm:py-4 text-left min-w-0"
                     >
                       {/* Número */}
                       <span className={`shrink-0 text-xs font-mono font-bold opacity-40`}>#{order.id}</span>
 
-                      {/* Fecha */}
-                      <span className={`shrink-0 text-xs ${textSub}`}>{fmtDate(order.createdAt)}</span>
+                      {/* Fecha — oculta en mobile */}
+                      <span className={`shrink-0 text-xs hidden sm:inline ${textSub}`}>{fmtDate(order.createdAt)}</span>
 
                       {/* Items resumidos */}
-                      <span className="flex-1 text-sm truncate">
+                      <span className="flex-1 text-sm truncate min-w-0">
                         {order.items.map((i) => i.nameSnapshot).join(", ")}
                       </span>
 
-                      {/* Total */}
+                      {/* Total — más chico en mobile */}
                       {total > 0 && (
-                        <span className="shrink-0 text-sm font-bold">{fmtMoney(total)}</span>
+                        <span className="shrink-0 text-xs sm:text-sm font-bold tabular-nums">{fmtMoney(total)}</span>
                       )}
 
                       {/* Estado badge */}
@@ -216,7 +217,10 @@ export default function OrdersPage() {
 
                     {/* Detalle expandido */}
                     {expanded && (
-                      <div className={`border-t px-5 py-4 space-y-4 ${divider}`}>
+                      <div className={`border-t px-4 sm:px-5 py-4 space-y-4 ${divider}`}>
+
+                        {/* Fecha (visible solo en mobile) */}
+                        <p className={`text-xs sm:hidden ${textSub}`}>{fmtDate(order.createdAt)}</p>
 
                         {/* Items */}
                         <div className="space-y-1.5">
@@ -281,30 +285,12 @@ export default function OrdersPage() {
 
                           {/* Eliminar */}
                           <div className="ml-auto">
-                            {deleteConfirm === order.id ? (
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => handleDelete(order.id)}
-                                  disabled={busy}
-                                  className="h-8 px-3 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white transition-colors animate-pulse"
-                                >
-                                  ¿Confirmar?
-                                </button>
-                                <button
-                                  onClick={() => setDeleteConfirm(null)}
-                                  className={`h-8 px-3 rounded-xl text-xs border transition-colors ${btnBase}`}
-                                >
-                                  No
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => setDeleteConfirm(order.id)}
-                                className={`h-8 px-3 rounded-xl text-xs border transition-colors ${btnBase} opacity-60 hover:opacity-100`}
-                              >
-                                Eliminar
-                              </button>
-                            )}
+                            <button
+                              onClick={() => setDeleteConfirm(order.id)}
+                              className={`h-8 px-3 rounded-xl text-xs border transition-colors ${btnBase} opacity-60 hover:opacity-100`}
+                            >
+                              Eliminar
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -316,6 +302,16 @@ export default function OrdersPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deleteConfirm !== null}
+        title={`¿Eliminar pedido #${deleteConfirm ?? ""}?`}
+        message="Esta acción no se puede deshacer."
+        confirmText="Eliminar"
+        danger
+        onConfirm={() => deleteConfirm !== null && handleDelete(deleteConfirm)}
+        onClose={() => setDeleteConfirm(null)}
+      />
     </PageShell>
   );
 }

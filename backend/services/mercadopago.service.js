@@ -2,8 +2,8 @@
 import { MercadoPagoConfig, PreApproval, Payment } from "mercadopago";
 
 export const PLAN_PRICES = {
-  BASICO:      { monthly: 20000, annual: 180000 },
-  PROFESIONAL: { monthly: 30000, annual: 270000 },
+  BASICO:      { monthly: 25000, annual: 225000 },
+  PROFESIONAL: { monthly: 40000, annual: 360000 },
   PREMIUM:     { monthly: 50000, annual: 450000 },
 };
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "@/context/ThemeContext";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import {
   listVariantGroups, createVariantGroup, updateVariantGroup, deleteVariantGroup,
   addVariantOption, deleteVariantOption,
@@ -127,7 +128,7 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
         <div className="space-y-4">
           {groups.map((g) => (
             <div key={g.id} className={`rounded-2xl border overflow-hidden ${card} ${!g.isActive ? "opacity-50" : ""}`}>
-              <div className={`flex items-center gap-3 px-5 py-4 border-b ${divider}`}>
+              <div className={`flex items-start sm:items-center gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b flex-wrap ${divider}`}>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm">{g.name}</p>
                   <p className={`text-xs mt-0.5 ${textSub}`}>
@@ -135,7 +136,7 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                     {g.productLinks.length > 0 && ` · ${g.productLinks.length} ${g.productLinks.length === 1 ? "producto" : "productos"}`}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end w-full sm:w-auto">
                   <button
                     onClick={() => handleToggleActive(g)}
                     className={`h-7 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${g.isActive ? toggleOn : toggleOff}`}
@@ -148,23 +149,13 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                   >
                     Editar
                   </button>
-                  {deleteConfirm === g.id ? (
-                    <>
-                      <button onClick={() => handleDeleteGroup(g.id)} disabled={saving}
-                        className="h-7 px-2.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white animate-pulse">
-                        ¿Confirmar?
-                      </button>
-                      <button onClick={() => setDeleteConfirm(null)} className={`h-7 px-2.5 rounded-lg border text-xs ${btnBase}`}>No</button>
-                    </>
-                  ) : (
-                    <button onClick={() => setDeleteConfirm(g.id)} className={`h-7 px-2.5 rounded-lg border text-xs ${btnBase} opacity-60 hover:opacity-100`}>
-                      Eliminar
-                    </button>
-                  )}
+                  <button onClick={() => setDeleteConfirm(g.id)} className={`h-7 px-2.5 rounded-lg border text-xs ${btnBase} opacity-60 hover:opacity-100`}>
+                    Eliminar
+                  </button>
                 </div>
               </div>
 
-              <div className="px-5 py-3 space-y-2">
+              <div className="px-4 sm:px-5 py-3 space-y-2">
                 {g.options.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
                     {g.options.map((opt) => (
@@ -212,6 +203,16 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
           theme={theme}
         />
       )}
+
+      <ConfirmDialog
+        open={deleteConfirm !== null}
+        title={`¿Eliminar "${groups.find((g) => g.id === deleteConfirm)?.name ?? ""}"?`}
+        message="Esta acción no se puede deshacer. Las opciones del grupo y sus asignaciones a productos se eliminan."
+        confirmText="Eliminar"
+        danger
+        onConfirm={() => deleteConfirm !== null && handleDeleteGroup(deleteConfirm)}
+        onClose={() => setDeleteConfirm(null)}
+      />
     </div>
   );
 }
@@ -237,8 +238,8 @@ function GroupFormModal({
   const [multiSelect, setMultiSelect] = useState(initial?.multiSelect ?? false);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
-      <div className={`w-full max-w-sm rounded-2xl ${cardBg} shadow-2xl overflow-hidden`} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 confirm-dialog-overlay" onClick={onClose}>
+      <div className={`w-full max-w-sm rounded-2xl ${cardBg} shadow-2xl overflow-hidden confirm-dialog-panel`} onClick={(e) => e.stopPropagation()}>
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <p className="font-bold">{mode === "create" ? "Nuevo grupo de variantes" : "Editar grupo"}</p>
           <button onClick={onClose} className="opacity-50 hover:opacity-100">✕</button>
