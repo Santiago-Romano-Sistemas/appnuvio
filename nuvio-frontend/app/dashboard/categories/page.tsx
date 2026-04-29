@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -30,6 +30,14 @@ type StoredUser = { name: string; email: string; role?: string };
 type NewType = "normal" | "super";
 
 export default function CategoriesPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+      <CategoriesPageInner />
+    </Suspense>
+  );
+}
+
+function CategoriesPageInner() {
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
   const [loading, setLoading] = useState(false);
