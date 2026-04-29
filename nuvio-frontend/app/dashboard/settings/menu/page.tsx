@@ -13,6 +13,7 @@ import { ensureBusinessCtx, getMyBusiness, updateMyBusiness } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { publicMenuUrl } from "@/lib/share";
 import { useTheme } from "@/context/ThemeContext";
+import { ALL_BUSINESS_TYPES, BUSINESS_TYPE_LABELS, BUSINESS_TYPE_EMOJI, type BusinessType } from "@/lib/businessType";
 
 function slugify(input: string) {
   return input
@@ -82,6 +83,7 @@ function parseHoursFromApi(raw: any): Record<string, DaySchedule> {
 
 // ── Anchor nav items ──────────────────────────────────────────────────────────
 const ANCHORS = [
+  { id: "rubro",        label: "Rubro" },
   { id: "info",         label: "Información" },
   { id: "redes",        label: "Redes" },
   { id: "transferencia",label: "Transferencia" },
@@ -126,6 +128,7 @@ export default function MenuSettingsPage() {
   const [cbu, setCbu] = useState("");
   const [alias, setAlias] = useState("");
   const [mapEmbed, setMapEmbed] = useState("");
+  const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
   const [hours, setHours] = useState<Record<string, DaySchedule>>(() => {
     const init: Record<string, DaySchedule> = {};
     for (const day of DAYS) init[day.key] = defaultSched();
@@ -139,6 +142,7 @@ export default function MenuSettingsPage() {
   const [categoryImageMode, setCategoryImageMode] = useState<"auto" | "all" | "none">("auto");
   const [cartOrderModes, setCartOrderModes] = useState<CartOrderModeId[]>(DEFAULT_CART_MODES);
   const [orderDateEnabled, setOrderDateEnabled] = useState(false);
+  const [cartEnabled, setCartEnabled] = useState(true);
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -176,6 +180,7 @@ export default function MenuSettingsPage() {
         if (typeof window !== "undefined") {
           localStorage.setItem("nuvio_business_logo", logoVal);
         }
+        setBusinessType(((b as any).businessType as BusinessType) ?? "GASTRO");
         setInstagram((b as any).instagram ?? "");
         setFacebook((b as any).facebook ?? "");
         setWebsite((b as any).website ?? "");
@@ -214,10 +219,11 @@ export default function MenuSettingsPage() {
             setCartOrderModes(DEFAULT_CART_MODES);
           }
           setOrderDateEnabled(mc.orderDateEnabled === true);
+          setCartEnabled(mc.cartEnabled !== false);
           const {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
-            cartOrderModes: _com, orderDateEnabled: _ode,
+            cartOrderModes: _com, orderDateEnabled: _ode, cartEnabled: _ce,
             ...rest
           } = mc;
           setMenuConfigRest(rest);
@@ -270,6 +276,7 @@ export default function MenuSettingsPage() {
       const updated = await updateMyBusiness({
         name: cleanName,
         slug: cleanSlug,
+        businessType,
         address: address.trim() || null,
         whatsapp: whatsapp.trim() || null,
         description: description.trim() || null,
@@ -295,6 +302,7 @@ export default function MenuSettingsPage() {
           categoryImageMode,
           cartOrderModes,
           orderDateEnabled,
+          cartEnabled,
         },
       } as any);
 
@@ -380,6 +388,40 @@ export default function MenuSettingsPage() {
           <Card><p className="text-sm text-slate-300">Cargando...</p></Card>
         ) : (
           <>
+            {/* Rubro del negocio */}
+            <div id="rubro" className="scroll-mt-16">
+              <Card>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">Rubro del negocio</h2>
+                <p className="text-xs text-slate-500 mb-4">
+                  Define qué etiquetas sugerimos en productos y cómo responde el asistente a tus clientes. Cambiarlo no borra ni mueve productos.
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                  {ALL_BUSINESS_TYPES.map((t) => {
+                    const active = businessType === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setBusinessType(t)}
+                        className={`rounded-xl border px-3 py-3 text-left transition-all ${
+                          active
+                            ? "border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/20"
+                            : "border-slate-700 bg-slate-800/60 hover:border-slate-600"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg">{BUSINESS_TYPE_EMOJI[t]}</span>
+                          <span className={`text-sm font-medium ${active ? "text-indigo-200" : "text-slate-200"}`}>
+                            {BUSINESS_TYPE_LABELS[t]}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Card>
+            </div>
+
             {/* Información del negocio */}
             <div id="info" className="scroll-mt-16">
               <Card>
@@ -808,6 +850,21 @@ export default function MenuSettingsPage() {
                     <div>
                       <span className="text-sm text-slate-200 font-medium">Pedir fecha y hora del pedido</span>
                       <p className="text-xs text-slate-400 mt-0.5">Muestra un selector de fecha/hora en el carrito para que el cliente indique cuándo quiere recibir el pedido.</p>
+                    </div>
+                  </label>
+                </div>
+
+                <div className="mt-4 pt-4 border-t border-slate-800">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cartEnabled}
+                      onChange={(e) => setCartEnabled(e.target.checked)}
+                      className="w-4 h-4 mt-0.5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <div>
+                      <span className="text-sm text-slate-200 font-medium">Habilitar carrito</span>
+                      <p className="text-xs text-slate-400 mt-0.5">Si lo desactivás, el menú funciona como catálogo: se pueden ver los productos pero no agregarlos al carrito ni enviar pedidos.</p>
                     </div>
                   </label>
                 </div>

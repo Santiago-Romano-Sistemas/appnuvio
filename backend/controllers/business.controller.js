@@ -1,5 +1,6 @@
 // controllers/business.controller.js - ACTUALIZADO CON MÓDULO 4
 import { prisma } from "../prismaClient.js";
+import { isValidBusinessType } from "../config/businessType.js";
 
 /**
  * Crea un negocio para el usuario logueado
@@ -24,6 +25,9 @@ export const createBusiness = async (req, res) => {
         .json({ message: "Ya existe un negocio con ese slug" });
     }
 
+    const { businessType } = req.body;
+    const safeBusinessType = isValidBusinessType(businessType) ? businessType : "GASTRO";
+
     const business = await prisma.business.create({
       data: {
         name,
@@ -31,6 +35,7 @@ export const createBusiness = async (req, res) => {
         whatsapp,
         address,
         ownerId: userId,
+        businessType: safeBusinessType,
       },
     });
 
@@ -64,6 +69,7 @@ export const getMyBusiness = async (req, res) => {
         address: true,
         whatsapp: true,
         isActive: true,
+        businessType: true,
         // ✨ Campos nuevos del Módulo 4
         description: true,
         logo: true,
@@ -108,11 +114,12 @@ export const updateMyBusiness = async (req, res) => {
     }
 
     const userId = req.user.id;
-    const { 
+    const {
       name,
       whatsapp,
       address,
       slug,
+      businessType,
       // ✨ Campos nuevos del Módulo 4
       description,
       logo,
@@ -165,6 +172,11 @@ export const updateMyBusiness = async (req, res) => {
       slug: nextSlug,
       isActive: business.isActive,
     };
+
+    // Rubro: sólo actualizamos si llega un valor válido del enum
+    if (businessType !== undefined && isValidBusinessType(businessType)) {
+      updateData.businessType = businessType;
+    }
 
     // ✨ Agregar campos nuevos si están presentes
     if (description !== undefined) {
@@ -235,6 +247,7 @@ export const updateMyBusiness = async (req, res) => {
         address: true,
         whatsapp: true,
         isActive: true,
+        businessType: true,
         // ✨ Incluir campos nuevos en la respuesta
         description: true,
         logo: true,

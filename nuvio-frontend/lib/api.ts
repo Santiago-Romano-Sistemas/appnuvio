@@ -149,6 +149,8 @@ export async function changePassword(
   BUSINESS / MENU
 ========================= */
 
+import type { BusinessType } from "@/lib/businessType";
+
 export async function getMyBusiness() {
   return apiFetch<{
     id: number;
@@ -157,6 +159,7 @@ export async function getMyBusiness() {
     address: string | null;
     whatsapp?: string | null;
     isActive?: boolean;
+    businessType?: BusinessType;
     menuConfig?: Record<string, any>;
   }>("/api/business/me");
 }
@@ -169,6 +172,7 @@ export async function getMenuBySlug(slug: string) {
       address: string | null;
       whatsapp?: string | null;
       slug?: string | null;
+      businessType?: BusinessType;
     };
     categories: { id: number; name: string; products: any[]; imageUrl?: string | null; sortOrder?: number | null }[];
     ungroupedProducts: any[];
@@ -181,6 +185,7 @@ export async function updateMyBusiness(input: {
   whatsapp?: string | null;
   address?: string | null;
   isActive?: boolean;
+  businessType?: BusinessType;
   cbu?: string | null;
   alias?: string | null;
   [key: string]: any;
@@ -262,6 +267,17 @@ export type AdminBusiness = {
   setupFeePaid?: boolean | null;
   paymentAlertEnabled?: boolean;
   paymentDueDate?: string | null;
+  businessType?: BusinessType;
+};
+
+export type AdminLinkPage = {
+  id: number;
+  slug: string;
+  title: string;
+  plan: "FREE" | "PRO" | "BUSINESS";
+  planExpiresAt: string | null;
+  isActive: boolean;
+  subscriptionStatus: "PENDING" | "ACTIVE" | "PAUSED" | "CANCELLED";
 };
 
 export type AdminUser = {
@@ -272,6 +288,7 @@ export type AdminUser = {
   status: "ACTIVE" | "INACTIVE";
   createdAt?: string;
   businesses?: AdminBusiness[];
+  linkPages?: AdminLinkPage[];
 };
 
 export const PLAN_LIMITS: Record<PlanType, {
@@ -324,6 +341,29 @@ export async function adminSetUserPlan(
     method: "PATCH",
     body: JSON.stringify({ plan, planExpiresAt }),
   });
+  return data.business;
+}
+
+export async function adminSetUserLinksPlan(
+  userId: number,
+  plan: "FREE" | "PRO" | "BUSINESS",
+  planExpiresAt: string | null
+): Promise<AdminLinkPage> {
+  const data = await apiFetch<{ linkPage: AdminLinkPage }>(`/api/admin/users/${userId}/links-plan`, {
+    method: "PATCH",
+    body: JSON.stringify({ plan, planExpiresAt }),
+  });
+  return data.linkPage;
+}
+
+export async function adminSetUserBusinessType(
+  userId: number,
+  businessType: BusinessType
+): Promise<{ id: number; slug: string; businessType: BusinessType }> {
+  const data = await apiFetch<{ business: { id: number; slug: string; businessType: BusinessType } }>(
+    `/api/admin/users/${userId}/business-type`,
+    { method: "PATCH", body: JSON.stringify({ businessType }) },
+  );
   return data.business;
 }
 
@@ -395,6 +435,8 @@ export type Category = {
 };
 
 // ✅ price puede venir number o string desde Prisma/JSON
+export type SaleUnit = "UNIT" | "KG" | "G100" | "DOCENA";
+
 export type Product = {
   id: number;
   name: string;
@@ -409,7 +451,188 @@ export type Product = {
   deliveryModes?: string[];
   isOnSale?: boolean;
   labels?: string[];
+  saleUnit?: SaleUnit;
+  allowFlavorSelection?: boolean;
+  maxFlavors?: number;
+  flavorCategories?: string[];
 };
+
+export type Flavor = {
+  id: number;
+  name: string;
+  category: string | null;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export async function listFlavors(): Promise<{ flavors: Flavor[] }> {
+  return apiFetch("/api/flavors");
+}
+
+export async function createFlavor(input: { name: string; category?: string | null; isActive?: boolean }): Promise<{ flavor: Flavor }> {
+  return apiFetch("/api/flavors", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function updateFlavor(id: number, input: Partial<{ name: string; category: string | null; isActive: boolean; sortOrder: number }>): Promise<{ flavor: Flavor }> {
+  return apiFetch(`/api/flavors/${id}`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export async function deleteFlavor(id: number): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/flavors/${id}`, { method: "DELETE" });
+}
+
+export async function reorderFlavors(ids: number[]): Promise<{ ok: boolean }> {
+  return apiFetch("/api/flavors/reorder", { method: "POST", body: JSON.stringify({ ids }) });
+}
+
+// ── Promociones ───────────────────────────────────────────────────────────────
+
+export type Promotion = {
+  id: number;
+  businessId: number;
+  productId: number | null;
+  product?: { id: number; name: string } | null;
+  name: string;
+  description?: string | null;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PromotionInput = {
+  name: string;
+  description?: string | null;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+  startDate: string;
+  endDate: string;
+  productId?: number | null;
+  isActive?: boolean;
+};
+
+export async function listPromotions(): Promise<{ promotions: Promotion[] }> {
+  return apiFetch("/api/promotions");
+}
+
+export async function createPromotion(input: PromotionInput): Promise<{ promotion: Promotion }> {
+  return apiFetch("/api/promotions", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function updatePromotion(id: number, input: Partial<PromotionInput>): Promise<{ promotion: Promotion }> {
+  return apiFetch(`/api/promotions/${id}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function deletePromotion(id: number): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/promotions/${id}`, { method: "DELETE" });
+}
+
+// ── Variantes generalizadas ───────────────────────────────────────────────────
+
+export type VariantOptionData = {
+  id: number;
+  name: string;
+  priceAdjust: number;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+export type VariantGroupData = {
+  id: number;
+  name: string;
+  required: boolean;
+  multiSelect: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  options: VariantOptionData[];
+  productLinks: { productId: number }[];
+};
+
+export async function listVariantGroups(): Promise<{ variantGroups: VariantGroupData[] }> {
+  return apiFetch("/api/variant-groups");
+}
+
+export async function createVariantGroup(input: { name: string; required?: boolean; multiSelect?: boolean; sortOrder?: number }): Promise<{ variantGroup: VariantGroupData }> {
+  return apiFetch("/api/variant-groups", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function updateVariantGroup(id: number, input: Partial<{ name: string; required: boolean; multiSelect: boolean; sortOrder: number; isActive: boolean }>): Promise<{ variantGroup: VariantGroupData }> {
+  return apiFetch(`/api/variant-groups/${id}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function deleteVariantGroup(id: number): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/variant-groups/${id}`, { method: "DELETE" });
+}
+
+export async function addVariantOption(groupId: number, input: { name: string; priceAdjust?: number; sortOrder?: number }): Promise<{ option: VariantOptionData }> {
+  return apiFetch(`/api/variant-groups/${groupId}/options`, { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function updateVariantOption(groupId: number, optId: number, input: Partial<{ name: string; priceAdjust: number; sortOrder: number; isActive: boolean }>): Promise<{ option: VariantOptionData }> {
+  return apiFetch(`/api/variant-groups/${groupId}/options/${optId}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function deleteVariantOption(groupId: number, optId: number): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/variant-groups/${groupId}/options/${optId}`, { method: "DELETE" });
+}
+
+export async function setVariantGroupProducts(groupId: number, productIds: number[]): Promise<{ ok: boolean; productIds: number[] }> {
+  return apiFetch(`/api/variant-groups/${groupId}/products`, { method: "PUT", body: JSON.stringify({ productIds }) });
+}
+
+// ── Pedidos ───────────────────────────────────────────────────────────────────
+
+export type OrderItem = {
+  id: number;
+  nameSnapshot: string;
+  priceSnapshot: number | null;
+  qty: number; // almacenado como qty*100 (0.25 kg → 25)
+};
+
+export type Order = {
+  id: number;
+  status: "NEW" | "DONE" | "CANCELLED";
+  note: string | null;
+  createdAt: string;
+  items: OrderItem[];
+};
+
+export type OrderCreateInput = {
+  businessSlug: string;
+  items: { nameSnapshot: string; priceSnapshot: number | null; qty: number }[];
+  note?: string | null;
+  orderMode?: string | null;
+};
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
+
+export async function createOrderPublic(input: OrderCreateInput): Promise<{ order: Order }> {
+  const res = await fetch(`${API_BASE_URL}/api/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error("Error registrando pedido");
+  return res.json();
+}
+
+export async function listOrders(params?: { status?: string; limit?: number }): Promise<{ orders: Order[] }> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.limit) qs.set("limit", String(params.limit));
+  return apiFetch(`/api/orders${qs.toString() ? `?${qs}` : ""}`);
+}
+
+export async function updateOrderStatus(id: number, status: "NEW" | "DONE" | "CANCELLED"): Promise<{ order: Order }> {
+  return apiFetch(`/api/orders/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
+
+export async function deleteOrder(id: number): Promise<{ ok: boolean }> {
+  return apiFetch(`/api/orders/${id}`, { method: "DELETE" });
+}
 
 /** Normalizadores (aguantan respuestas distintas) */
 function pickArray<T>(data: any, key: string): T[] {

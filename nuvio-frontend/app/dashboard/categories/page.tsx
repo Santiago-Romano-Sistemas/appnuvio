@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Card } from "@/components/ui/Card";
 import { PageShell } from "@/components/layout/PageShell";
@@ -17,10 +17,12 @@ import withReactContent from "sweetalert2-react-content";
 import {
   listCategories, createCategory, updateCategory, deleteCategory,
   listSuperCategories, createSuperCategory, updateSuperCategory, deleteSuperCategory,
-  listProducts,
+  listProducts, getMyBusiness,
   type Category, type SuperCategory,
 } from "@/lib/api";
 import { SortableList } from "@/components/ui/SortableList";
+import { FlavorsManager } from "@/components/links/FlavorsManager";
+import type { BusinessType } from "@/lib/businessType";
 
 const MySwal = withReactContent(Swal);
 
@@ -31,6 +33,13 @@ export default function CategoriesPage() {
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Tab activa: categorías o sabores. Lee ?tab= para soportar el redirect del
+  // antiguo /dashboard/settings/flavors.
+  const searchParams = useSearchParams();
+  const initialTab = (searchParams?.get("tab") === "sabores" ? "sabores" : "categorias") as "categorias" | "sabores";
+  const [activeTab, setActiveTab] = useState<"categorias" | "sabores">(initialTab);
+  const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
 
   // Data
   const [superCategories, setSuperCategories] = useState<SuperCategory[]>([]);
@@ -102,6 +111,14 @@ export default function CategoriesPage() {
   }
 
   useEffect(() => { if (user) refresh(); }, [user]);
+
+  // Cargar rubro para mostrar el tab "Sabores" sólo cuando aplica
+  useEffect(() => {
+    if (!user) return;
+    getMyBusiness()
+      .then((b) => { if (b?.businessType) setBusinessType(b.businessType as BusinessType); })
+      .catch(() => {});
+  }, [user]);
 
   // ── Create ────────────────────────────────────────────────────────────────
   async function onCreate() {
@@ -322,6 +339,34 @@ export default function CategoriesPage() {
             {loading ? "Cargando..." : "↺ Refrescar"}
           </button>
         </div>
+
+        {/* Tabs Categorías | Sabores (Sabores siempre visible — el rubro no lo bloquea, igual que las categorías) */}
+        <div className="flex rounded-xl border border-slate-700 bg-slate-800/60 p-1 gap-1 self-start w-fit">
+          <button
+            onClick={() => setActiveTab("categorias")}
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all ${
+              activeTab === "categorias"
+                ? "bg-indigo-600 text-white shadow"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            🏷️ Categorías
+          </button>
+          <button
+            onClick={() => setActiveTab("sabores")}
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all ${
+              activeTab === "sabores"
+                ? "bg-violet-600 text-white shadow"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            🍦 Sabores {businessType !== "HELADERIA" && <span className="text-[10px] opacity-60">(opc)</span>}
+          </button>
+        </div>
+
+        {activeTab === "sabores" ? (
+          <FlavorsManager />
+        ) : (<>
 
         {/* Stats */}
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
@@ -620,6 +665,7 @@ export default function CategoriesPage() {
             </div>
           </div>
         )}
+        </>)}
       </main>
 
       {sectionsModalOpen && selectedCategory && (

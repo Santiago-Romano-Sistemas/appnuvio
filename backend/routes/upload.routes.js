@@ -2,7 +2,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../middlewares/auth.middleware.js";
-import { requireActiveSubscription } from "../middlewares/subscription.middleware.js";
+import { requireAnyActiveSubscription } from "../middlewares/linkPageSubscription.middleware.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 
 const router = Router();
@@ -40,7 +40,7 @@ const upload = multer({
 });
 
 // POST /api/uploads
-router.post("/uploads", requireAuth, requireActiveSubscription, upload.single("file"), async (req, res) => {
+router.post("/uploads", requireAuth, requireAnyActiveSubscription, upload.single("file"), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({
       error: "ValidationError",

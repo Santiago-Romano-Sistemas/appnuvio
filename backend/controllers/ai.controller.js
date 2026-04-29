@@ -344,7 +344,7 @@ export const chat = async (req, res) => {
     // Obtener negocio del usuario
     const business = await prisma.business.findUnique({
       where: { ownerId: userId },
-      select: { id: true, name: true, slug: true, plan: true },
+      select: { id: true, name: true, slug: true, plan: true, businessType: true },
     });
 
     if (!business) {
@@ -466,7 +466,7 @@ export const menuChat = async (req, res) => {
       select: {
         id: true, name: true, slug: true, whatsapp: true,
         address: true, hours: true, cbu: true, alias: true,
-        description: true, isActive: true,
+        description: true, isActive: true, businessType: true,
       },
     });
 

@@ -57,6 +57,42 @@ enum InvoiceStatus {
   CANCELLED
 }
 
+enum ProductType {
+  MENU
+  LINKS
+}
+
+enum LinksPlan {
+  FREE
+  PRO
+  BUSINESS
+}
+
+enum LinkBlockType {
+  LINK
+  YOUTUBE
+  INSTAGRAM
+  SPOTIFY
+}
+
+enum BusinessType {
+  GASTRO
+  PANADERIA
+  CARNICERIA
+  VERDULERIA
+  FIAMBRERIA
+  HELADERIA
+}
+
+// Unidad de venta del producto. Define cómo se muestra el precio y cómo
+// selecciona la cantidad el cliente en el menú público.
+enum SaleUnit {
+  UNIT    // pieza individual (ej. empanada, pizza) — cantidad entera
+  KG      // por kilo (ej. asado, picada) — cantidad fraccional, step 0.05
+  G100    // por 100g (ej. fiambre, queso) — cantidad fraccional, step 0.5
+  DOCENA  // por docena (ej. facturas) — 1/2, 1, 2
+}
+
 model User {
   id          Int                  @id @default(autoincrement())
   name        String
@@ -66,6 +102,7 @@ model User {
   role        UserRole             @default(CLIENT_OWNER)
   status      UserStatus           @default(ACTIVE)
   businesses  Business[]           @relation("OwnerBusinesses")
+  linkPages   LinkPage[]           @relation("OwnerLinkPages")
   resetTokens PasswordResetToken[]
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @default(now()) @updatedAt
@@ -85,6 +122,9 @@ model Business {
   ownerId Int    @unique
   name    String
   slug    String @unique
+
+  // Rubro del comercio. Default GASTRO → clientes existentes no cambian en nada.
+  businessType BusinessType @default(GASTRO)
 
   owner User @relation("OwnerBusinesses", fields: [ownerId], references: [id])
 
@@ -158,6 +198,12 @@ model Business {
 
   // Facturas electrónicas (MP + AFIP)
   invoices      Invoice[]
+
+  // Sabores (típico heladería — 1 producto helado elige N sabores de esta lista)
+  flavors       Flavor[]
+
+  // Variantes generalizadas (Tamaño, Cocción, Talle…)
+  variantGroups VariantGroup[]
 }
 
 model SuperCategory {
@@ -249,7 +295,16 @@ model Product {
 
   // Etiquetas (ej: vegetariano, vegano, sin TACC)
   labels        String[]      @default([])
-  
+
+  // Unidad de venta. Default UNIT → compatibles con todos los productos actuales
+  // sin migración de datos.
+  saleUnit      SaleUnit      @default(UNIT)
+
+  // Selección de sabores (típico heladería / combos con variantes)
+  allowFlavorSelection Boolean  @default(false)
+  maxFlavors           Int      @default(1)
+  flavorCategories     String[] @default([]) // vacío = todos los sabores activos; con valores = filtra
+
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now()) @updatedAt
 
@@ -258,6 +313,9 @@ model Product {
   
   // ✨ MÓDULO 5: Promociones
   promotions  Promotion[]
+
+  // Variantes generalizadas (Tamaño, Cocción, Talle…)
+  variantLinks ProductVariantGroup[]
 
   @@index([categoryId])
   @@index([sectionId])
@@ -382,10 +440,19 @@ model Review {
 }
 
 // Facturas electrónicas emitidas por cada cobro de suscripción (MP → AFIP)
+// Puede asociarse a un Business (Nuvio Menús) o a un LinkPage (Nuvio Links),
+// según productType. Invariante de aplicación: exactamente uno de los dos FKs
+// se completa.
 model Invoice {
   id              Int      @id @default(autoincrement())
-  businessId      Int
-  business        Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  productType     ProductType @default(MENU)
+
+  businessId      Int?
+  business        Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  linkPageId      Int?
+  linkPage        LinkPage? @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
 
   // Identificadores del cobro en Mercado Pago
   mpPaymentId     String?  @unique @db.VarChar(50)
@@ -417,7 +484,184 @@ model Invoice {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@index([businessId])
+  @@index([linkPageId])
+  @@index([productType, createdAt])
   @@index([status])
   @@index([createdAt])
   @@map("invoices")
+}
+
+// Página pública tipo Linktree ("Nuvio Links"). Un usuario puede tener 0 o 1
+// en el MVP; el schema admite N por si en el futuro se permiten múltiples.
+model LinkPage {
+  id       Int    @id @default(autoincrement())
+  ownerId  Int
+  owner    User   @relation("OwnerLinkPages", fields: [ownerId], references: [id])
+
+  slug     String @unique @db.VarChar(60)
+  title    String @db.VarChar(120)
+  bio      String? @db.Text
+  avatarUrl String? @db.Text
+
+  // Tema: { palette, accent, bgStyle, fontFamily, buttonShape }
+  theme Json?
+
+  // Suscripción propia (espejo del patrón en Business)
+  plan                LinksPlan          @default(FREE)
+  planExpiresAt       DateTime?
+  mpSubscriptionId    String?            @db.VarChar(100)
+  subscriptionStatus  SubscriptionStatus @default(PENDING)
+  subscriptionCycle   String?            @db.VarChar(10)
+  setupFeePaid        Boolean            @default(false)
+
+  // Datos fiscales (reusa enums de Business)
+  fiscalDocType    FiscalDocType?
+  fiscalDocNumber  String?          @db.VarChar(20)
+  fiscalName       String?          @db.VarChar(255)
+  fiscalCondition  FiscalCondition?
+  fiscalAddress    String?          @db.Text
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  blocks   LinkBlock[]
+  views    LinkPageView[]
+  clicks   LinkBlockClick[]
+  invoices Invoice[]
+
+  @@index([ownerId])
+  @@map("link_pages")
+}
+
+// Bloque ordenable dentro de una LinkPage. Puede ser link plano o embed.
+model LinkBlock {
+  id         Int           @id @default(autoincrement())
+  linkPageId Int
+  linkPage   LinkPage      @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
+
+  type       LinkBlockType @default(LINK)
+  title      String        @db.VarChar(200)
+  url        String?       @db.Text
+  icon       String?       @db.VarChar(60)
+  sortOrder  Int           @default(0)
+  isActive   Boolean       @default(true)
+
+  // Config específica por tipo (embedType, videoId, height, etc.)
+  config     Json?
+
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @default(now()) @updatedAt
+
+  clicks     LinkBlockClick[]
+
+  @@index([linkPageId])
+  @@index([linkPageId, sortOrder])
+  @@map("link_blocks")
+}
+
+// Analytics de vistas a la página pública (espejo de MenuView)
+model LinkPageView {
+  id         Int      @id @default(autoincrement())
+  linkPageId Int
+  linkPage   LinkPage @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
+
+  userAgent  String?  @db.Text
+  ipAddress  String?  @db.VarChar(45)
+  referer    String?  @db.Text
+
+  viewedAt   DateTime @default(now())
+
+  @@index([linkPageId])
+  @@index([viewedAt])
+  @@map("link_page_views")
+}
+
+// Analytics de clicks por bloque (espejo de ProductClick)
+model LinkBlockClick {
+  id         Int      @id @default(autoincrement())
+  linkPageId Int
+  linkPage   LinkPage @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
+
+  blockId    Int?
+  block      LinkBlock? @relation(fields: [blockId], references: [id], onDelete: SetNull)
+
+  userAgent  String?  @db.Text
+  ipAddress  String?  @db.VarChar(45)
+
+  clickedAt  DateTime @default(now())
+
+  @@index([linkPageId])
+  @@index([blockId])
+  @@index([clickedAt])
+  @@map("link_block_clicks")
+}
+
+// Sabores del negocio. Uno o varios Productos pueden permitir que el cliente
+// seleccione sabores de esta lista (típico heladería). El campo `category`
+// permite agrupar (ej. "crema", "agua", "sin azúcar") y filtrar por producto.
+model Flavor {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name      String   @db.VarChar(80)
+  category  String?  @db.VarChar(40)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([businessId])
+  @@index([businessId, category])
+  @@map("flavors")
+}
+
+// ── Variantes generalizadas ───────────────────────────────────────────────────
+// Un VariantGroup pertenece al negocio (ej. "Tamaño", "Cocción", "Talle").
+// Cada grupo tiene opciones (ej. "Chico / Grande") y se asigna a productos.
+
+model VariantGroup {
+  id          Int      @id @default(autoincrement())
+  businessId  Int
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  name        String   @db.VarChar(100)
+  required    Boolean  @default(true)   // el cliente debe elegir antes de agregar
+  multiSelect Boolean  @default(false)  // false = elige 1 opción; true = puede elegir varias
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  options      VariantOption[]
+  productLinks ProductVariantGroup[]
+
+  @@index([businessId])
+}
+
+model VariantOption {
+  id             Int          @id @default(autoincrement())
+  variantGroupId Int
+  variantGroup   VariantGroup @relation(fields: [variantGroupId], references: [id], onDelete: Cascade)
+
+  name        String  @db.VarChar(100)
+  priceAdjust Int     @default(0)  // ajuste de precio (0 = sin cambio)
+  sortOrder   Int     @default(0)
+  isActive    Boolean @default(true)
+
+  @@index([variantGroupId])
+}
+
+// Tabla de unión: qué grupos de variantes aplican a cada producto
+model ProductVariantGroup {
+  productId      Int
+  variantGroupId Int
+
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantGroup VariantGroup @relation(fields: [variantGroupId], references: [id], onDelete: Cascade)
+
+  @@id([productId, variantGroupId])
+  @@index([productId])
+  @@index([variantGroupId])
 }

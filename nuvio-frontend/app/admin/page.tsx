@@ -12,6 +12,8 @@ import {
   adminCreateUser,
   adminSetUserStatus,
   adminSetUserPlan,
+  adminSetUserLinksPlan,
+  adminSetUserBusinessType,
   adminSetUserPassword,
   adminSetPaymentAlert,
   adminSetBusinessActive,
@@ -22,6 +24,20 @@ import {
   type AdminUser,
   type PlanType,
 } from "@/lib/api";
+import {
+  ALL_BUSINESS_TYPES,
+  BUSINESS_TYPE_LABELS,
+  BUSINESS_TYPE_EMOJI,
+  type BusinessType,
+} from "@/lib/businessType";
+
+type LinksPlanType = "FREE" | "PRO" | "BUSINESS";
+
+const LINKS_PLAN_COLORS: Record<LinksPlanType, { badge: string; dot: string; label: string }> = {
+  FREE:     { badge: "border-slate-600 bg-slate-800/60 text-slate-300",           dot: "bg-slate-400",  label: "Free" },
+  PRO:      { badge: "border-violet-700/60 bg-violet-950/40 text-violet-300",     dot: "bg-violet-400", label: "Pro" },
+  BUSINESS: { badge: "border-purple-700/60 bg-purple-950/40 text-purple-300",     dot: "bg-purple-400", label: "Business" },
+};
 
 import { notify } from "@/lib/notify";
 import { useTheme } from "@/context/ThemeContext";
@@ -63,11 +79,22 @@ export default function AdminPage() {
   const [role, setRole] = useState<"CLIENT_OWNER" | "SUPERADMIN">("CLIENT_OWNER");
   const [creating, setCreating] = useState(false);
 
-  // Modal plan
+  // Modal plan (Nuvio Menús)
   const [planModal, setPlanModal] = useState<AdminUser | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<PlanType>("BASICO");
   const [selectedExpiry, setSelectedExpiry] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
+
+  // Modal plan Links
+  const [linksPlanModal, setLinksPlanModal] = useState<AdminUser | null>(null);
+  const [selectedLinksPlan, setSelectedLinksPlan] = useState<LinksPlanType>("FREE");
+  const [selectedLinksExpiry, setSelectedLinksExpiry] = useState("");
+  const [savingLinksPlan, setSavingLinksPlan] = useState(false);
+
+  // Modal rubro
+  const [rubroModal, setRubroModal] = useState<AdminUser | null>(null);
+  const [selectedRubro, setSelectedRubro] = useState<BusinessType>("GASTRO");
+  const [savingRubro, setSavingRubro] = useState(false);
 
   // Modal contraseña
   const [pwModal, setPwModal] = useState<AdminUser | null>(null);
@@ -186,6 +213,49 @@ export default function AdminPage() {
       notify.error((e as Error)?.message || "Error actualizando plan.");
     } finally {
       setSavingPlan(false);
+    }
+  };
+
+  const openRubroModal = (u: AdminUser) => {
+    const biz = u.businesses?.[0];
+    setSelectedRubro((biz?.businessType as BusinessType) ?? "GASTRO");
+    setRubroModal(u);
+  };
+
+  const handleSaveRubro = async () => {
+    if (!rubroModal) return;
+    try {
+      setSavingRubro(true);
+      await adminSetUserBusinessType(rubroModal.id, selectedRubro);
+      notify.success("Rubro actualizado");
+      setRubroModal(null);
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando rubro.");
+    } finally {
+      setSavingRubro(false);
+    }
+  };
+
+  const openLinksPlanModal = (u: AdminUser) => {
+    const lp = u.linkPages?.[0];
+    setSelectedLinksPlan((lp?.plan as LinksPlanType) ?? "FREE");
+    setSelectedLinksExpiry(lp?.planExpiresAt ? lp.planExpiresAt.slice(0, 10) : "");
+    setLinksPlanModal(u);
+  };
+
+  const handleSaveLinksPlan = async () => {
+    if (!linksPlanModal) return;
+    try {
+      setSavingLinksPlan(true);
+      await adminSetUserLinksPlan(linksPlanModal.id, selectedLinksPlan, selectedLinksExpiry || null);
+      notify.success("Plan de Links actualizado");
+      setLinksPlanModal(null);
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando plan de Links.");
+    } finally {
+      setSavingLinksPlan(false);
     }
   };
 
@@ -537,8 +607,38 @@ export default function AdminPage() {
                                   ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                                   : "border-indigo-700/50 bg-indigo-950/30 text-indigo-300 hover:bg-indigo-950/60"
                               }`}
+                              title={`Plan Menú: ${u.businesses?.[0]?.plan ?? "—"}`}
                             >
-                              Plan
+                              Plan Menú
+                            </button>
+                            {u.businesses?.[0] && (
+                              <button
+                                onClick={() => openRubroModal(u)}
+                                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                  isLight
+                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                    : "border-emerald-700/50 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"
+                                }`}
+                                title={`Rubro: ${BUSINESS_TYPE_LABELS[(u.businesses[0].businessType as BusinessType) ?? "GASTRO"]}`}
+                              >
+                                {BUSINESS_TYPE_EMOJI[(u.businesses[0].businessType as BusinessType) ?? "GASTRO"]} Rubro
+                              </button>
+                            )}
+                            <button
+                              onClick={() => openLinksPlanModal(u)}
+                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                u.linkPages?.[0]
+                                  ? isLight
+                                    ? "border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100"
+                                    : "border-violet-700/50 bg-violet-950/30 text-violet-300 hover:bg-violet-950/60"
+                                  : isLight
+                                    ? "border-slate-300 bg-slate-50 text-slate-400 hover:bg-slate-100"
+                                    : "border-slate-700/50 bg-slate-900/40 text-slate-500 hover:bg-slate-800/60"
+                              }`}
+                              title={u.linkPages?.[0] ? `Plan Links: ${u.linkPages[0].plan}` : "Sin LinkPage"}
+                              disabled={!u.linkPages?.[0]}
+                            >
+                              Plan Links{u.linkPages?.[0] ? ` (${LINKS_PLAN_COLORS[u.linkPages[0].plan].label})` : ""}
                             </button>
                             <button
                               onClick={() => openAlertModal(u)}
@@ -811,6 +911,179 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* Modal cambio de plan Nuvio Links */}
+      {linksPlanModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Cambiar plan Links
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {linksPlanModal.name}
+                  {linksPlanModal.linkPages?.[0]?.slug && (
+                    <span className={`ml-2 font-mono text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>/l/{linksPlanModal.linkPages[0].slug}</span>
+                  )}
+                </p>
+              </div>
+              <button
+                onClick={() => setLinksPlanModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 mb-5">
+              {(["FREE","PRO","BUSINESS"] as LinksPlanType[]).map(p => (
+                <div
+                  key={p}
+                  onClick={() => setSelectedLinksPlan(p)}
+                  className={`cursor-pointer rounded-xl border p-3 transition-all ${
+                    selectedLinksPlan === p
+                      ? isLight
+                        ? "border-violet-500 bg-violet-50 ring-2 ring-violet-500/20"
+                        : "border-violet-500 bg-violet-950/40 ring-2 ring-violet-500/20"
+                      : isLight
+                        ? "border-slate-200 bg-white hover:border-slate-300"
+                        : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                  }`}
+                >
+                  <div className={`text-xs font-bold mb-1.5 ${
+                    selectedLinksPlan === p
+                      ? isLight ? "text-violet-700" : "text-violet-300"
+                      : isLight ? "text-slate-600" : "text-slate-300"
+                  }`}>
+                    {LINKS_PLAN_COLORS[p].label}
+                  </div>
+                  <p className={`text-xs leading-snug ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                    {p === "FREE" && "Gratis · hasta 5 bloques · marca Nuvio"}
+                    {p === "PRO" && "Bloques ilimitados · temas · embeds · analytics"}
+                    {p === "BUSINESS" && "Todo PRO · sin marca · soporte prioritario"}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mb-5">
+              <label className={labelCls}>Vencimiento (opcional)</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={selectedLinksExpiry}
+                onChange={e => setSelectedLinksExpiry(e.target.value)}
+              />
+              <p className={`text-xs mt-1 ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                Dejá vacío si no tiene fecha de vencimiento. Si elegís FREE, la página queda activa sin cobro MP.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setLinksPlanModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight
+                    ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveLinksPlan}
+                disabled={savingLinksPlan}
+                className="rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingLinksPlan ? "Guardando..." : "Guardar plan Links"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal cambio de rubro */}
+      {rubroModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+                  Rubro del negocio
+                </h3>
+                <p className={`text-sm mt-0.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                  {rubroModal.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setRubroModal(null)}
+                className={`rounded-lg p-1.5 transition-colors ${isLight ? "hover:bg-slate-100 text-slate-400" : "hover:bg-slate-800 text-slate-500"}`}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-5">
+              {ALL_BUSINESS_TYPES.map((t) => {
+                const active = selectedRubro === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setSelectedRubro(t)}
+                    className={`rounded-xl border px-3 py-3 text-left transition-all ${
+                      active
+                        ? isLight
+                          ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/20"
+                          : "border-emerald-500 bg-emerald-950/40 ring-2 ring-emerald-500/20"
+                        : isLight
+                          ? "border-slate-200 bg-white hover:border-slate-300"
+                          : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{BUSINESS_TYPE_EMOJI[t]}</span>
+                      <span className={`text-xs font-semibold ${
+                        active
+                          ? isLight ? "text-emerald-700" : "text-emerald-300"
+                          : isLight ? "text-slate-700" : "text-slate-200"
+                      }`}>
+                        {BUSINESS_TYPE_LABELS[t]}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className={`text-xs mb-5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+              Cambia etiquetas sugeridas en productos y cómo responde el asistente virtual. No borra productos ni categorías.
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setRubroModal(null)}
+                className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+                  isLight
+                    ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "border-slate-700 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveRubro}
+                disabled={savingRubro}
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2 text-sm font-semibold text-white transition-colors"
+              >
+                {savingRubro ? "Guardando..." : "Guardar rubro"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal alerta de pago */}
       {alertModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">

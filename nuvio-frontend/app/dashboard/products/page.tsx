@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { SortableList } from "@/components/ui/SortableList";
 
 import { resolveMediaUrl } from "@/lib/media";
+import VariantsPanel from "../settings/variants/VariantsPanel";
 
 import {
   listCategories,
@@ -22,9 +23,13 @@ import {
   type Product,
   listSections,
   type Section,
+  getMyBusiness,
   PLAN_LIMITS,
   type PlanType,
+  listVariantGroups,
+  type VariantGroupData,
 } from "@/lib/api";
+import { labelsOf, type BusinessType } from "@/lib/businessType";
 
 import Swal from "sweetalert2";
 import withReactContent from "sweetalert2-react-content";
@@ -49,10 +54,17 @@ export default function ProductsPage() {
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [plan, setPlan] = useState<PlanType>("BASICO");
+  const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
+
+  // Presets de etiquetas por rubro (derivado — cambia si el dueño edita el rubro).
+  const PRODUCT_LABELS = useMemo(
+    () => labelsOf(businessType).map((l) => ({ value: l.value, label: `${l.emoji} ${l.label}` })),
+    [businessType],
+  );
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [view, setView] = useState<"create" | "list">("create");
+  const [view, setView] = useState<"create" | "list" | "variants">("create");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,11 +113,27 @@ export default function ProductsPage() {
   const [newIsOnSale, setNewIsOnSale] = useState(false);
   const [newLabels, setNewLabels] = useState<string[]>([]);
   const [newCustomLabels, setNewCustomLabels] = useState<string[]>([]);
+  const [newSaleUnit, setNewSaleUnit] = useState<"UNIT" | "KG" | "G100" | "DOCENA">("UNIT");
+  const [newAllowFlavors, setNewAllowFlavors] = useState(false);
+  const [newMaxFlavors, setNewMaxFlavors] = useState(3);
+  const [newFlavorCategories, setNewFlavorCategories] = useState<string[]>([]);
 
   const [editDeliveryModes, setEditDeliveryModes] = useState<string[]>([]);
   const [editIsOnSale, setEditIsOnSale] = useState(false);
   const [editLabels, setEditLabels] = useState<string[]>([]);
   const [editCustomLabels, setEditCustomLabels] = useState<string[]>([]);
+  const [editSaleUnit, setEditSaleUnit] = useState<"UNIT" | "KG" | "G100" | "DOCENA">("UNIT");
+  const [editAllowFlavors, setEditAllowFlavors] = useState(false);
+  const [editMaxFlavors, setEditMaxFlavors] = useState(3);
+  const [editFlavorCategories, setEditFlavorCategories] = useState<string[]>([]);
+
+  // Variantes
+  const [variantGroupsList, setVariantGroupsList] = useState<VariantGroupData[]>([]);
+  const [newVariantGroupIds, setNewVariantGroupIds] = useState<number[]>([]);
+  const [editVariantGroupIds, setEditVariantGroupIds] = useState<number[]>([]);
+
+  // Cache de categorías de sabores existentes (para autocomplete del producto)
+  const [flavorCategoriesAvailable, setFlavorCategoriesAvailable] = useState<string[]>([]);
 
   const [existingLabels, setExistingLabels] = useState<string[]>([]);
 
@@ -200,6 +228,26 @@ export default function ProductsPage() {
       const prods = await listProducts();
       setProducts(prods.products ?? []);
 
+      // Rubro para decidir qué etiquetas sugerimos
+      try {
+        const biz = await getMyBusiness();
+        if (biz?.businessType) setBusinessType(biz.businessType as BusinessType);
+      } catch { /* no bloquear la pantalla si falla */ }
+
+      // Grupos de variantes
+      try {
+        const vgRes = await listVariantGroups();
+        setVariantGroupsList(vgRes.variantGroups.filter((g) => g.isActive));
+      } catch { /* opcional */ }
+
+      // Categorías de sabores existentes (autocomplete del filtro por producto)
+      try {
+        const { listFlavors } = await import("@/lib/api");
+        const { flavors } = await listFlavors();
+        const cats = Array.from(new Set(flavors.map((f) => f.category).filter(Boolean))) as string[];
+        setFlavorCategoriesAvailable(cats.sort());
+      } catch { /* opcional */ }
+
       const lbls = await listProductLabels();
       setExistingLabels(lbls);
 
@@ -286,6 +334,11 @@ export default function ProductsPage() {
         deliveryModes: newDeliveryModes,
         isOnSale: newIsOnSale,
         labels: [...newLabels, ...newCustomLabels],
+        saleUnit: newSaleUnit,
+        allowFlavorSelection: newAllowFlavors,
+        maxFlavors: newMaxFlavors,
+        flavorCategories: newFlavorCategories,
+        variantGroupIds: newVariantGroupIds,
       } as any);
 
       setNewName("");
@@ -302,6 +355,11 @@ export default function ProductsPage() {
       setNewIsOnSale(false);
       setNewLabels([]);
       setNewCustomLabels([]);
+      setNewSaleUnit("UNIT");
+      setNewAllowFlavors(false);
+      setNewMaxFlavors(3);
+      setNewFlavorCategories([]);
+      setNewVariantGroupIds([]);
 
       notify.success("Producto creado ✅");
       await refresh();
@@ -353,6 +411,11 @@ export default function ProductsPage() {
     const systemValues = PRODUCT_LABELS.map((l) => l.value);
     setEditLabels(allLabels.filter((l) => systemValues.includes(l)));
     setEditCustomLabels(allLabels.filter((l) => !systemValues.includes(l)));
+    setEditSaleUnit(((p as any).saleUnit as "UNIT" | "KG" | "G100" | "DOCENA") ?? "UNIT");
+    setEditAllowFlavors(!!(p as any).allowFlavorSelection);
+    setEditMaxFlavors((p as any).maxFlavors ?? 3);
+    setEditFlavorCategories((p as any).flavorCategories ?? []);
+    setEditVariantGroupIds(((p as any).variantLinks ?? []).map((l: any) => l.variantGroupId));
   }
 
   function cancelEdit() {
@@ -372,6 +435,7 @@ export default function ProductsPage() {
     setEditIsOnSale(false);
     setEditLabels([]);
     setEditCustomLabels([]);
+    setEditVariantGroupIds([]);
   }
 
   async function saveEdit(productId: number) {
@@ -409,6 +473,11 @@ export default function ProductsPage() {
         deliveryModes: editDeliveryModes,
         isOnSale: editIsOnSale,
         labels: [...editLabels, ...editCustomLabels],
+        saleUnit: editSaleUnit,
+        allowFlavorSelection: editAllowFlavors,
+        maxFlavors: editMaxFlavors,
+        flavorCategories: editFlavorCategories,
+        variantGroupIds: editVariantGroupIds,
       } as any);
 
       notify.success("Producto actualizado ✅");
@@ -622,6 +691,16 @@ export default function ProductsPage() {
             + Nuevo producto
           </button>
           <button
+            onClick={() => setView("variants")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              view === "variants"
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            🔀 Variantes
+          </button>
+          <button
             onClick={() => setView("list")}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               view === "list"
@@ -799,6 +878,110 @@ export default function ProductsPage() {
               </div>
             </div>
 
+            {/* Unidad de venta + sabores (solo el cuadro completo si aplica) */}
+            <div className="md:col-span-12 rounded-xl border border-slate-700/60 bg-slate-900/40 p-4 space-y-4">
+              <div>
+                <label className="block text-sm text-slate-300 mb-2">¿Cómo se vende?</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { value: "UNIT",   label: "Por unidad",  hint: "1, 2, 3…" },
+                    { value: "KG",     label: "Por kilo",    hint: "$/kg" },
+                    { value: "G100",   label: "Por 100g",    hint: "$/100g" },
+                    { value: "DOCENA", label: "Por docena",  hint: "$/doc" },
+                  ].map(({ value, label, hint }) => {
+                    const active = newSaleUnit === value;
+                    return (
+                      <button
+                        type="button"
+                        key={value}
+                        onClick={() => setNewSaleUnit(value as any)}
+                        className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                          active ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"
+                        }`}
+                      >
+                        <div className="text-sm font-medium">{label}</div>
+                        <div className="text-[11px] text-slate-500">{hint}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Define cómo elige la cantidad el cliente y cómo se muestra el precio en el menú.
+                </p>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newAllowFlavors}
+                    onChange={(e) => setNewAllowFlavors(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-sm text-slate-300">🍦 Permitir selección de sabores (heladería)</span>
+                </label>
+
+                {newAllowFlavors && (
+                  <div className="mt-3 grid sm:grid-cols-2 gap-3 pl-6">
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">¿Cuántos sabores puede elegir?</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={newMaxFlavors}
+                        onChange={(e) => setNewMaxFlavors(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                        className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1">Categorías permitidas <span className="text-slate-600">(vacío = todas)</span></label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {flavorCategoriesAvailable.length === 0 ? (
+                          <span className="text-xs text-slate-500">Cargá sabores con categoría desde Sabores.</span>
+                        ) : flavorCategoriesAvailable.map((c) => {
+                          const on = newFlavorCategories.includes(c);
+                          return (
+                            <button
+                              type="button"
+                              key={c}
+                              onClick={() => setNewFlavorCategories(on ? newFlavorCategories.filter((x) => x !== c) : [...newFlavorCategories, c])}
+                              className={`rounded-full border px-2.5 py-1 text-xs ${
+                                on ? "border-indigo-500 bg-indigo-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"
+                              }`}
+                            >{c}</button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Grupos de variantes */}
+            {variantGroupsList.length > 0 && (
+              <div className="md:col-span-12">
+                <label className="block text-sm text-slate-300 mb-2">Grupos de variantes</label>
+                <div className="flex flex-wrap gap-2">
+                  {variantGroupsList.map((g) => {
+                    const on = newVariantGroupIds.includes(g.id);
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => setNewVariantGroupIds(on ? newVariantGroupIds.filter((id) => id !== g.id) : [...newVariantGroupIds, g.id])}
+                        className={`rounded-xl border px-3 py-2 text-sm text-left transition ${on ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"}`}
+                      >
+                        <div className="font-medium">{g.name}</div>
+                        <div className="text-[11px] text-slate-500">{g.required ? "Obligatorio" : "Opcional"} · {g.options.length} opciones</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* ✨ MÓDULO 6: Modalidad de entrega */}
             <div className="md:col-span-12">
               <label className="block text-sm text-slate-300 mb-2">Modalidad de entrega</label>
@@ -879,6 +1062,9 @@ export default function ProductsPage() {
             </div>
           </div>
         </Card>}
+
+        {/* variantes */}
+        {view === "variants" && <Card><VariantsPanel onChange={refresh} /></Card>}
 
         {/* listas 2 columnas */}
         {view === "list" && <div className="grid gap-4 md:grid-cols-2">
@@ -1092,6 +1278,105 @@ export default function ProductsPage() {
                 </label>
               </div>
 
+              <div className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4 space-y-4">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-2">¿Cómo se vende?</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { value: "UNIT",   label: "Por unidad",  hint: "1, 2, 3…" },
+                      { value: "KG",     label: "Por kilo",    hint: "$/kg" },
+                      { value: "G100",   label: "Por 100g",    hint: "$/100g" },
+                      { value: "DOCENA", label: "Por docena",  hint: "$/doc" },
+                    ].map(({ value, label, hint }) => {
+                      const active = editSaleUnit === value;
+                      return (
+                        <button
+                          type="button"
+                          key={value}
+                          onClick={() => setEditSaleUnit(value as any)}
+                          className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                            active ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"
+                          }`}
+                        >
+                          <div className="text-sm font-medium">{label}</div>
+                          <div className="text-[11px] text-slate-500">{hint}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editAllowFlavors}
+                      onChange={(e) => setEditAllowFlavors(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="text-sm text-slate-300">🍦 Permitir selección de sabores</span>
+                  </label>
+                  {editAllowFlavors && (
+                    <div className="mt-3 grid sm:grid-cols-2 gap-3 pl-6">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">¿Cuántos sabores puede elegir?</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={editMaxFlavors}
+                          onChange={(e) => setEditMaxFlavors(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                          className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">Categorías permitidas <span className="text-slate-600">(vacío = todas)</span></label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {flavorCategoriesAvailable.length === 0 ? (
+                            <span className="text-xs text-slate-500">Cargá sabores con categoría desde Sabores.</span>
+                          ) : flavorCategoriesAvailable.map((c) => {
+                            const on = editFlavorCategories.includes(c);
+                            return (
+                              <button
+                                type="button"
+                                key={c}
+                                onClick={() => setEditFlavorCategories(on ? editFlavorCategories.filter((x) => x !== c) : [...editFlavorCategories, c])}
+                                className={`rounded-full border px-2.5 py-1 text-xs ${
+                                  on ? "border-indigo-500 bg-indigo-600 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"
+                                }`}
+                              >{c}</button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Grupos de variantes */}
+              {variantGroupsList.length > 0 && (
+                <div>
+                  <label className="block text-xs text-slate-400 mb-2">Grupos de variantes</label>
+                  <div className="flex flex-wrap gap-2">
+                    {variantGroupsList.map((g) => {
+                      const on = editVariantGroupIds.includes(g.id);
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setEditVariantGroupIds(on ? editVariantGroupIds.filter((id) => id !== g.id) : [...editVariantGroupIds, g.id])}
+                          className={`rounded-xl border px-3 py-2 text-sm text-left transition ${on ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"}`}
+                        >
+                          <div className="font-medium">{g.name}</div>
+                          <div className="text-[11px] text-slate-500">{g.required ? "Obligatorio" : "Opcional"} · {g.options.length} opciones</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs text-slate-400 mb-2">Modalidad de entrega</label>
                 <div className="flex flex-wrap gap-4">
@@ -1166,16 +1451,6 @@ export default function ProductsPage() {
   );
 }
 
-// System labels — shown as checkboxes (health/diet characteristics)
-const PRODUCT_LABELS = [
-  { value: "vegetariano",  label: "🥦 Vegetariano" },
-  { value: "vegano",       label: "🌱 Vegano" },
-  { value: "sin_tacc",     label: "🌾 Sin TACC" },
-  { value: "sin_lactosa",  label: "🥛 Sin lactosa" },
-  { value: "picante",      label: "🌶️ Picante" },
-  { value: "nuevo",        label: "✨ Nuevo" },
-];
-
 // Default suggestions for the custom TagInput (marketing/highlight labels)
 const DEFAULT_CUSTOM_LABEL_SUGGESTIONS = [
   "chef",
@@ -1246,8 +1521,33 @@ function ProductRow({
           <div className="mt-1 text-xs text-slate-500 flex flex-wrap gap-3">
             <span>
               Precio:{" "}
-              <span className="font-mono text-slate-400">{p.price == null ? "-" : `$${p.price}`}</span>
+              <span className="font-mono text-slate-400">
+                {p.price == null ? "-" : `$${p.price}`}
+                {(() => {
+                  const u = (p as any).saleUnit;
+                  if (u === "KG") return "/kg";
+                  if (u === "G100") return "/100g";
+                  if (u === "DOCENA") return "/doc";
+                  return "";
+                })()}
+              </span>
             </span>
+            {(() => {
+              const u = (p as any).saleUnit;
+              if (u && u !== "UNIT") {
+                return (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-700/60 bg-emerald-950/40 text-emerald-300 px-2 py-0.5 text-xs font-semibold">
+                    {u === "KG" ? "⚖️ Por kilo" : u === "G100" ? "⚖️ Por 100g" : "📦 Por docena"}
+                  </span>
+                );
+              }
+              return null;
+            })()}
+            {(p as any).allowFlavorSelection && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-violet-700/60 bg-violet-950/40 text-violet-300 px-2 py-0.5 text-xs font-semibold">
+                🍦 {(p as any).maxFlavors ?? 1} sabores
+              </span>
+            )}
             {(p as any).cost != null && (
               <span>
                 Costo:{" "}

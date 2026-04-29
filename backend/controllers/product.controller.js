@@ -64,6 +64,14 @@ function toDecimal(val) {
 }
 
 // POST /api/business/:businessId/products
+const VALID_SALE_UNITS = new Set(["UNIT", "KG", "G100", "DOCENA"]);
+
+function normalizeSaleUnit(raw) {
+  if (!raw) return "UNIT";
+  const up = String(raw).toUpperCase();
+  return VALID_SALE_UNITS.has(up) ? up : "UNIT";
+}
+
 export async function createProduct(req, res) {
   try {
     const businessId = Number(req.params.businessId);
@@ -83,6 +91,11 @@ export async function createProduct(req, res) {
       isFeatured,
       isAvailable,
       labels,
+      saleUnit,
+      allowFlavorSelection,
+      maxFlavors,
+      flavorCategories,
+      variantGroupIds,
     } = req.body;
 
     if (!businessId) return res.status(400).json({ message: "businessId inválido" });
@@ -134,8 +147,26 @@ export async function createProduct(req, res) {
         isFeatured: isFeatured ?? false,
         isAvailable: isAvailable ?? true,
         labels: Array.isArray(labels) ? labels : [],
+        saleUnit: normalizeSaleUnit(saleUnit),
+        allowFlavorSelection: !!allowFlavorSelection,
+        maxFlavors: Number.isFinite(Number(maxFlavors)) ? Math.max(1, Math.min(20, Number(maxFlavors))) : 1,
+        flavorCategories: Array.isArray(flavorCategories)
+          ? flavorCategories.map((s) => String(s).trim().toLowerCase()).filter(Boolean)
+          : [],
       },
     });
+
+    if (Array.isArray(variantGroupIds) && variantGroupIds.length > 0) {
+      const validGroups = await prisma.variantGroup.findMany({
+        where: { id: { in: variantGroupIds.map(Number) }, businessId },
+        select: { id: true },
+      });
+      if (validGroups.length > 0) {
+        await prisma.productVariantGroup.createMany({
+          data: validGroups.map((g) => ({ productId: product.id, variantGroupId: g.id })),
+        });
+      }
+    }
 
     return res.status(201).json({ product });
   } catch (e) {
@@ -158,8 +189,10 @@ export async function listProducts(req, res) {
 
     await assertCanAccessBusiness(req, businessId);
 
+    const hasVariantLinks = !!prisma.productVariantGroup?.findMany;
     const products = await prisma.product.findMany({
       where: { businessId },
+      ...(hasVariantLinks ? { include: { variantLinks: { select: { variantGroupId: true } } } } : {}),
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
 
@@ -194,6 +227,11 @@ export async function updateProduct(req, res) {
       deliveryModes,
       isOnSale,
       labels,
+      saleUnit,
+      allowFlavorSelection,
+      maxFlavors,
+      flavorCategories,
+      variantGroupIds,
     } = req.body;
 
     if (Number.isNaN(id)) return res.status(400).json({ message: "ID inválido" });
@@ -275,8 +313,39 @@ export async function updateProduct(req, res) {
         deliveryModes: deliveryModes === undefined ? undefined : (Array.isArray(deliveryModes) ? deliveryModes : []),
         isOnSale: isOnSale === undefined ? undefined : isOnSale,
         labels: labels === undefined ? undefined : (Array.isArray(labels) ? labels : []),
+        saleUnit: saleUnit === undefined ? undefined : normalizeSaleUnit(saleUnit),
+        allowFlavorSelection: allowFlavorSelection === undefined ? undefined : !!allowFlavorSelection,
+        maxFlavors:
+          maxFlavors === undefined
+            ? undefined
+            : Number.isFinite(Number(maxFlavors))
+              ? Math.max(1, Math.min(20, Number(maxFlavors)))
+              : 1,
+        flavorCategories:
+          flavorCategories === undefined
+            ? undefined
+            : Array.isArray(flavorCategories)
+              ? flavorCategories.map((s) => String(s).trim().toLowerCase()).filter(Boolean)
+              : [],
       },
     });
+
+    if (variantGroupIds !== undefined) {
+      const variantIds = Array.isArray(variantGroupIds)
+        ? variantGroupIds.map(Number).filter(Number.isFinite)
+        : [];
+      const validGroups = await prisma.variantGroup.findMany({
+        where: { id: { in: variantIds }, businessId: existing.businessId },
+        select: { id: true },
+      });
+      const validIds = validGroups.map((g) => g.id);
+      await prisma.$transaction([
+        prisma.productVariantGroup.deleteMany({ where: { productId: id } }),
+        ...validIds.map((variantGroupId) =>
+          prisma.productVariantGroup.create({ data: { productId: id, variantGroupId } })
+        ),
+      ]);
+    }
 
     return res.json({ product });
   } catch (e) {

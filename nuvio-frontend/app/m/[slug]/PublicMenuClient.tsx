@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef } from "react";
-import type { MenuBusiness, MenuCategory, MenuProduct, Money } from "./types";
+import type { MenuBusiness, MenuCategory, MenuProduct, MenuPromotion, MenuVariantGroup, Money } from "./types";
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import ReviewsSection from "./ReviewsSection";
@@ -229,6 +229,18 @@ function formatMoney(value: Money, symbol: string = "$") {
   return `${symbol} ${formatted}`;
 }
 
+function getPromoForProduct(productId: number, promotions: MenuPromotion[]): MenuPromotion | undefined {
+  return (
+    promotions.find((pr) => pr.productId === productId) ??
+    promotions.find((pr) => pr.productId === null)
+  );
+}
+
+function applyPromo(price: number, promo: MenuPromotion): number {
+  if (promo.discountType === "PERCENTAGE") return price * (1 - promo.discountValue / 100);
+  return Math.max(0, price - promo.discountValue);
+}
+
 function buildWaLink(waBase: string, text: string) {
   try {
     const url = new URL(waBase);
@@ -252,10 +264,16 @@ function trackProductClick(businessId: number, productId?: number) {
 type Theme = "dark" | "light" | "warm";
 
 type CartItem = {
+  // lineKey identifica una línea del carrito; el mismo producto con distintos
+  // sabores genera líneas distintas, por eso no usamos solo el id.
+  lineKey: string;
   id: number;
   name: string;
-  price: number | null;
-  qty: number;
+  price: number | null;        // precio por unidad de venta (no el total)
+  qty: number;                  // en unidades de venta (1 unidad / 0.5 kg / 2 "100g")
+  saleUnit?: "UNIT" | "KG" | "G100" | "DOCENA";
+  flavors?: string[];          // nombres de sabores elegidos
+  variants?: Record<number, string[]>; // groupId → opción(es) elegidas
   categoryName?: string;
 };
 
@@ -282,6 +300,8 @@ function CartDrawer({
   dateEnabled,
   availableModes,
   theme,
+  promotions = [],
+  businessSlug,
 }: {
   cart: CartItem[];
   onAdd: (id: number) => void;
@@ -294,8 +314,16 @@ function CartDrawer({
   dateEnabled: boolean;
   availableModes: OrderMode[];
   theme: Theme;
+  promotions?: MenuPromotion[];
+  businessSlug: string;
 }) {
-  const cartTotal = cart.reduce((s, i) => s + (i.price ?? 0) * i.qty, 0);
+  function getEffectivePrice(item: CartItem): number {
+    if (item.price == null) return 0;
+    const promo = getPromoForProduct(item.id, promotions);
+    return promo ? applyPromo(item.price, promo) : item.price;
+  }
+
+  const cartTotal = cart.reduce((s, i) => s + getEffectivePrice(i) * i.qty, 0);
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   const [orderMode, setOrderMode] = useState<OrderMode | null>(null);
@@ -331,11 +359,26 @@ function CartDrawer({
     : orderMode === "custom"   ? (customMode.trim() || "Modalidad personalizada")
     : null;
 
+  function fmtQtyForLine(item: CartItem): string {
+    const u = item.saleUnit ?? "UNIT";
+    if (u === "UNIT")   return `${item.qty}x`;
+    if (u === "KG")     return item.qty < 1 ? `${Math.round(item.qty * 1000)}g` : `${item.qty.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`;
+    if (u === "G100")   return `${Math.round(item.qty * 100)}g`;
+    if (u === "DOCENA") return item.qty === 0.5 ? "½ doc" : `${item.qty} doc`;
+    return `${item.qty}x`;
+  }
+
   function handleCheckout() {
     if (typeof window === "undefined") return;
-    const lines = cart.map((item) =>
-      `• ${item.qty}x ${item.name}${item.price ? ` - ${formatMoney(item.price * item.qty, currencySymbol)}` : ""}`
-    );
+    const lines = cart.map((item) => {
+      const qtyLabel = fmtQtyForLine(item);
+      const flavorsLabel = item.flavors && item.flavors.length > 0 ? ` (${item.flavors.join(", ")})` : "";
+      const variantsLabel = item.variants && Object.keys(item.variants).length > 0
+        ? ` [${Object.values(item.variants).flat().join(", ")}]` : "";
+      const effPrice = getEffectivePrice(item);
+      const priceLabel = effPrice ? ` - ${formatMoney(effPrice * item.qty, currencySymbol)}` : "";
+      return `• ${qtyLabel} ${item.name}${flavorsLabel}${variantsLabel}${priceLabel}`;
+    });
     const totalLine = cartTotal > 0 ? `\nTotal: ${formatMoney(cartTotal, currencySymbol)}` : "";
     const modeLine  = modeLabel ? `\nModalidad: ${modeLabel}` : "";
     const dateLine  = orderDate
@@ -346,6 +389,22 @@ function CartDrawer({
     const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:${modeLine}${dateLine}\n\n${lines.join("\n")}${totalLine}${noteLine}\n\nMenú: ${menuUrl}`;
     const base = waBase ?? "https://wa.me/";
     window.open(buildWaLink(base, msg), "_blank", "noopener,noreferrer");
+
+    // Registrar pedido en segundo plano (fire-and-forget)
+    fetch(`${API_BASE}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        businessSlug,
+        items: cart.map((item) => ({
+          nameSnapshot: item.name,
+          priceSnapshot: Math.round(getEffectivePrice(item)),
+          qty: Math.round(item.qty * 100),
+        })),
+        note: note.trim() || null,
+        orderMode: modeLabel ?? null,
+      }),
+    }).catch(() => {});
   }
 
   return (
@@ -405,26 +464,49 @@ function CartDrawer({
               <p className={`text-sm ${textSub}`}>Todavía no agregaste productos</p>
             </div>
           ) : (
-            cart.map((item) => (
-              <div key={item.id} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${itemBg}`}>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold truncate">{item.name}</div>
-                  {item.price != null && (
-                    <div className={`text-xs mt-0.5 ${textSub}`}>
-                      {formatMoney(item.price, currencySymbol)} c/u
-                    </div>
-                  )}
+            cart.map((item) => {
+              const u = item.saleUnit ?? "UNIT";
+              const unitSuffix = u === "KG" ? "/kg" : u === "G100" ? "/100g" : u === "DOCENA" ? "/doc" : "";
+              const qtyLabel =
+                u === "UNIT"   ? String(item.qty)
+                : u === "KG"     ? (item.qty < 1 ? `${Math.round(item.qty * 1000)}g` : `${item.qty.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`)
+                : u === "G100"   ? `${Math.round(item.qty * 100)}g`
+                : item.qty === 0.5 ? "½ doc" : `${item.qty} doc`;
+
+              return (
+                <div key={item.lineKey} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${itemBg}`}>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold truncate">{item.name}</div>
+                    {item.flavors && item.flavors.length > 0 && (
+                      <div className={`text-[11px] mt-0.5 italic ${textSub}`}>
+                        {item.flavors.join(", ")}
+                      </div>
+                    )}
+                    {item.variants && Object.keys(item.variants).length > 0 && (
+                      <div className={`text-[11px] mt-0.5 ${textSub}`}>
+                        {Object.values(item.variants).flat().join(" · ")}
+                      </div>
+                    )}
+                    {item.price != null && (
+                      <div className={`text-xs mt-0.5 ${textSub}`}>
+                        {formatMoney(getEffectivePrice(item), currencySymbol)}{unitSuffix}
+                        {getEffectivePrice(item) < item.price && (
+                          <span className="ml-1 line-through opacity-50">{formatMoney(item.price, currencySymbol)}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button onClick={() => onRemove(item.id)} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}>−</button>
+                    <span className="min-w-12 px-1 text-center text-xs font-semibold whitespace-nowrap">{qtyLabel}</span>
+                    <button onClick={() => onAdd(item.id)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
+                    {item.price != null && (
+                      <div className="w-20 text-right text-sm font-semibold">{formatMoney(getEffectivePrice(item) * item.qty, currencySymbol)}</div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button onClick={() => onRemove(item.id)} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}>−</button>
-                  <span className="w-5 text-center text-sm font-semibold">{item.qty}</span>
-                  <button onClick={() => onAdd(item.id)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
-                  {item.price != null && (
-                    <div className="w-20 text-right text-sm font-semibold">{formatMoney(item.price * item.qty, currencySymbol)}</div>
-                  )}
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
@@ -533,6 +615,39 @@ const LABEL_STYLES: Record<string, { icon: string; text: string; dark: string; l
   sin_lactosa: { icon: "🥛", text: "Sin lactosa",            dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",         light: "border-sky-300 bg-sky-50 text-sky-700",         warm: "border-sky-400 bg-sky-100 text-sky-800" },
   picante:     { icon: "🌶️", text: "Picante",               dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
   nuevo:       { icon: "✨", text: "Nuevo",                  dark: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300", light: "border-indigo-300 bg-indigo-50 text-indigo-700", warm: "border-indigo-400 bg-indigo-100 text-indigo-800" },
+
+  // Panadería
+  integral:     { icon: "🌰", text: "Integral",             dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  dulce:        { icon: "🍯", text: "Dulce",                dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
+  salado:       { icon: "🧂", text: "Salado",               dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+  del_dia:      { icon: "🥖", text: "Del día",              dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  con_semillas: { icon: "🌻", text: "Con semillas",         dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",       light: "border-lime-300 bg-lime-50 text-lime-700",       warm: "border-lime-400 bg-lime-100 text-lime-800" },
+  artesanal:    { icon: "🤲", text: "Artesanal",            dark: "border-rose-500/40 bg-rose-500/10 text-rose-300",       light: "border-rose-300 bg-rose-50 text-rose-700",       warm: "border-rose-400 bg-rose-100 text-rose-800" },
+
+  // Carnicería
+  premium:      { icon: "👑", text: "Premium",              dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  parrilla:     { icon: "🔥", text: "Para parrilla",        dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
+  guiso:        { icon: "🍲", text: "Para guiso",           dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  fresco:       { icon: "❄️", text: "Fresco",               dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
+  congelado:    { icon: "🧊", text: "Congelado",            dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",          light: "border-sky-300 bg-sky-50 text-sky-700",          warm: "border-sky-400 bg-sky-100 text-sky-800" },
+  por_kg:       { icon: "⚖️", text: "Por kilo",             dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+
+  // Verdulería
+  organico:        { icon: "🌿", text: "Orgánico",           dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
+  de_estacion:     { icon: "🍂", text: "De estación",        dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  por_atado:       { icon: "🌾", text: "Por atado",          dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",      light: "border-lime-300 bg-lime-50 text-lime-700",      warm: "border-lime-400 bg-lime-100 text-lime-800" },
+  oferta_del_dia:  { icon: "🔖", text: "Oferta del día",     dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
+
+  // Fiambrería
+  importado:    { icon: "🌍", text: "Importado",            dark: "border-blue-500/40 bg-blue-500/10 text-blue-300",       light: "border-blue-300 bg-blue-50 text-blue-700",       warm: "border-blue-400 bg-blue-100 text-blue-800" },
+  light:        { icon: "🪶", text: "Light",                dark: "border-teal-500/40 bg-teal-500/10 text-teal-300",       light: "border-teal-300 bg-teal-50 text-teal-700",       warm: "border-teal-400 bg-teal-100 text-teal-800" },
+  por_100g:     { icon: "⚖️", text: "Por 100g",             dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+
+  // Heladería
+  sin_azucar:   { icon: "🚫", text: "Sin azúcar",           dark: "border-purple-500/40 bg-purple-500/10 text-purple-300", light: "border-purple-300 bg-purple-50 text-purple-700", warm: "border-purple-400 bg-purple-100 text-purple-800" },
+  cremoso:      { icon: "🍦", text: "Cremoso",              dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
+  frutal:       { icon: "🍓", text: "Frutal",               dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
+  al_agua:      { icon: "💧", text: "Al agua",              dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
 };
 
 function LabelBadge({ lbl, theme, size = "sm" }: { lbl: string; theme: Theme; size?: "sm" | "md" }) {
@@ -560,6 +675,8 @@ function ProductRow({
   theme,
   currencySymbol,
   imageMode = "auto",
+  promo,
+  cartEnabled = true,
 }: {
   p: MenuProduct;
   qty: number;
@@ -570,8 +687,20 @@ function ProductRow({
   theme: Theme;
   currencySymbol: string;
   imageMode?: "auto" | "all" | "none";
+  promo?: MenuPromotion;
+  cartEnabled?: boolean;
 }) {
-  const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
+  const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
+  const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
+  const rawPrice = p.price != null ? Number(p.price) : null;
+  const effectivePrice = rawPrice != null && promo ? applyPromo(rawPrice, promo) : rawPrice;
+  const priceLabel = effectivePrice != null ? `${formatMoney(effectivePrice, currencySymbol)}${_unitSuffix}` : null;
+  const originalPriceLabel = (promo && rawPrice != null) ? `${formatMoney(rawPrice, currencySymbol)}${_unitSuffix}` : null;
+  const promoBadge = promo
+    ? promo.discountType === "PERCENTAGE"
+      ? `${promo.discountValue}% OFF`
+      : `-${currencySymbol} ${Number(promo.discountValue).toLocaleString("es-AR")}`
+    : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
   const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
   const hasLabels = (p.labels?.length ?? 0) > 0;
@@ -585,7 +714,7 @@ function ProductRow({
       : "bg-amber-50/60 border-amber-200 hover:bg-amber-50";
 
   const textSub =
-    theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-600" : "text-amber-800";
+    theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-400" : "text-amber-700";
 
   const btnMinus =
     theme === "dark"
@@ -603,10 +732,16 @@ function ProductRow({
   }
 
   return (
-    <li className={`rounded-xl border overflow-hidden transition-all duration-150 ${cardBg}`}>
-      <div className="flex min-h-36">
-        {/* Left: text content */}
-        <div className="flex-1 p-3 sm:p-4 flex flex-col min-w-0 gap-2">
+    <li className={`rounded-xl border overflow-hidden transition-all duration-150 h-full ${cardBg}`}>
+      <div className="flex min-h-36 h-full">
+        {/* Left: text content — tap = same as "+" */}
+        <div
+          onClick={handleAdd}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleAdd()}
+          className="flex-1 p-3 sm:p-4 flex flex-col min-w-0 gap-2 text-left focus:outline-none h-full cursor-pointer"
+        >
           {/* Top: badge + name */}
           <div className="space-y-1">
             {p.isOnSale && (
@@ -620,21 +755,18 @@ function ProductRow({
             )}
           </div>
 
-          {/* Labels: máx 2 visibles, el resto en el detalle */}
+          {/* Labels: máx 2 visibles */}
           {hasLabels && (
             <div className="flex flex-wrap gap-1">
               {p.labels!.slice(0, 2).map((lbl) => <LabelBadge key={lbl} lbl={lbl} theme={theme} />)}
               {p.labels!.length > 2 && (
-                <button
-                  onClick={onViewDetail}
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                    theme === "dark" ? "border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700"
-                    : theme === "light" ? "border-gray-300 bg-gray-100 text-gray-500 hover:bg-gray-200"
-                    : "border-stone-300 bg-stone-100 text-stone-600 hover:bg-stone-200"
-                  } transition-colors`}
-                >
+                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                  theme === "dark" ? "border-slate-600 bg-slate-700/50 text-slate-300"
+                  : theme === "light" ? "border-gray-300 bg-gray-100 text-gray-500"
+                  : "border-stone-300 bg-stone-100 text-stone-600"
+                }`}>
                   +{p.labels!.length - 2} más
-                </button>
+                </span>
               )}
             </div>
           )}
@@ -642,13 +774,11 @@ function ProductRow({
           {/* Ver detalle link */}
           {hasDetail && (
             <button
-              onClick={onViewDetail}
+              onClick={(e) => { e.stopPropagation(); onViewDetail(); }}
               className={`self-start text-xs font-semibold underline underline-offset-2 transition-colors ${
-                theme === "dark"
-                  ? "text-slate-300 hover:text-white"
-                  : theme === "light"
-                  ? "text-indigo-600 hover:text-indigo-700"
-                  : "text-amber-800 hover:text-amber-900"
+                theme === "dark" ? "text-slate-300 hover:text-white"
+                : theme === "light" ? "text-gray-500 hover:text-gray-900"
+                : "text-amber-700 hover:text-amber-900"
               }`}
             >
               Ver detalle →
@@ -657,14 +787,22 @@ function ProductRow({
 
           {/* Bottom: price + cart controls */}
           <div className="flex items-center justify-between gap-2 mt-auto">
-            {priceLabel ? (
+            {originalPriceLabel ? (
+              <div className="flex flex-col gap-0.5">
+                <span className={`text-[11px] line-through opacity-50 whitespace-nowrap ${textSub}`}>{originalPriceLabel}</span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-base sm:text-lg whitespace-nowrap text-emerald-500">{priceLabel}</span>
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white leading-none">{promoBadge}</span>
+                </div>
+              </div>
+            ) : priceLabel ? (
               <span className="font-bold text-base sm:text-lg whitespace-nowrap">{priceLabel}</span>
             ) : (
               <span />
             )}
-            {qty === 0 ? (
+            {cartEnabled && (qty === 0 ? (
               <button
-                onClick={handleAdd}
+                onClick={(e) => { e.stopPropagation(); handleAdd(); }}
                 className="h-9 w-9 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/40 transition-all active:scale-90 shrink-0"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -672,16 +810,16 @@ function ProductRow({
                 </svg>
               </button>
             ) : (
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button onClick={onRemove} className={`h-7 w-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnMinus}`}>−</button>
-                <span className="w-5 text-center text-sm font-bold">{qty}</span>
-                <button onClick={handleAdd} className="h-7 w-7 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
+              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <button onClick={onRemove} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors shrink-0 ${btnMinus}`}>−</button>
+                <span className="min-w-10 text-center text-sm font-bold tabular-nums px-1">{qty}</span>
+                <button onClick={handleAdd} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0">+</button>
               </div>
-            )}
+            ))}
           </div>
         </div>
 
-        {/* Right: image */}
+        {/* Right: image — tap opens detail */}
         {showImage && (
           <button
             onClick={onViewDetail}
@@ -731,68 +869,56 @@ function ProductDetailModal({
 }) {
   const imgSrc = resolveMediaUrl(p.imageUrl);
   const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
-  const priceLabel = p.price != null ? formatMoney(p.price, currencySymbol) : null;
+  const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
+  const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
+  const priceLabel = p.price != null ? `${formatMoney(p.price, currencySymbol)}${_unitSuffix}` : null;
 
-  const cardBg = theme === "dark"
-    ? "bg-slate-900 text-slate-100"
-    : theme === "light"
-    ? "bg-white text-gray-900"
-    : "bg-amber-50 text-amber-950";
+  const isLight = theme === "light";
+  const isWarm = theme === "warm";
 
-  const divider = theme === "dark" ? "border-slate-800" : theme === "light" ? "border-gray-100" : "border-amber-200";
-  const textSub = theme === "dark" ? "text-slate-400" : theme === "light" ? "text-gray-500" : "text-amber-700";
-  const btnMinus = theme === "dark" ? "bg-slate-700 hover:bg-slate-600 text-white" : theme === "light" ? "bg-gray-200 hover:bg-gray-300 text-gray-700" : "bg-amber-200 hover:bg-amber-300 text-amber-900";
-  const modeBadge = theme === "dark" ? "border-slate-700 bg-slate-800/80 text-slate-400" : theme === "light" ? "border-gray-200 bg-gray-50 text-gray-500" : "border-amber-200 bg-amber-50 text-amber-700";
-  const closeBtn = theme === "dark" ? "text-slate-500 hover:text-slate-300 bg-slate-800/80 hover:bg-slate-700" : theme === "light" ? "text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200" : "text-amber-600 hover:text-amber-900 bg-amber-100 hover:bg-amber-200";
+  const cardBg = isLight ? "bg-white text-gray-900" : isWarm ? "bg-amber-50 text-amber-950" : "bg-slate-900 text-slate-100";
+  const divider = isLight ? "border-gray-100" : isWarm ? "border-amber-200" : "border-slate-800";
+  const textSub = isLight ? "text-gray-500" : isWarm ? "text-amber-700" : "text-slate-400";
+  const btnMinus = isLight ? "bg-gray-100 hover:bg-gray-200 text-gray-700" : isWarm ? "bg-amber-100 hover:bg-amber-200 text-amber-900" : "bg-slate-700 hover:bg-slate-600 text-white";
+  const modeBadge = isLight ? "border-gray-200 bg-gray-50 text-gray-500" : isWarm ? "border-amber-200 bg-amber-50 text-amber-700" : "border-slate-700 bg-slate-800/80 text-slate-400";
+  const closeBtnCls = isLight ? "bg-white/90 text-gray-500 hover:text-gray-900 shadow" : isWarm ? "bg-white/90 text-amber-700 hover:text-amber-900 shadow" : "bg-slate-800/90 text-slate-400 hover:text-white shadow";
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
+      {/*
+        Mobile  → bottom sheet, single column, max 92dvh
+        Desktop → centered dialog, two columns (image left + content right)
+      */}
       <div
-        className={`w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col ${cardBg}`}
+        className={`w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row ${cardBg}`}
         style={{ maxHeight: "92dvh" }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Imagen con overlay */}
-        {showImage ? (
-          <div className="relative w-full aspect-4/3 shrink-0 overflow-hidden">
+
+        {/* ── Image panel (mobile: full-width top | desktop: left column) ── */}
+        {showImage && (
+          <div className="relative w-full sm:w-[42%] shrink-0 aspect-4/3 sm:aspect-auto overflow-hidden">
             {imgSrc ? (
               <img src={imgSrc} alt={p.name} className="absolute inset-0 w-full h-full object-cover" />
             ) : (
-              <div className={`absolute inset-0 flex items-center justify-center text-6xl ${theme === "dark" ? "bg-slate-800" : theme === "light" ? "bg-gray-100" : "bg-amber-100"}`}>
+              <div className={`absolute inset-0 flex items-center justify-center text-6xl ${isLight ? "bg-gray-100" : isWarm ? "bg-amber-100" : "bg-slate-800"}`}>
                 🍽️
               </div>
             )}
-            {/* Degradado inferior */}
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/60 to-transparent" />
-            {/* Oferta badge */}
+            {/* gradient on mobile only */}
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/50 to-transparent sm:hidden" />
             {p.isOnSale && (
               <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
                 🔥 Oferta
               </span>
             )}
-            {/* Botón cerrar */}
+            {/* Close button on image */}
             <button
               onClick={onClose}
-              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        ) : (
-          <div className="relative flex items-center justify-between px-5 pt-4 shrink-0">
-            {p.isOnSale ? (
-              <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-sm">
-                🔥 Oferta
-              </span>
-            ) : <span />}
-            <button
-              onClick={onClose}
-              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtn}`}
+              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtnCls}`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -801,10 +927,33 @@ function ProductDetailModal({
           </div>
         )}
 
-        {/* Contenido scrolleable */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-5 pt-4 pb-2 space-y-3">
-            <h2 className="text-xl font-extrabold leading-snug">{p.name}</h2>
+        {/* ── Content panel ── */}
+        <div className="flex flex-col flex-1 min-h-0">
+
+          {/* Close button when no image */}
+          {!showImage && (
+            <div className="flex items-center justify-between px-5 pt-4 shrink-0">
+              {p.isOnSale ? (
+                <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white">
+                  🔥 Oferta
+                </span>
+              ) : <span />}
+              <button onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtnCls}`}>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          )}
+
+          {/* Scrollable content */}
+          <div className="flex-1 overflow-y-auto px-5 pt-5 pb-2 space-y-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-extrabold leading-snug">{p.name}</h2>
+              {priceLabel && (
+                <p className="text-2xl font-extrabold mt-1">{priceLabel}</p>
+              )}
+            </div>
 
             {p.description && (
               <p className={`text-sm leading-relaxed ${textSub}`}>{p.description}</p>
@@ -826,31 +975,38 @@ function ProductDetailModal({
               </div>
             )}
           </div>
-        </div>
 
-        {/* Footer sticky: precio + carrito */}
-        <div className={`px-5 py-4 border-t ${divider} flex items-center justify-between gap-3 shrink-0`}>
-          {priceLabel
-            ? <span className="text-2xl font-extrabold">{priceLabel}</span>
-            : <span />
-          }
-          {qty === 0 ? (
-            <button
-              onClick={onAdd}
-              className="flex items-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 text-sm font-bold shadow-lg shadow-emerald-500/30 transition-all active:scale-95"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              Agregar
-            </button>
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <button onClick={onRemove} className={`h-9 w-9 rounded-full flex items-center justify-center font-bold transition-colors ${btnMinus}`}>−</button>
-              <span className="w-6 text-center text-lg font-bold">{qty}</span>
-              <button onClick={onAdd} className="h-9 w-9 rounded-full flex items-center justify-center font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
-            </div>
-          )}
+          {/* Footer sticky */}
+          <div className={`px-5 py-4 border-t ${divider} flex items-center justify-between gap-3 shrink-0`}>
+            {qty === 0 ? (
+              <>
+                <span />
+                <button
+                  onClick={onAdd}
+                  className="flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white px-6 py-3 text-sm font-bold shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  Agregar
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5">
+                  <button onClick={onRemove} className={`h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold transition-colors ${btnMinus}`}>−</button>
+                  <span className="w-7 text-center text-lg font-bold tabular-nums">{qty}</span>
+                  <button onClick={onAdd} className="h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition-colors">+</button>
+                </div>
+                <button
+                  onClick={onClose}
+                  className={`text-xs font-semibold px-4 py-2 rounded-xl border ${isLight ? "border-gray-300 text-gray-600 hover:bg-gray-50" : isWarm ? "border-amber-300 text-amber-800 hover:bg-amber-100" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}
+                >
+                  Listo
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -859,6 +1015,313 @@ function ProductDetailModal({
 
 // ── Main component ───────────────────────────────────────────────────────────
 
+// ── Modal de configuración: cantidad (saleUnit) + sabores ─────────────────
+function ConfigureProductModal({
+  product,
+  flavors,
+  variantGroups = [],
+  onClose,
+  onConfirm,
+  theme,
+  currencySymbol,
+}: {
+  product: MenuProduct;
+  flavors: import("./types").MenuFlavor[];
+  variantGroups?: MenuVariantGroup[];
+  onClose: () => void;
+  onConfirm: (qty: number, selectedFlavors: string[], selectedVariants: Record<number, string[]>) => void;
+  theme: Theme;
+  currencySymbol: string;
+}) {
+  const unit = ((product as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
+  const allowFlavors = !!(product as any).allowFlavorSelection;
+  const maxFlavors = Math.max(1, Number((product as any).maxFlavors ?? 1));
+  const allowedCats: string[] = (product as any).flavorCategories ?? [];
+  const imgSrc = resolveMediaUrl(product.imageUrl);
+
+  const applicableFlavors = flavors.filter((f) => {
+    if (!allowedCats || allowedCats.length === 0) return true;
+    return f.category ? allowedCats.includes(f.category) : false;
+  });
+
+  const presets =
+    unit === "UNIT"
+      ? [{ label: "1", value: 1 }, { label: "2", value: 2 }, { label: "3", value: 3 }, { label: "5", value: 5 }]
+      : unit === "KG"
+        ? [{ label: "¼ kg", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "1½ kg", value: 1.5 }, { label: "2 kg", value: 2 }]
+        : unit === "G100"
+          ? [{ label: "100g", value: 1 }, { label: "200g", value: 2 }, { label: "300g", value: 3 }, { label: "500g", value: 5 }]
+          : [{ label: "½ doc", value: 0.5 }, { label: "1 doc", value: 1 }, { label: "2 doc", value: 2 }];
+
+  const step = unit === "KG" ? 0.05 : unit === "G100" ? 0.5 : unit === "DOCENA" ? 0.5 : 1;
+  const min = step;
+
+  const [qty, setQty] = useState<number>(presets[1]?.value ?? presets[0].value);
+  const [selectedFlavors, setSelectedFlavors] = useState<string[]>([]);
+  // groupId → opción(es) seleccionadas
+  const [selectedVariants, setSelectedVariants] = useState<Record<number, string[]>>({});
+
+  function toggleVariantOption(groupId: number, optName: string, multi: boolean) {
+    setSelectedVariants((prev) => {
+      const current = prev[groupId] ?? [];
+      if (multi) {
+        const next = current.includes(optName)
+          ? current.filter((x) => x !== optName)
+          : [...current, optName];
+        return { ...prev, [groupId]: next };
+      }
+      // selección única: deseleccionar si ya estaba elegida
+      return { ...prev, [groupId]: current.includes(optName) ? [] : [optName] };
+    });
+  }
+
+  function toggleFlavor(name: string) {
+    setSelectedFlavors((prev) => {
+      if (prev.includes(name)) return prev.filter((x) => x !== name);
+      if (prev.length >= maxFlavors) return prev;
+      return [...prev, name];
+    });
+  }
+
+  function fmtQty(q: number) {
+    if (unit === "UNIT") return String(q);
+    if (unit === "KG") return q < 1 ? `${Math.round(q * 1000)}g` : `${q.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`;
+    if (unit === "G100") return `${Math.round(q * 100)}g`;
+    return q === 0.5 ? "½ doc" : `${q} doc`;
+  }
+
+  const unitPrice = product.price != null ? Number(product.price) : 0;
+  const subtotal = Math.round(unitPrice * qty * 100) / 100;
+
+  const isLight = theme === "light";
+  const isWarm = theme === "warm";
+  const cardBg = isLight ? "bg-white text-gray-900" : isWarm ? "bg-amber-50 text-amber-950" : "bg-slate-900 text-slate-100";
+  const borderCol = isLight ? "border-gray-100" : isWarm ? "border-amber-200" : "border-slate-700/60";
+  const textMuted = isLight ? "text-gray-500" : isWarm ? "text-amber-700" : "text-slate-400";
+  const chipBase = isLight ? "border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100" : isWarm ? "border-amber-200 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700";
+  const chipActive = "border-indigo-500 bg-indigo-600 text-white";
+  const inputBg = isLight ? "bg-white border-gray-200 text-gray-900" : isWarm ? "bg-amber-100 border-amber-200 text-amber-900" : "bg-slate-800 border-slate-700 text-slate-100";
+  const closeBtnCls = isLight ? "bg-gray-100 text-gray-500 hover:text-gray-900" : isWarm ? "bg-amber-100 text-amber-700 hover:text-amber-900" : "bg-slate-800 text-slate-400 hover:text-white";
+
+  const flavorsRequired = allowFlavors && applicableFlavors.length > 0;
+  const flavorsOk = !flavorsRequired || selectedFlavors.length > 0;
+  const variantsOk = variantGroups.every((g) =>
+    !g.required || (selectedVariants[g.id] ?? []).length > 0
+  );
+  const canConfirm = flavorsOk && variantsOk;
+  const unitSuffix = unit === "KG" ? " /kg" : unit === "G100" ? " /100g" : unit === "DOCENA" ? " /doc" : "";
+
+  return (
+    <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
+      <div
+        className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl ${cardBg} shadow-2xl flex flex-col overflow-hidden`}
+        style={{ maxHeight: "92dvh" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+
+        {/* ── Header: product image (if any) + name/price + close ── */}
+        {imgSrc ? (
+          <div className="relative w-full h-52 shrink-0 overflow-hidden">
+            <img src={imgSrc} alt={product.name} className="w-full h-full object-cover" />
+            <div className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/70 to-transparent" />
+            <div className="absolute bottom-0 inset-x-0 px-5 pb-4">
+              <p className="text-white font-extrabold text-lg leading-snug drop-shadow">{product.name}</p>
+              {unitPrice > 0 && (
+                <p className="text-white/90 text-sm font-semibold drop-shadow">
+                  {currencySymbol}{unitPrice.toLocaleString("es-AR")}{unitSuffix}
+                </p>
+              )}
+            </div>
+            <button
+              onClick={onClose}
+              className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition-colors bg-white/20 backdrop-blur-sm text-white hover:bg-white/40`}
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className={`flex items-start justify-between px-5 pt-5 pb-3 border-b ${borderCol} shrink-0`}>
+            <div className="min-w-0">
+              <h2 className="text-base font-extrabold leading-snug">{product.name}</h2>
+              {unitPrice > 0 && (
+                <p className={`text-sm font-semibold mt-0.5 ${textMuted}`}>
+                  {currencySymbol}{unitPrice.toLocaleString("es-AR")}{unitSuffix}
+                </p>
+              )}
+            </div>
+            <button onClick={onClose} className={`ml-3 w-8 h-8 rounded-full flex items-center justify-center ${closeBtnCls} transition-colors`}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {/* ── Scrollable body ── */}
+        <div className="flex-1 overflow-y-auto">
+
+          {/* Quantity section */}
+          <div className={`px-5 py-4 border-b ${borderCol}`}>
+            <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${textMuted}`}>Cantidad</p>
+            <div className="flex flex-wrap gap-2 mb-3">
+              {presets.map(({ label, value }) => {
+                const active = Math.abs(qty - value) < 0.001;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setQty(value)}
+                    className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-all ${active ? chipActive : chipBase}`}
+                  >{label}</button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQty((q) => Math.max(min, Math.round((q - step) * 100) / 100))}
+                className={`w-10 h-10 rounded-xl border text-xl font-bold transition-colors ${inputBg}`}
+              >−</button>
+              <input
+                type="number"
+                min={min}
+                step={step}
+                value={qty}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (Number.isFinite(n) && n >= min) setQty(Math.round(n * 100) / 100);
+                }}
+                className={`flex-1 rounded-xl border px-3 py-2.5 text-sm text-center font-mono outline-none focus:ring-2 focus:ring-indigo-500/40 ${inputBg}`}
+              />
+              <button
+                type="button"
+                onClick={() => setQty((q) => Math.round((q + step) * 100) / 100)}
+                className={`w-10 h-10 rounded-xl border text-xl font-bold transition-colors ${inputBg}`}
+              >+</button>
+              <span className={`text-sm font-medium w-14 text-right ${textMuted}`}>{fmtQty(qty)}</span>
+            </div>
+          </div>
+
+          {/* Flavors section — Rappi style list */}
+          {allowFlavors && (
+            <div>
+              {/* Section header */}
+              <div className={`flex items-start justify-between px-5 py-3.5 border-b ${borderCol}`}>
+                <div>
+                  <p className="font-extrabold text-base">Elegí {maxFlavors === 1 ? "1 Sabor" : `${maxFlavors} Sabores`}</p>
+                  <p className={`text-xs mt-0.5 ${textMuted}`}>
+                    {selectedFlavors.length}/{maxFlavors} seleccionados
+                  </p>
+                </div>
+                {flavorsRequired && (
+                  <span className="rounded-full bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 shrink-0 mt-0.5">
+                    Obligatorio
+                  </span>
+                )}
+              </div>
+
+              {/* Flavor rows */}
+              {applicableFlavors.length === 0 ? (
+                <p className={`px-5 py-4 text-sm ${textMuted}`}>El comercio aún no cargó sabores para este producto.</p>
+              ) : (
+                <div>
+                  {applicableFlavors.map((f, idx) => {
+                    const on = selectedFlavors.includes(f.name);
+                    const disabled = !on && selectedFlavors.length >= maxFlavors;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => !disabled && toggleFlavor(f.name)}
+                        disabled={disabled}
+                        className={`w-full flex items-center justify-between px-5 py-3.5 border-b ${borderCol} transition-colors ${
+                          on
+                            ? (isLight ? "bg-emerald-50" : isWarm ? "bg-emerald-50" : "bg-emerald-900/20")
+                            : disabled
+                              ? "opacity-40 cursor-not-allowed"
+                              : (isLight ? "hover:bg-gray-50" : isWarm ? "hover:bg-amber-50/80" : "hover:bg-slate-800/50")
+                        }`}
+                      >
+                        <span className={`text-sm font-medium ${on ? "font-semibold" : ""}`}>{f.name}</span>
+                        {on ? (
+                          <span className="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+                            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          </span>
+                        ) : (
+                          <span className={`w-7 h-7 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            disabled ? "border-gray-300" : "border-emerald-500"
+                          }`}>
+                            <svg className={`w-3.5 h-3.5 ${disabled ? "text-gray-300" : "text-emerald-500"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                            </svg>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ── Grupos de variantes ── */}
+        {variantGroups.length > 0 && (
+          <div className={`px-5 pb-3 space-y-4 border-t ${borderCol} pt-4`}>
+            {variantGroups.map((g) => {
+              const selected = selectedVariants[g.id] ?? [];
+              return (
+                <div key={g.id}>
+                  <p className={`text-xs font-bold mb-2 ${textMuted}`}>
+                    {g.name}
+                    {g.required && <span className="ml-1 text-red-400">*</span>}
+                    {g.multiSelect && <span className="ml-1 opacity-50">(podés elegir varios)</span>}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {g.options.map((opt) => {
+                      const on = selected.includes(opt.name);
+                      return (
+                        <button
+                          key={opt.id}
+                          onClick={() => toggleVariantOption(g.id, opt.name, g.multiSelect)}
+                          className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                            on ? chipActive : chipBase
+                          }`}
+                        >
+                          {opt.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* ── Footer: subtotal + add button ── */}
+        <div className={`px-5 py-4 border-t ${borderCol} flex items-center justify-between gap-3 shrink-0`}>
+          <div>
+            <p className={`text-xs ${textMuted}`}>Subtotal</p>
+            <p className="text-lg font-extrabold tabular-nums">{currencySymbol}{subtotal.toLocaleString("es-AR")}</p>
+          </div>
+          <button
+            onClick={() => onConfirm(qty, selectedFlavors, selectedVariants)}
+            disabled={!canConfirm || qty < min}
+            className="rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+          >
+            Agregar al carrito
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PublicMenuClient({
   slug,
   business,
@@ -866,6 +1329,9 @@ export default function PublicMenuClient({
   superCategories = [],
   categories,
   ungroupedProducts,
+  flavors = [],
+  promotions = [],
+  variantGroups = [],
 }: {
   slug: string;
   business: MenuBusiness & { [key: string]: any };
@@ -873,6 +1339,9 @@ export default function PublicMenuClient({
   superCategories?: import("./types").MenuSuperCategory[];
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
+  flavors?: import("./types").MenuFlavor[];
+  promotions?: MenuPromotion[];
+  variantGroups?: MenuVariantGroup[];
 }) {
   const tracked = useRef(false);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -883,43 +1352,148 @@ export default function PublicMenuClient({
     fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, { method: "POST" }).catch(() => {});
   }, [slug]);
 
-  // ── Cart state ──
+  // ── Cart persistente (localStorage, expira a las 4 h) ──
+  const CART_TTL_MS = 4 * 60 * 60 * 1000;
+  const cartKey = `nuvio_cart_${slug}`;
+
+  function loadPersistedCart(): CartItem[] {
+    try {
+      const raw = localStorage.getItem(cartKey);
+      if (!raw) return [];
+      const { ts, items } = JSON.parse(raw) as { ts: number; items: CartItem[] };
+      if (Date.now() - ts > CART_TTL_MS) { localStorage.removeItem(cartKey); return []; }
+      // Filtrar líneas de productos que ya no existen en el menú actual
+      const validIds = new Set([
+        ...categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])]),
+        ...superCategories.flatMap((sc) => sc.categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])])),
+        ...ungroupedProducts,
+      ].map((p) => p.id));
+      return items.filter((i) => validIds.has(i.id));
+    } catch { return []; }
+  }
+
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+
+  // Hidratar carrito desde localStorage tras el mount (evita hydration mismatch SSR)
+  useEffect(() => {
+    setCart(loadPersistedCart());
+    setCartHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persistir carrito en cada cambio (solo después de hidratar para no pisar el storage con [])
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      if (cart.length === 0) { localStorage.removeItem(cartKey); return; }
+      localStorage.setItem(cartKey, JSON.stringify({ ts: Date.now(), items: cart }));
+    } catch {}
+  }, [cart, cartHydrated]);
 
   // ── Product detail modal ──
   const [detailProduct, setDetailProduct] = useState<MenuProduct | null>(null);
 
+  // ── Modal de configuración (cantidad / sabores) ──
+  const [configProduct, setConfigProduct] = useState<{ p: MenuProduct; categoryName?: string; pVariantGroups: MenuVariantGroup[] } | null>(null);
+
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
-  function addToCart(p: MenuProduct, categoryName?: string) {
+  // Construye una clave única por combinación producto+sabores+variantes.
+  function buildLineKey(productId: number, flavors?: string[], variants?: Record<number, string[]>): string {
+    let key = flavors && flavors.length > 0
+      ? `p:${productId}|f:${[...flavors].sort().join("/")}`
+      : `p:${productId}`;
+    if (variants && Object.keys(variants).length > 0) {
+      const vParts = Object.entries(variants)
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([gId, opts]) => `${gId}:${[...opts].sort().join(",")}`);
+      key += `|v:${vParts.join("|")}`;
+    }
+    return key;
+  }
+
+  function addToCart(p: MenuProduct, opts?: { qty?: number; flavors?: string[]; variants?: Record<number, string[]>; categoryName?: string }) {
+    const flavors = opts?.flavors;
+    const variants = opts?.variants;
+    const qty = opts?.qty ?? 1;
+    const lineKey = buildLineKey(p.id, flavors, variants);
+
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === p.id);
+      const existing = prev.find((item) => item.lineKey === lineKey);
       if (existing) {
-        return prev.map((item) => item.id === p.id ? { ...item, qty: item.qty + 1 } : item);
+        return prev.map((item) => item.lineKey === lineKey ? { ...item, qty: item.qty + qty } : item);
       }
-      return [...prev, {
+      const newItem: CartItem = {
+        lineKey,
         id: p.id,
         name: p.name,
         price: p.price != null ? Number(p.price) : null,
-        qty: 1,
-        categoryName,
-      }];
+        qty,
+        saleUnit: (p as any).saleUnit ?? "UNIT",
+        flavors: flavors && flavors.length > 0 ? flavors : undefined,
+        variants: variants && Object.keys(variants).length > 0 ? variants : undefined,
+        categoryName: opts?.categoryName,
+      };
+      return [...prev, newItem];
     });
   }
 
-  function removeFromCart(id: number) {
+  // Quita 1 unidad de venta. Si el producto es por kg/100g/docena, baja por el step.
+  function removeFromCartByLine(lineKey: string) {
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === id);
-      if (existing && existing.qty > 1) {
-        return prev.map((item) => item.id === id ? { ...item, qty: item.qty - 1 } : item);
-      }
-      return prev.filter((item) => item.id !== id);
+      const existing = prev.find((item) => item.lineKey === lineKey);
+      if (!existing) return prev;
+      const unit = existing.saleUnit ?? "UNIT";
+      const step = unit === "KG" ? 0.25 : unit === "G100" ? 1 : unit === "DOCENA" ? 0.5 : 1;
+      const next = existing.qty - step;
+      if (next <= 0) return prev.filter((item) => item.lineKey !== lineKey);
+      return prev.map((item) => item.lineKey === lineKey ? { ...item, qty: Math.round(next * 100) / 100 } : item);
     });
+  }
+
+  // Para los productos simples (UNIT sin sabores), incrementa la línea por defecto.
+  function addOneByLine(lineKey: string) {
+    setCart((prev) => prev.map((item) => {
+      if (item.lineKey !== lineKey) return item;
+      const unit = item.saleUnit ?? "UNIT";
+      const step = unit === "KG" ? 0.25 : unit === "G100" ? 1 : unit === "DOCENA" ? 0.5 : 1;
+      return { ...item, qty: Math.round((item.qty + step) * 100) / 100 };
+    }));
+  }
+
+  // Compat: antes el botón "+" del card pasaba un id. Ahora la línea base de un
+  // producto sin sabores es lineKey="p:<id>".
+  function removeFromCart(id: number) {
+    removeFromCartByLine(`p:${id}`);
   }
 
   function getQty(id: number): number {
-    return cart.find((item) => item.id === id)?.qty ?? 0;
+    // Cantidad agregada del producto en líneas sin sabores (la "default")
+    return cart.find((item) => item.lineKey === `p:${id}`)?.qty ?? 0;
+  }
+
+  function getProductVariantGroups(p: MenuProduct): MenuVariantGroup[] {
+    const ids: number[] = (p as any).variantGroupIds ?? [];
+    return variantGroups.filter((g) => ids.includes(g.id));
+  }
+
+  function productNeedsConfig(p: MenuProduct): boolean {
+    const unit = (p as any).saleUnit ?? "UNIT";
+    if (unit !== "UNIT") return true;
+    if ((p as any).allowFlavorSelection) return true;
+    if (getProductVariantGroups(p).length > 0) return true;
+    return false;
+  }
+
+  // Handler central: si requiere config abre el modal; si no, suma directo.
+  function handleAddProduct(p: MenuProduct, opts?: { categoryName?: string }) {
+    if (productNeedsConfig(p)) {
+      setConfigProduct({ p, categoryName: opts?.categoryName, pVariantGroups: getProductVariantGroups(p) });
+      return;
+    }
+    addToCart(p, opts);
   }
 
   // ── Theme & UI state ──
@@ -935,6 +1509,44 @@ export default function PublicMenuClient({
   });
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
+
+  function toggleFilter(f: string) {
+    setActiveFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(f)) next.delete(f); else next.add(f);
+      return next;
+    });
+  }
+
+  const { allLabels, hasOnSale, hasFeatured } = useMemo(() => {
+    const labels = new Set<string>();
+    let sale = false;
+    let feat = false;
+    const scan = (p: MenuProduct) => {
+      (p.labels ?? []).forEach((l) => labels.add(l));
+      if ((p as any).isOnSale) sale = true;
+      if ((p as any).isFeatured) feat = true;
+    };
+    const scanCat = (cat: MenuCategory) => {
+      cat.products.forEach(scan);
+      cat.sections?.forEach((s) => s.products.forEach(scan));
+    };
+    superCategories.forEach((sc) => sc.categories.forEach(scanCat));
+    categories.forEach(scanCat);
+    ungroupedProducts.forEach(scan);
+    return { allLabels: [...labels].sort(), hasOnSale: sale, hasFeatured: feat };
+  }, [superCategories, categories, ungroupedProducts]);
+
+  function productMatchesFilters(p: MenuProduct): boolean {
+    if (activeFilters.size === 0) return true;
+    for (const f of activeFilters) {
+      if (f === "__sale__" && !(p as any).isOnSale) return false;
+      if (f === "__featured__" && !(p as any).isFeatured) return false;
+      if (f !== "__sale__" && f !== "__featured__" && !(p.labels ?? []).includes(f)) return false;
+    }
+    return true;
+  }
 
   const defaultTheme = useMemo(() => {
     const config = (business as any).menuConfig;
@@ -973,16 +1585,18 @@ export default function PublicMenuClient({
   }, [superCategories, categories, open, ungroupedProducts.length]);
 
   function filterCategory(cat: MenuCategory, query: string) {
+    const keep = (p: MenuProduct) =>
+      (query === "" || p.name.toLowerCase().includes(query)) && productMatchesFilters(p);
     return {
       ...cat,
-      sections: cat.sections?.map((s) => ({ ...s, products: s.products.filter((p) => p.name.toLowerCase().includes(query)) })).filter((s) => s.products.length > 0),
-      products: cat.products.filter((p) => p.name.toLowerCase().includes(query)),
+      sections: cat.sections?.map((s) => ({ ...s, products: s.products.filter(keep) })).filter((s) => s.products.length > 0),
+      products: cat.products.filter(keep),
     };
   }
 
   const filteredSuperCategories = useMemo(() => {
-    if (!searchQuery.trim()) return superCategories;
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.toLowerCase().trim();
+    if (!query && activeFilters.size === 0) return superCategories;
     return superCategories
       .map((sc) => ({
         ...sc,
@@ -991,21 +1605,26 @@ export default function PublicMenuClient({
           .filter((c) => (c.sections && c.sections.length > 0) || c.products.length > 0),
       }))
       .filter((sc) => sc.categories.length > 0);
-  }, [superCategories, searchQuery]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [superCategories, searchQuery, activeFilters]);
 
   const filteredCategories = useMemo(() => {
-    if (!searchQuery.trim()) return categories;
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.toLowerCase().trim();
+    if (!query && activeFilters.size === 0) return categories;
     return categories
       .map((cat) => filterCategory(cat, query))
       .filter((c) => (c.sections && c.sections.length > 0) || c.products.length > 0);
-  }, [categories, searchQuery]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories, searchQuery, activeFilters]);
 
   const filteredUngrouped = useMemo(() => {
-    if (!searchQuery.trim()) return ungroupedProducts;
-    const query = searchQuery.toLowerCase();
-    return ungroupedProducts.filter((p) => p.name.toLowerCase().includes(query));
-  }, [ungroupedProducts, searchQuery]);
+    const query = searchQuery.toLowerCase().trim();
+    if (!query && activeFilters.size === 0) return ungroupedProducts;
+    return ungroupedProducts.filter((p) =>
+      (query === "" || p.name.toLowerCase().includes(query)) && productMatchesFilters(p)
+    );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ungroupedProducts, searchQuery, activeFilters]);
 
   function toggleCat(id: number) {
     setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -1106,6 +1725,7 @@ export default function PublicMenuClient({
         Array.isArray(info.menuConfig?.cartOrderModes) && info.menuConfig.cartOrderModes.length > 0
           ? (info.menuConfig.cartOrderModes as string[])
           : ["takeaway", "delivery", "dinein", "custom"],
+      cartEnabled: info.menuConfig?.cartEnabled !== false,
     };
   }, [business]);
 
@@ -1211,7 +1831,15 @@ export default function PublicMenuClient({
         <ProductDetailModal
           p={detailProduct}
           qty={getQty(detailProduct.id)}
-          onAdd={() => addToCart(detailProduct)}
+          onAdd={() => {
+            const p = detailProduct;
+            if (productNeedsConfig(p)) {
+              setDetailProduct(null);
+              setConfigProduct({ p, pVariantGroups: getProductVariantGroups(p) });
+            } else {
+              addToCart(p);
+            }
+          }}
           onRemove={() => removeFromCart(detailProduct.id)}
           onClose={() => setDetailProduct(null)}
           theme={theme}
@@ -1220,15 +1848,18 @@ export default function PublicMenuClient({
         />
       )}
 
-      {/* Cart drawer */}
-      {cartOpen && (
+      {/* Cart drawer — solo si cartEnabled */}
+      {businessInfo.cartEnabled && cartOpen && (
         <CartDrawer
           cart={cart}
           onAdd={(id) => {
             const item = cart.find((i) => i.id === id);
-            if (item) addToCart({ id: item.id, name: item.name, price: item.price, status: "ACTIVE" }, item.categoryName);
+            if (item) addOneByLine(item.lineKey);
           }}
-          onRemove={removeFromCart}
+          onRemove={(id) => {
+            const item = cart.find((i) => i.id === id);
+            if (item) removeFromCartByLine(item.lineKey);
+          }}
           onClose={() => setCartOpen(false)}
           onClear={() => setCart([])}
           waBase={waBase}
@@ -1237,6 +1868,8 @@ export default function PublicMenuClient({
           dateEnabled={businessInfo.orderDateEnabled}
           availableModes={businessInfo.cartOrderModes as OrderMode[]}
           theme={theme}
+          promotions={promotions}
+          businessSlug={slug}
         />
       )}
 
@@ -1371,6 +2004,67 @@ export default function PublicMenuClient({
             placeholder="Buscar productos..."
             className={`w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/50 ${t.input}`}
           />
+
+          {/* Filter chips */}
+          {(hasOnSale || hasFeatured || allLabels.length > 0) && (
+            <div className="flex gap-2 overflow-x-auto pb-0.5" style={{ scrollbarWidth: "none" }}>
+              {hasOnSale && (
+                <button
+                  onClick={() => toggleFilter("__sale__")}
+                  className={`shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                    activeFilters.has("__sale__")
+                      ? "bg-red-500 border-red-500 text-white"
+                      : theme === "dark" ? "border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-700"
+                      : theme === "light" ? "border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
+                      : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  }`}
+                >
+                  🔥 En oferta
+                </button>
+              )}
+              {hasFeatured && (
+                <button
+                  onClick={() => toggleFilter("__featured__")}
+                  className={`shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                    activeFilters.has("__featured__")
+                      ? "bg-amber-400 border-amber-400 text-black"
+                      : theme === "dark" ? "border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-700"
+                      : theme === "light" ? "border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
+                      : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  }`}
+                >
+                  ⭐ Destacados
+                </button>
+              )}
+              {allLabels.map((lbl) => (
+                <button
+                  key={lbl}
+                  onClick={() => toggleFilter(lbl)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                    activeFilters.has(lbl)
+                      ? "bg-indigo-600 border-indigo-600 text-white"
+                      : theme === "dark" ? "border-slate-700 bg-slate-800/60 text-slate-300 hover:bg-slate-700"
+                      : theme === "light" ? "border-gray-300 bg-white text-gray-600 hover:bg-gray-100"
+                      : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+              {activeFilters.size > 0 && (
+                <button
+                  onClick={() => setActiveFilters(new Set())}
+                  className={`shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors ${
+                    theme === "dark" ? "border-slate-600 bg-slate-700 text-slate-400 hover:text-slate-200"
+                    : theme === "light" ? "border-gray-300 bg-gray-100 text-gray-500 hover:text-gray-800"
+                    : "border-amber-300 bg-amber-100 text-amber-700 hover:text-amber-900"
+                  }`}
+                >
+                  ✕ Limpiar
+                </button>
+              )}
+            </div>
+          )}
         </header>
       </div>
 
@@ -1433,9 +2127,15 @@ export default function PublicMenuClient({
       <div className="mx-auto max-w-6xl px-4 pb-8">
 
         {/* No results */}
-        {searchQuery && filteredSuperCategories.length === 0 && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
+        {(searchQuery || activeFilters.size > 0) && filteredSuperCategories.length === 0 && filteredCategories.length === 0 && filteredUngrouped.length === 0 && (
           <div className={`rounded-2xl border p-8 text-center ${t.card}`}>
-            <p className="text-sm opacity-70">No se encontraron productos con "{searchQuery}"</p>
+            <p className="text-sm opacity-70">
+              {searchQuery && activeFilters.size > 0
+                ? `No se encontraron productos con "${searchQuery}" y los filtros activos.`
+                : searchQuery
+                ? `No se encontraron productos con "${searchQuery}".`
+                : "No hay productos que coincidan con los filtros activos."}
+            </p>
           </div>
         )}
 
@@ -1510,7 +2210,7 @@ export default function PublicMenuClient({
                                   {section.products.length > 0 && (
                                     <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                       {section.products.map((p) => (
-                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
+                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
                                       ))}
                                     </ul>
                                   )}
@@ -1525,7 +2225,7 @@ export default function PublicMenuClient({
                                   )}
                                   <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                     {cat.products.map((p) => (
-                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
+                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
                                     ))}
                                   </ul>
                                 </>
@@ -1555,7 +2255,7 @@ export default function PublicMenuClient({
               {open[-1] !== false && (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                   {filteredUngrouped.map((p) => (
-                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
+                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
                   ))}
                 </ul>
               )}
@@ -1599,7 +2299,7 @@ export default function PublicMenuClient({
                         {section.products.length > 0 && (
                           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                             {section.products.map((p) => (
-                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
+                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
                             ))}
                           </ul>
                         )}
@@ -1615,7 +2315,7 @@ export default function PublicMenuClient({
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                           {cat.products.map((p) => (
-                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => addToCart(p, cat.name)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} />
+                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
                           ))}
                         </ul>
                       </>
@@ -1696,8 +2396,28 @@ export default function PublicMenuClient({
 
       <VirtualWaiter slug={slug} businessName={business.name} theme={theme} />
 
-      {/* Floating cart button */}
-      <button
+      {configProduct && (
+        <ConfigureProductModal
+          product={configProduct.p}
+          flavors={flavors}
+          variantGroups={configProduct.pVariantGroups}
+          theme={theme}
+          currencySymbol={businessInfo.currencySymbol}
+          onClose={() => setConfigProduct(null)}
+          onConfirm={(qty, selectedFlavors, selectedVariants) => {
+            addToCart(configProduct.p, {
+              qty,
+              flavors: selectedFlavors,
+              variants: selectedVariants,
+              categoryName: configProduct.categoryName,
+            });
+            setConfigProduct(null);
+          }}
+        />
+      )}
+
+      {/* Floating cart button — oculto en modo catálogo */}
+      {businessInfo.cartEnabled && <button
         onClick={() => setCartOpen(true)}
         className={`fixed bottom-5 right-5 z-20 flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-all duration-200 ${
           cartCount > 0
@@ -1714,7 +2434,7 @@ export default function PublicMenuClient({
         ) : (
           <span>Ver pedido</span>
         )}
-      </button>
+      </button>}
     </div>
   );
 }

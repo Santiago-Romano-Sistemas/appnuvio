@@ -31,36 +31,41 @@ export async function emitPendingInvoice(invoiceId) {
   if (invoice.status === "EMITTED") return { ok: true, status: "EMITTED" };
   if (invoice.status === "CANCELLED") return { ok: false, status: "CANCELLED", error: "Factura ya anulada" };
 
-  // Refrescamos snapshot con los datos fiscales actuales del Business (el
-  // usuario puede haber completado el formulario después del cobro).
-  const business = await prisma.business.findUnique({
-    where: { id: invoice.businessId },
-    select: {
-      name: true,
-      fiscalDocType: true,
-      fiscalDocNumber: true,
-      fiscalName: true,
-      fiscalCondition: true,
-    },
-  });
-
-  if (business?.fiscalDocNumber && business.fiscalDocNumber !== invoice.docNumber) {
-    await prisma.invoice.update({
-      where: { id: invoice.id },
-      data: {
-        docType: business.fiscalDocType || invoice.docType,
-        docNumber: business.fiscalDocNumber,
-        receiverName: business.fiscalName || business.name || invoice.receiverName,
-        fiscalCondition: business.fiscalCondition || invoice.fiscalCondition,
+  // Refrescamos snapshot con los datos fiscales actuales de Business o LinkPage,
+  // según productType. El user puede haber completado el formulario después del cobro.
+  let productRecord = null;
+  let fallbackName = null;
+  if (invoice.productType === "MENU" && invoice.businessId) {
+    productRecord = await prisma.business.findUnique({
+      where: { id: invoice.businessId },
+      select: {
+        name: true,
+        fiscalDocType: true, fiscalDocNumber: true,
+        fiscalName: true, fiscalCondition: true,
       },
     });
-    // reusamos el objeto en memoria con los valores nuevos
-    Object.assign(invoice, {
-      docType: business.fiscalDocType || invoice.docType,
-      docNumber: business.fiscalDocNumber,
-      receiverName: business.fiscalName || business.name || invoice.receiverName,
-      fiscalCondition: business.fiscalCondition || invoice.fiscalCondition,
+    fallbackName = productRecord?.name ?? null;
+  } else if (invoice.productType === "LINKS" && invoice.linkPageId) {
+    productRecord = await prisma.linkPage.findUnique({
+      where: { id: invoice.linkPageId },
+      select: {
+        title: true,
+        fiscalDocType: true, fiscalDocNumber: true,
+        fiscalName: true, fiscalCondition: true,
+      },
     });
+    fallbackName = productRecord?.title ?? null;
+  }
+
+  if (productRecord?.fiscalDocNumber && productRecord.fiscalDocNumber !== invoice.docNumber) {
+    const newSnapshot = {
+      docType: productRecord.fiscalDocType || invoice.docType,
+      docNumber: productRecord.fiscalDocNumber,
+      receiverName: productRecord.fiscalName || fallbackName || invoice.receiverName,
+      fiscalCondition: productRecord.fiscalCondition || invoice.fiscalCondition,
+    };
+    await prisma.invoice.update({ where: { id: invoice.id }, data: newSnapshot });
+    Object.assign(invoice, newSnapshot);
   }
 
   if (!isSnapshotComplete(invoice)) {
@@ -73,6 +78,7 @@ export async function emitPendingInvoice(invoiceId) {
   }
 
   const provider = getAfipProvider();
+  const productName = invoice.productType === "LINKS" ? "Nuvio Links" : "Nuvio Studio";
 
   try {
     const result = await provider.emitFacturaC({
@@ -81,7 +87,7 @@ export async function emitPendingInvoice(invoiceId) {
       docType: invoice.docType,
       docNumber: invoice.docNumber,
       receiverName: invoice.receiverName,
-      concept: "Suscripción Nuvio Studio",
+      concept: `Suscripción ${productName}`,
     });
 
     const emitted = await prisma.invoice.update({
@@ -98,19 +104,23 @@ export async function emitPendingInvoice(invoiceId) {
       },
       include: {
         business: { select: { owner: { select: { email: true, name: true } } } },
+        linkPage: { select: { owner: { select: { email: true, name: true } } } },
       },
     });
 
     // Email al cliente con el link para ver/imprimir la factura
-    const owner = emitted.business?.owner;
+    const owner = emitted.business?.owner ?? emitted.linkPage?.owner ?? null;
     if (owner?.email) {
       const base = process.env.FRONTEND_URL || "https://app.nuviostudio.com";
-      const viewUrl = `${base}/dashboard/invoices/${emitted.id}`;
+      const viewPath = emitted.productType === "LINKS"
+        ? `/links/invoices/${emitted.id}`
+        : `/dashboard/invoices/${emitted.id}`;
       sendInvoiceEmittedEmail({
         to: owner.email,
         name: owner.name || "",
         invoice: emitted,
-        viewUrl,
+        viewUrl: `${base}${viewPath}`,
+        productName,
       }).catch((e) => console.error("[invoice] email send fail:", e?.message || e));
     }
 

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pitch Deck Comercial | Nuvio Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        nuvio: '#deff9a',     /* Verde lima flúor de tu marca */
+                        darkbg: '#09090b',    /* Fondo oscuro premium */
+                        cardbg: '#18181b'     /* Fondo de tarjetas */
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+        
+        body { background-color: #09090b; color: white; overflow: hidden; margin: 0; padding: 0; }
+        
+        /* Contenedor de Slider */
+        #slider { display: flex; transition: transform 0.5s ease-in-out; height: 100vh; width: 100vw; }
+        .slide { min-width: 100vw; height: 100vh; display: flex; flex-direction: column; justify-content: center; position: relative; padding: 4rem; box-sizing: border-box; overflow: hidden; }
+        
+        /* Efectos visuales */
+        .glow { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(222, 255, 154, 0.15) 0%, rgba(0,0,0,0) 70%); top: -300px; right: -300px; z-index: 0; border-radius: 50%; pointer-events: none;}
+        .glow-bottom { position: absolute; width: 800px; height: 800px; background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(0,0,0,0) 70%); bottom: -400px; left: -400px; z-index: 0; border-radius: 50%; pointer-events: none;}
+        .content-z { position: relative; z-index: 10; }
+        
+        /* Controles Web */
+        .controls { position: fixed; bottom: 2rem; right: 2rem; z-index: 50; display: flex; gap: 1rem; }
+        .control-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px); }
+        .control-btn:hover { background: #deff9a; color: black; }
+
+        /* MODO IMPRESIÓN A PDF (Fundamental para enviar a clientes) */
+        @media print {
+            @page { size: landscape; margin: 0; }
+            body { overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; background-color: #09090b !important; }
+            #slider { display: block !important; transform: none !important; height: auto !important; width: 100% !important; }
+            .slide { width: 100vw !important; height: 100vh !important; page-break-after: always; padding: 3rem !important; position: relative !important; overflow: hidden !important; break-inside: avoid; }
+            .controls, .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-nuvio selection:text-black">
+
+    <!-- Botones de Navegación Web -->
+    <div class="controls no-print">
+        <button class="control-btn" onclick="prevSlide()" title="Anterior (Flecha Izq)"><i class="fas fa-chevron-left"></i></button>
+        <button class="control-btn" onclick="nextSlide()" title="Siguiente (Flecha Der)"><i class="fas fa-chevron-right"></i></button>
+        <button class="control-btn" onclick="window.print()" title="Guardar como PDF"><i class="fas fa-file-pdf"></i></button>
+    </div>
+
+    <div id="slider">
+        
+        <!-- SLIDE 1: PORTADA -->
+        <section class="slide">
+            <div class="glow"></div>
+            <div class="content-z flex flex-col items-center justify-center text-center h-full max-w-5xl mx-auto">
+                <img src="Nuvio-350-x-350-px-.webp" onerror="this.src='https://placehold.co/200x200/18181b/deff9a?text=NUVIO'" alt="Nuvio Logo" class="w-48 h-48 object-contain rounded-full shadow-2xl mb-8 border-4 border-nuvio/20 p-2">
+                <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+                    El menú digital que <span class="text-nuvio">vende por vos.</span>
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-400 font-light max-w-3xl border-t border-gray-800 pt-6">
+                    Carta digital + carrito por WhatsApp + analítica, en menos de 5 minutos.
+                </p>
+            </div>
+        </section>
+
+        <!-- SLIDE 2: EL PROBLEMA -->
+        <section class="slide bg-cardbg">
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <h2 class="text-4xl font-bold mb-12 text-center text-red-400">¿Por qué estás perdiendo plata hoy?</h2>
+                <div class="grid grid-cols-2 gap-8">
+                    <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex items-start gap-6">
+                        <div class="bg-red-500/10 p-4 rounded-full text-red-400"><i class="fas fa-print text-2xl"></i></div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2">Cartas desactualizadas</h3>
+                            <p class="text-gray-400">Las cartas físicas y PDFs estáticos se atrasan. Cambiar un precio cuesta tiempo y plata en diseño/impresión.</p>
+                        </div>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex items-start gap-6">
+                        <div class="bg-red-500/10 p-4 rounded-full text-red-400"><i class="fab fa-whatsapp text-2xl"></i></div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2">WhatsApp caótico</h3>
+                            <p class="text-gray-400">Recibir pedidos por chat es un dolor de cabeza: mensajes sin formato, clientes que tardan en elegir y sin un registro de totales.</p>
+                        </div>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex items-start gap-6">
+                        <div class="bg-red-500/10 p-4 rounded-full text-red-400"><i class="fas fa-eye-slash text-2xl"></i></div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2">Ceguera comercial</h3>
+                            <p class="text-gray-400">No tenés ni idea de qué productos miran tus clientes, qué les llama la atención o por qué abandonan la compra.</p>
+                        </div>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex items-start gap-6">
+                        <div class="bg-red-500/10 p-4 rounded-full text-red-400"><i class="fas fa-clock text-2xl"></i></div>
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2">Cuellos de botella</h3>
+                            <p class="text-gray-400">En horarios pico, tus empleados no dan abasto atendiendo consultas básicas que un buen sistema podría responder.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: LA SOLUCIÓN EN UNA FRASE -->
+        <section class="slide">
+            <div class="glow-bottom"></div>
+            <div class="content-z flex items-center justify-center h-full text-center max-w-5xl mx-auto px-8">
+                <h2 class="text-5xl md:text-6xl font-bold leading-tight">
+                    Tu carta vive en un <span class="text-nuvio border-b-4 border-nuvio pb-1">link y un QR</span>.<br><br>
+                    Tus clientes piden por WhatsApp con <span class="text-white">un toque</span>.<br><br>
+                    Vos editás todo desde <span class="text-gray-400">el celular</span>.
+                </h2>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: DEMO VISUAL -->
+        <section class="slide bg-cardbg">
+            <div class="content-z max-w-6xl mx-auto w-full h-full flex flex-col justify-center">
+                <h2 class="text-3xl font-bold mb-8 flex items-center gap-4"><i class="fas fa-mobile-alt text-nuvio"></i> Así se ve tu negocio en Nuvio</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                    <div class="relative flex justify-center">
+                        <div class="absolute inset-0 bg-nuvio/20 blur-3xl rounded-full w-3/4 mx-auto"></div>
+                        <img src="mockup-cel-683x1024.webp" onerror="this.src='https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=400&q=80'" alt="Cliente en Mobile" class="relative z-10 w-64 rounded-4xl border-4 border-gray-800 shadow-[0_0_50px_rgba(222,255,154,0.15)]">
+                        <div class="absolute -right-8 bottom-12 bg-white text-black p-4 rounded-xl shadow-xl z-20 max-w-xs border-l-4 border-green-500">
+                            <p class="font-bold text-sm"><i class="fab fa-whatsapp text-green-500"></i> Pedido entrante</p>
+                            <p class="text-xs text-gray-600 mt-1">"Hola! Quiero 1 Burger Completa y 2 Papas. Total: $14.500"</p>
+                        </div>
+                    </div>
+                    <div class="space-y-8">
+                        <img src="mockup-laptop-1024x681.webp" onerror="this.src='https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80'" alt="Dashboard Dueño" class="w-full rounded-2xl border border-gray-800 shadow-2xl">
+                        <div>
+                            <h3 class="text-2xl font-bold text-nuvio mb-2">Todo bajo control</h3>
+                            <p class="text-gray-400 text-lg">Mientras el cliente navega una interfaz impecable, vos gestionás catálogo, stock y métricas desde un panel profesional de ultra alta velocidad.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: FEATURES CLAVE -->
+        <section class="slide">
+            <div class="content-z max-w-7xl mx-auto w-full">
+                <h2 class="text-4xl font-bold mb-10 text-center">Un ecosistema diseñado para vender más</h2>
+                
+                <div class="grid grid-cols-3 gap-6">
+                    <!-- Columna Cliente -->
+                    <div class="bg-cardbg p-8 rounded-2xl border border-gray-800">
+                        <div class="bg-indigo-500/10 w-12 h-12 rounded-lg flex items-center justify-center mb-6"><i class="fas fa-user text-indigo-400 text-xl"></i></div>
+                        <h3 class="text-2xl font-bold mb-6 text-white">🎨 Para el cliente final</h3>
+                        <ul class="space-y-4 text-gray-400">
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Menú responsive con tu identidad (logo, colores, dark mode).</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Carrito de compras con <strong>envío directo a WhatsApp</strong>.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Buscador inteligente y filtros por etiquetas.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Modo catálogo (solo vidriera, sin carrito) si lo preferís.</span></li>
+                        </ul>
+                        <p class="mt-6 text-sm font-semibold text-indigo-400">Beneficio: Compra sin fricción en 3 toques.</p>
+                    </div>
+
+                    <!-- Columna Dueño -->
+                    <div class="bg-cardbg p-8 rounded-2xl border border-nuvio/30 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-nuvio text-black text-xs font-bold px-3 py-1 rounded-bl-lg">CORE</div>
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-6"><i class="fas fa-store text-nuvio text-xl"></i></div>
+                        <h3 class="text-2xl font-bold mb-6 text-white">📦 Para el dueño</h3>
+                        <ul class="space-y-4 text-gray-400">
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Productos ilimitados con fotos y variantes (Tamaños, Sabores).</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span><strong>Editor Masivo:</strong> Ajustá precios de toda una

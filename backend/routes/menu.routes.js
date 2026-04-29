@@ -53,6 +53,7 @@ router.get("/:slug", async (req, res) => {
         whatsapp: true,
         address: true,
         isActive: true,
+        businessType: true,
         // MÓDULO 4: Campos adicionales
         description: true,
         logo: true,
@@ -78,14 +79,27 @@ router.get("/:slug", async (req, res) => {
 
     const productFilter = { status: "ACTIVE", isAvailable: true };
     const productOrder = [{ isFeatured: "desc" }, { sortOrder: "asc" }];
+
+    // variantLinks solo si la migración ya fue aplicada
+    const hasVariantLinks = !!prisma.productVariantGroup?.findMany;
+    const productInclude = hasVariantLinks
+      ? { variantLinks: { select: { variantGroupId: true } } }
+      : {};
+
     const categoryInclude = {
       sections: {
         where: { isActive: true },
         orderBy: { sortOrder: "asc" },
-        include: { products: { where: productFilter, orderBy: productOrder } },
+        include: { products: { where: productFilter, orderBy: productOrder, include: productInclude } },
       },
-      products: { where: { ...productFilter, sectionId: null }, orderBy: productOrder },
+      products: { where: { ...productFilter, sectionId: null }, orderBy: productOrder, include: productInclude },
     };
+
+    function flattenProduct(p) {
+      if (!hasVariantLinks) return p;
+      const { variantLinks, ...rest } = p;
+      return { ...rest, variantGroupIds: (variantLinks ?? []).map((l) => l.variantGroupId) };
+    }
 
     function formatCategory(cat) {
       return {
@@ -95,9 +109,10 @@ router.get("/:slug", async (req, res) => {
         sortOrder: cat.sortOrder,
         superCategoryId: cat.superCategoryId ?? null,
         sections: cat.sections.map((s) => ({
-          id: s.id, name: s.name, sortOrder: s.sortOrder, products: s.products,
+          id: s.id, name: s.name, sortOrder: s.sortOrder,
+          products: s.products.map(flattenProduct),
         })),
-        products: cat.products,
+        products: cat.products.map(flattenProduct),
       };
     }
 
@@ -125,10 +140,70 @@ router.get("/:slug", async (req, res) => {
       include: categoryInclude,
     });
 
-    const ungroupedProducts = await prisma.product.findMany({
+    const rawUngrouped = await prisma.product.findMany({
       where: { businessId: business.id, ...productFilter, categoryId: null },
       orderBy: productOrder,
+      include: productInclude,
     });
+    const ungroupedProducts = rawUngrouped.map(flattenProduct);
+
+    // Grupos de variantes activos del negocio
+    let variantGroups = [];
+    try {
+      if (prisma.variantGroup?.findMany) {
+        const rawGroups = await prisma.variantGroup.findMany({
+          where: { businessId: business.id, isActive: true },
+          include: { options: { where: { isActive: true } } },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        });
+        variantGroups = rawGroups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          required: g.required,
+          multiSelect: g.multiSelect,
+          sortOrder: g.sortOrder,
+          options: (g.options ?? [])
+            .slice()
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id)
+            .map((o) => ({
+              id: o.id,
+              name: o.name,
+              priceAdjust: o.priceAdjust ?? 0,
+              sortOrder: o.sortOrder ?? 0,
+            })),
+        }));
+      }
+    } catch (err) {
+      console.error("[menu] variantGroups query error:", err?.message || err);
+    }
+
+    // Sabores activos del negocio (típico heladería). Si no hay tabla todavía
+    // (deploy donde la migración aún no corrió), devolvemos [] sin romper.
+    let flavors = [];
+    try {
+      if (prisma.flavor?.findMany) {
+        flavors = await prisma.flavor.findMany({
+          where: { businessId: business.id, isActive: true },
+          orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { id: "asc" }],
+          select: { id: true, name: true, category: true },
+        });
+      }
+    } catch { /* tabla aún no migrada — el menú público sigue funcionando sin sabores */ }
+
+    // Promociones activas (dentro del rango de fechas y con isActive=true)
+    let promotions = [];
+    try {
+      const now = new Date();
+      promotions = await prisma.promotion.findMany({
+        where: {
+          businessId: business.id,
+          isActive: true,
+          startDate: { lte: now },
+          endDate: { gte: now },
+        },
+        select: { id: true, productId: true, name: true, discountType: true, discountValue: true },
+      });
+    } catch { /* por si la migración aún no corrió en algún deploy */ }
 
     const superCategories = rawSuperCategories
       .map((sc) => ({
@@ -144,6 +219,7 @@ router.get("/:slug", async (req, res) => {
         id: business.id,
         name: business.name,
         slug: business.slug,
+        businessType: business.businessType,
         whatsapp: business.whatsapp,
         address: business.address,
         description: business.description,
@@ -163,6 +239,9 @@ router.get("/:slug", async (req, res) => {
       superCategories,
       categories,
       ungroupedProducts,
+      flavors,
+      promotions,
+      variantGroups,
     });
   } catch (error) {
     console.error("Error obteniendo menú público:", error);

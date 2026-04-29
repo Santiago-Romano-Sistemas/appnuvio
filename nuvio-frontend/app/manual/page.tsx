@@ -6,13 +6,18 @@ type Theme = "dark" | "light";
 
 const NAV = [
   { href: "intro",      icon: "🚀", label: "Introducción" },
+  { href: "rubros",     icon: "🏪", label: "Tipos de negocio" },
   { href: "login",      icon: "🔐", label: "Iniciar sesión" },
   { href: "dashboard",  icon: "🏠", label: "Dashboard" },
   { href: "productos",  icon: "📦", label: "Productos" },
+  { href: "variantes",  icon: "🔀", label: "Variantes" },
   { href: "categorias", icon: "🏷️", label: "Categorías" },
   { href: "editor",     icon: "📝", label: "Editor Masivo" },
+  { href: "sabores",    icon: "🍦", label: "Sabores (Heladería)" },
   { href: "ia",         icon: "🤖", label: "Asistente IA" },
   { href: "configurar", icon: "🎨", label: "Configurar Menú" },
+  { href: "promociones",icon: "🎁", label: "Promociones" },
+  { href: "pedidos",    icon: "📋", label: "Pedidos" },
   { href: "qr",         icon: "📱", label: "Código QR" },
   { href: "cuenta",     icon: "⚙️", label: "Mi Cuenta" },
   { href: "analitica",  icon: "📊", label: "Analítica" },
@@ -157,7 +162,7 @@ export default function ManualPage() {
         {/* Cover */}
         <header className={`rounded-2xl p-10 mb-14 border ${dark ? "bg-linear-to-br from-indigo-950/60 to-slate-900 border-indigo-900/40" : "bg-linear-to-br from-indigo-50 to-white border-indigo-100"}`}>
           <span className={`inline-block text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full mb-5 ${dark ? "bg-indigo-900/60 text-indigo-300" : "bg-indigo-100 text-indigo-600"}`}>
-            Versión 1.2 · 2026
+            Versión 1.3 · 2026
           </span>
           <h1 className={`text-4xl font-extrabold mb-3 tracking-tight ${text}`}>Manual de Usuario</h1>
           <p className={`text-base ${muted} max-w-lg`}>Todo lo que necesitás saber para gestionar tu menú digital y potenciar tu negocio con Nuvio.</p>
@@ -191,9 +196,66 @@ export default function ManualPage() {
             </div>
           </section>
 
-          {/* ── 2. LOGIN ── */}
+          {/* ── 2. RUBROS ── */}
+          <section id="rubros">
+            <SectionTitle n={2} icon="🏪" title="Tipos de negocio (Rubros)" sub="Nuvio se adapta automáticamente al tipo de negocio que configurás" />
+            <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
+              Al registrarte o desde <strong className={text}>Configurar Menú → Información</strong>, elegís el <strong className={text}>rubro</strong> de tu negocio. Esto cambia automáticamente el vocabulario del menú público, las etiquetas sugeridas para productos, el comportamiento del Asistente IA y el Mozo Virtual.
+            </p>
+            <div className={`rounded-xl border ${card} overflow-hidden mb-5`}>
+              <table className="w-full text-sm">
+                <thead className={`border-b ${divider} ${cardAlt}`}>
+                  <tr>
+                    <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Rubro</th>
+                    <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Menú público</th>
+                    <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Asistente del cliente</th>
+                    <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Etiquetas sugeridas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["🍽️ Bar / Restaurante / Pastelería", "Menú / Carta", "Mozo Virtual", "Vegetariano, Vegano, Sin TACC, Sin lactosa, Picante, Nuevo"],
+                    ["🥖 Panadería", "Catálogo", "Asistente", "Sin TACC, Integral, Dulce, Salado, Del día, Con semillas, Artesanal"],
+                    ["🥩 Carnicería", "Catálogo", "Asistente", "Premium, Para parrilla, Para guiso, Fresco, Congelado, Por kilo"],
+                    ["🥬 Verdulería", "Catálogo", "Asistente", "Orgánico, De estación, Por kilo, Por atado, Oferta del día, Fresco"],
+                    ["🧀 Fiambrería", "Catálogo", "Asistente", "Importado, Artesanal, Light, Sin TACC, Sin lactosa, Por 100g"],
+                    ["🍦 Heladería", "Catálogo", "Asistente", "Sin TACC, Sin lactosa, Sin azúcar, Cremoso, Frutal, Al agua"],
+                  ].map(([rubro, catalog, assistant, labels]) => (
+                    <tr key={rubro} className={`border-b ${divider} last:border-0`}>
+                      <td className={`px-4 py-3 text-sm font-medium ${text} whitespace-nowrap`}>{rubro}</td>
+                      <td className={`px-4 py-3 text-sm ${muted}`}>{catalog}</td>
+                      <td className={`px-4 py-3 text-sm ${muted}`}>{assistant}</td>
+                      <td className={`px-4 py-3 text-sm ${muted}`}>{labels}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h4 className={`font-semibold mb-2 ${text}`}>¿Qué cambia según el rubro?</h4>
+                <ul className={`text-sm space-y-1.5 ${muted}`}>
+                  <li>• <strong className={text}>Vocabulario</strong>: "menú" vs "catálogo", "mozo virtual" vs "asistente"</li>
+                  <li>• <strong className={text}>Etiquetas sugeridas</strong>: chips predefinidos relevantes para ese negocio</li>
+                  <li>• <strong className={text}>IA del panel</strong>: entiende el contexto del rubro al gestionar productos</li>
+                  <li>• <strong className={text}>Mozo Virtual</strong>: adapta sus respuestas al vocabulario del rubro</li>
+                </ul>
+              </div>
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h4 className={`font-semibold mb-2 ${text}`}>Rubros con características especiales</h4>
+                <ul className={`text-sm space-y-1.5 ${muted}`}>
+                  <li>• <strong className={text}>Heladería</strong>: habilitá selección de sabores por producto (ver sección Sabores)</li>
+                  <li>• <strong className={text}>Carnicería / Verdulería / Fiambrería</strong>: usá "Por kg" o "Por 100g" como unidad de venta</li>
+                  <li>• <strong className={text}>Panadería</strong>: usá "Por docena" para facturas, medialunas, etc.</li>
+                </ul>
+              </div>
+            </div>
+            <Tip>Podés cambiar el rubro en cualquier momento desde <strong className={text}>Configurar Menú → Información</strong>. El cambio se aplica inmediatamente al menú público y al Asistente IA.</Tip>
+          </section>
+
+          {/* ── 3. LOGIN ── */}
           <section id="login">
-            <SectionTitle n={2} icon="🔐" title="Iniciar sesión" sub="Acceso al panel de administración" />
+            <SectionTitle n={3} icon="🔐" title="Iniciar sesión" sub="Acceso al panel de administración" />
             <div className="space-y-6">
               <div>
                 <h3 className={`text-sm font-semibold mb-4 ${text}`}>A. Con email y contraseña</h3>
@@ -218,7 +280,7 @@ export default function ManualPage() {
 
           {/* ── 3. DASHBOARD ── */}
           <section id="dashboard">
-            <SectionTitle n={3} icon="🏠" title="El Dashboard Principal" sub="Tu panel de control central" />
+            <SectionTitle n={4} icon="🏠" title="El Dashboard Principal" sub="Tu panel de control central" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               El Dashboard es tu pantalla de inicio. Desde la <strong className={text}>barra superior</strong> accedés a Soporte, al tema Claro/Oscuro y a tu perfil. En el centro encontrás accesos rápidos a todas las secciones y el estado de tu negocio con tu URL pública.
             </p>
@@ -248,7 +310,7 @@ export default function ManualPage() {
 
           {/* ── 4. PRODUCTOS ── */}
           <section id="productos">
-            <SectionTitle n={4} icon="📦" title="Gestionar Productos" sub="Crear, editar, importar y organizar tu catálogo" />
+            <SectionTitle n={5} icon="📦" title="Gestionar Productos" sub="Crear, editar, importar y organizar tu catálogo" />
             <div className="space-y-8">
               <div>
                 <h3 className={`text-sm font-semibold mb-4 ${text}`}>A. Crear o editar un producto</h3>
@@ -290,6 +352,31 @@ export default function ManualPage() {
                 </div>
               </div>
 
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h3 className={`text-sm font-semibold mb-3 ${text}`}>⚖️ Unidad de venta</h3>
+                <p className={`text-sm mb-4 ${muted}`}>
+                  Definí cómo se cobra cada producto. Esto afecta cómo se muestra el precio en el menú y cómo el cliente selecciona la cantidad al agregar al carrito.
+                </p>
+                <div className={`rounded-xl overflow-hidden border ${divider}`}>
+                  <table className="w-full text-sm">
+                    <thead className={`border-b ${divider} ${cardAlt}`}>
+                      <tr>
+                        <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Opción</th>
+                        <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Precio mostrado</th>
+                        <th className={`px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider ${muted}`}>Típico para</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <Row label="Por unidad (default)" desc="$1.500 → precio por 1 artículo. El cliente selecciona cantidad en pasos de 1." />
+                      <Row label="Por kg" desc="$8.000/kg → el cliente selecciona gramos en pasos de 250g (0,25 kg)." />
+                      <Row label="Por 100g" desc="$3.500/100g → ideal para productos de rotisería o fiambres." />
+                      <Row label="Por docena" desc="$2.000/doc → para productos que se venden de a 12 (medialunas, facturas, etc.)." />
+                    </tbody>
+                  </table>
+                </div>
+                <Tip>El <strong className={text}>Mozo Virtual</strong> (chat IA del menú público) también conoce las unidades de venta y puede calcular precios: si el cliente pregunta "¿cuánto sale medio kilo?", el asistente responde con el cálculo correcto.</Tip>
+              </div>
+
               <div className={`rounded-xl border ${card} overflow-hidden`}>
                 <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
                   <h3 className={`text-sm font-semibold ${text}`}>B. Importación Masiva desde Excel</h3>
@@ -313,7 +400,7 @@ export default function ManualPage() {
 
           {/* ── 5. CATEGORÍAS ── */}
           <section id="categorias">
-            <SectionTitle n={5} icon="🏷️" title="Categorías Superiores, Categorías y Subcategorías" sub="Organización visual del menú en tres niveles" />
+            <SectionTitle n={6} icon="🏷️" title="Categorías Superiores, Categorías y Subcategorías" sub="Organización visual del menú en tres niveles" />
             <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
               Nuvio soporta tres niveles de organización: las <strong className={text}>categorías superiores</strong> agrupan varias categorías (ej: "Comidas", "Bebidas", "Postres"), las <strong className={text}>categorías</strong> agrupan tus productos (ej: "Hamburguesas", "Pizzas") y las <strong className={text}>subcategorías</strong> permiten una organización más fina dentro de cada categoría (ej: "Clásicas" y "Especiales" dentro de "Pizzas"). Las categorías superiores son opcionales: si no las usás, tus categorías se muestran directamente.
             </p>
@@ -346,9 +433,54 @@ export default function ManualPage() {
             <Tip>Podés <strong className={text}>reordenar</strong> cualquier nivel arrastrándolo. El orden se refleja exactamente en el menú público. En el menú público las categorías superiores aparecen como secciones <strong className={text}>colapsables</strong>: el cliente las abre o cierra con un toque.</Tip>
           </section>
 
+          {/* ── VARIANTES ── */}
+          <section id="variantes">
+            <SectionTitle n={7} icon="🔀" title="Grupos de Variantes" sub="Opciones que el cliente elige antes de agregar al carrito (Tamaño, Cocción, Talle, etc.)" />
+            <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
+              Las variantes son opciones que aplican a uno o varios productos. Por ejemplo: un grupo <strong className={text}>"Tamaño"</strong> con opciones <em>Chico, Mediano, Grande</em>, o <strong className={text}>"Cocción"</strong> con <em>Jugoso, A punto, Bien cocido</em>. Cuando el cliente toca el producto, aparece un modal donde elige antes de agregarlo al carrito.
+            </p>
+            <div className="space-y-6">
+              <div className={`rounded-xl border ${card} overflow-hidden`}>
+                <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                  <h3 className={`text-sm font-semibold ${text}`}>Crear un grupo de variantes</h3>
+                  <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+                </div>
+                <div className="px-5 py-4">
+                  <Steps items={[
+                    <>En <strong className={text}>Productos</strong>, hacé clic en la pestaña <strong className={text}>"🔀 Variantes"</strong> (entre "+ Nuevo producto" y "Ver lista").</>,
+                    <>Tocá <strong className={text}>"+ Nuevo grupo"</strong> y completá:
+                      <ul className="list-disc pl-5 mt-2 space-y-1">
+                        <li><strong className={text}>Nombre</strong>: ej. "Tamaño", "Cocción".</li>
+                        <li><strong className={text}>Obligatorio</strong>: el cliente debe elegir al menos una opción para agregar al carrito.</li>
+                        <li><strong className={text}>Selección múltiple</strong>: el cliente puede marcar varias opciones a la vez (vs. elegir una sola).</li>
+                      </ul>
+                    </>,
+                    <>Una vez creado, agregá las <strong className={text}>opciones</strong> escribiendo el nombre y tocando "+ Agregar" (o Enter).</>,
+                    <>Las opciones se eliminan tocando la <strong className={text}>×</strong> al lado del nombre. Para desactivar el grupo entero sin borrarlo, usá el toggle <strong className={text}>Activo/Inactivo</strong>.</>,
+                  ]} />
+                </div>
+              </div>
+
+              <div className={`rounded-xl border ${card} overflow-hidden`}>
+                <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                  <h3 className={`text-sm font-semibold ${text}`}>Asignar variantes a un producto</h3>
+                </div>
+                <div className="px-5 py-4">
+                  <Steps items={[
+                    <>Editá el producto desde la lista.</>,
+                    <>Bajá hasta la sección <strong className={text}>"Grupos de variantes"</strong>.</>,
+                    <>Tocá los grupos que querés asociar (se pueden seleccionar varios).</>,
+                    <>Guardá. Los cambios aparecen al instante en el menú público.</>,
+                  ]} />
+                </div>
+              </div>
+            </div>
+            <Tip>Las variantes elegidas por el cliente se incluyen automáticamente en el mensaje de WhatsApp del pedido. Por ejemplo: "Hamburguesa Doble (Cocción: A punto)".</Tip>
+          </section>
+
           {/* ── 6. EDITOR MASIVO ── */}
           <section id="editor">
-            <SectionTitle n={6} icon="📝" title="Editor Masivo" sub="Cambios en bloque para toda tu carta" />
+            <SectionTitle n={8} icon="📝" title="Editor Masivo" sub="Cambios en bloque para toda tu carta" />
             <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
               Pensado para ajustes por inflación o cambios de temporada. Seleccioná varios productos y aplicá cambios en bloque desde el panel superior.
             </p>
@@ -365,9 +497,44 @@ export default function ManualPage() {
             <Tip>Ideal para una <strong className={text}>actualización de precios masiva</strong>: cambiás toda la carta en minutos sin entrar a cada producto.</Tip>
           </section>
 
-          {/* ── 7. ASISTENTE IA ── */}
+          {/* ── 7. SABORES ── */}
+          <section id="sabores">
+            <SectionTitle n={9} icon="🍦" title="Sabores (Heladería y similares)" sub="Para negocios donde el cliente elige sabores o variantes" />
+            <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
+              Si tu negocio vende productos donde el cliente elige sabores (helados, pasteles, empanadas, etc.), podés configurar una lista de sabores y habilitarla por producto. El cliente la verá al agregar el producto al carrito.
+            </p>
+            <div className="space-y-6">
+              <div>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>A. Configurar la lista de sabores del negocio</h3>
+                <Steps items={[
+                  <>Ir a <strong className={text}>Configurar Menú → Sabores</strong> en el panel lateral.</>,
+                  <>Crear cada sabor con su nombre y categoría (ej: "Dulce de leche" en "Cremosos", "Limón" en "Frutales").</>,
+                  <>Los sabores activos estarán disponibles para asignar a productos.</>,
+                ]} />
+              </div>
+              <div>
+                <h3 className={`text-sm font-semibold mb-4 ${text}`}>B. Habilitar la selección de sabores en un producto</h3>
+                <Steps items={[
+                  <>Editá el producto que quieras configurar.</>,
+                  <>Activá la opción <strong className={text}>"Permitir selección de sabores"</strong>.</>,
+                  <>Definí <strong className={text}>cuántos sabores puede elegir el cliente</strong> (ej: 1 para 1 kg de un sabor, 2 para combinado).</>,
+                  <>Opcionalmente, restringí a categorías de sabores específicas.</>,
+                  <>Guardá el producto.</>,
+                ]} />
+              </div>
+              <div className={`rounded-xl border ${card} p-5`}>
+                <h3 className={`text-sm font-semibold mb-3 ${text}`}>¿Cómo lo ve el cliente?</h3>
+                <p className={`text-sm ${muted}`}>
+                  Al tocar el producto en el menú público se abre un modal con la lista de sabores disponibles. El cliente elige hasta el máximo permitido (los disponibles aparecen con un círculo <strong className={text}>+</strong> y los elegidos con un <strong className={text}>✓</strong>). El pedido incluye los sabores seleccionados en el mensaje de WhatsApp.
+                </p>
+              </div>
+            </div>
+            <Tip>Podés combinar <strong className={text}>unidad de venta por kg</strong> con <strong className={text}>selección de sabores</strong>: el cliente elige cuántos kilos y qué sabores en el mismo modal.</Tip>
+          </section>
+
+          {/* ── 8. ASISTENTE IA ── */}
           <section id="ia">
-            <SectionTitle n={7} icon="🤖" title="Asistente IA" sub="Gestioná tu catálogo hablando en lenguaje natural" />
+            <SectionTitle n={10} icon="🤖" title="Asistente IA" sub="Gestioná tu catálogo hablando en lenguaje natural" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               El <strong className={text}>Asistente IA</strong> entiende pedidos en español y ejecuta acciones sobre tu menú. Perfecto para cargas rápidas y dudas operativas.
             </p>
@@ -396,7 +563,7 @@ export default function ManualPage() {
 
           {/* ── 8. CONFIGURAR MENÚ ── */}
           <section id="configurar">
-            <SectionTitle n={8} icon="🎨" title="Configurar el Menú" sub="Identidad visual e información pública" />
+            <SectionTitle n={11} icon="🎨" title="Configurar el Menú" sub="Identidad visual e información pública" />
             <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
               Toda la <strong className={text}>apariencia e información</strong> que verán tus clientes. Está dividida en pestañas:
             </p>
@@ -422,9 +589,68 @@ export default function ManualPage() {
             <Warn>El <strong className={text}>WhatsApp</strong> es el campo más importante. Sin él, el botón de pedidos no funciona. Formato: <code className={`text-xs px-1.5 py-0.5 rounded border ${codeBg}`}>+5491155555555</code></Warn>
           </section>
 
+          {/* ── PROMOCIONES ── */}
+          <section id="promociones">
+            <SectionTitle n={12} icon="🎁" title="Promociones y Descuentos" sub="Aplicá descuentos automáticos a productos puntuales o a todo el menú" />
+            <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
+              Las promociones se ven en tiempo real en el menú público: el precio original aparece <strong className={text}>tachado</strong> y al lado el precio con descuento, junto a un badge rojo con el porcentaje o monto. Se calculan automáticamente al sumar al carrito y se reflejan en el total.
+            </p>
+            <div className="space-y-6">
+              <div className={`rounded-xl border ${card} overflow-hidden`}>
+                <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                  <h3 className={`text-sm font-semibold ${text}`}>Crear una promoción</h3>
+                  <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+                </div>
+                <div className="px-5 py-4">
+                  <Steps items={[
+                    <>Ir a <strong className={text}>Promociones</strong> en el panel lateral.</>,
+                    <>Tocá <strong className={text}>"+ Nueva promoción"</strong> y completá:
+                      <ul className="list-disc pl-5 mt-2 space-y-1">
+                        <li><strong className={text}>Tipo</strong>: porcentaje (ej. 20% OFF) o monto fijo (ej. -$500).</li>
+                        <li><strong className={text}>Producto</strong>: dejalo en "Todos" para aplicar a todo el menú, o elegí uno específico.</li>
+                        <li><strong className={text}>Fechas</strong> (opcionales): si las dejás vacías, la promo está activa hasta que la desactives.</li>
+                      </ul>
+                    </>,
+                    <>Activá/desactivá con el toggle. Las promos vencidas se ignoran automáticamente sin tener que borrarlas.</>,
+                  ]} />
+                </div>
+              </div>
+            </div>
+            <Tip>Si tenés una promo <strong className={text}>específica</strong> para un producto y otra <strong className={text}>global</strong> activa al mismo tiempo, gana la específica del producto.</Tip>
+          </section>
+
+          {/* ── PEDIDOS ── */}
+          <section id="pedidos">
+            <SectionTitle n={13} icon="📋" title="Historial de Pedidos" sub="Cada pedido enviado por WhatsApp queda registrado automáticamente" />
+            <p className={`text-sm leading-relaxed mb-6 ${muted}`}>
+              Cuando un cliente envía el pedido por WhatsApp, Nuvio guarda los items, la modalidad de entrega, la nota y el total. Vos los gestionás desde el panel para no perder ninguno y para que las estadísticas reflejen solo los pedidos reales.
+            </p>
+            <div className={`rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>Estados disponibles</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+              </div>
+              <div className="px-5 py-4 space-y-3">
+                <div className={`p-3 rounded-lg border ${divider} ${cardAlt}`}>
+                  <p className={`text-sm font-semibold ${text}`}>🆕 Nuevo</p>
+                  <p className={`text-xs mt-0.5 ${muted}`}>Estado por defecto al recibirlo. Aparece en la lista hasta que lo procesás.</p>
+                </div>
+                <div className={`p-3 rounded-lg border ${divider} ${cardAlt}`}>
+                  <p className={`text-sm font-semibold ${text}`}>✓ Listo</p>
+                  <p className={`text-xs mt-0.5 ${muted}`}>El pedido fue entregado/cobrado. Cuenta para las estadísticas de venta.</p>
+                </div>
+                <div className={`p-3 rounded-lg border ${divider} ${cardAlt}`}>
+                  <p className={`text-sm font-semibold ${text}`}>✕ Cancelado</p>
+                  <p className={`text-xs mt-0.5 ${muted}`}>El cliente no concretó. <strong className={text}>No</strong> ensucia las estadísticas — quedan separados de los pedidos reales.</p>
+                </div>
+              </div>
+            </div>
+            <Tip>Filtrá la lista por estado con las pestañas superiores ("Todos", "Nuevo", "Listo", "Cancelado") para ver solo lo que necesites.</Tip>
+          </section>
+
           {/* ── 9. QR ── */}
           <section id="qr">
-            <SectionTitle n={9} icon="📱" title="Código QR del Menú" sub="Para mesas, mostrador y flyers" />
+            <SectionTitle n={14} icon="📱" title="Código QR del Menú" sub="Para mesas, mostrador y flyers" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>Nuvio incrusta tu logo en el centro del QR automáticamente. Podés personalizarlo antes de descargar.</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className={`rounded-xl border ${card} p-5`}>
@@ -448,7 +674,7 @@ export default function ManualPage() {
 
           {/* ── 10. MI CUENTA ── */}
           <section id="cuenta">
-            <SectionTitle n={10} icon="⚙️" title="Mi Cuenta" sub="Perfil, seguridad y preferencias" />
+            <SectionTitle n={15} icon="⚙️" title="Mi Cuenta" sub="Perfil, seguridad y preferencias" />
             <ul className={`text-sm space-y-3 ${muted}`}>
               {[
                 ["Datos de perfil", "Cambiá tu nombre y email."],
@@ -466,7 +692,7 @@ export default function ManualPage() {
 
           {/* ── 11. ANALÍTICA ── */}
           <section id="analitica">
-            <SectionTitle n={11} icon="📊" title="Analítica" sub="Estadísticas de visitas y engagement" />
+            <SectionTitle n={16} icon="📊" title="Analítica" sub="Estadísticas de visitas y engagement" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               Filtrá por período: <span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>Hoy</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>7 días</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>30 días</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>Todo</span>
             </p>
@@ -488,7 +714,7 @@ export default function ManualPage() {
 
           {/* ── 12. MENÚ PÚBLICO ── */}
           <section id="publico">
-            <SectionTitle n={12} icon="🍽️" title="El Menú Público" sub="Lo que ven tus clientes" />
+            <SectionTitle n={17} icon="🍽️" title="El Menú Público" sub="Lo que ven tus clientes" />
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               Accesible en <code className={`text-xs px-1.5 py-0.5 rounded border ${codeBg}`}>nuvio.app/m/tu-slug</code>. No requiere descargas, ni registros ni contraseñas de los clientes.
             </p>
@@ -519,7 +745,7 @@ export default function ManualPage() {
 
           {/* ── 13. CARRITO ── */}
           <section id="carrito">
-            <SectionTitle n={13} icon="🛒" title="Carrito y Pedidos por WhatsApp" sub="El proceso de compra del cliente" />
+            <SectionTitle n={18} icon="🛒" title="Carrito y Pedidos por WhatsApp" sub="El proceso de compra del cliente" />
             <div className="space-y-5">
               <Steps items={[
                 <>El cliente navega y toca <strong className={text}>"+"</strong> para agregar productos al carrito.</>,
@@ -540,12 +766,36 @@ export default function ManualPage() {
                 </div>
               </div>
               <Warn>Para que el carrito funcione, necesitás tener configurado tu <strong className={text}>número de WhatsApp</strong> en <em>Configurar Menú → Redes</em>.</Warn>
+
+              <div className={`rounded-xl border ${card} p-5`}>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className={`font-semibold text-sm ${text}`}>💾 Carrito persistente</h4>
+                  <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+                </div>
+                <p className={`text-sm ${muted}`}>Si el cliente cierra el menú y vuelve dentro de las <strong className={text}>4 horas</strong>, encuentra su carrito intacto. Productos que ya no existen o están desactivados se descartan silenciosamente al restaurar.</p>
+              </div>
+
+              <div className={`rounded-xl border ${card} p-5`}>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className={`font-semibold text-sm ${text}`}>📚 Modo solo lectura (catálogo)</h4>
+                  <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+                </div>
+                <p className={`text-sm ${muted}`}>Si querés que el menú funcione como vidriera (mostrar precios sin pedidos), desactivá el toggle <strong className={text}>"Habilitar carrito"</strong> en <em>Configurar Menú → Carrito</em>. Se ocultan los botones "+", el drawer y el botón flotante.</p>
+              </div>
+
+              <div className={`rounded-xl border ${card} p-5`}>
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className={`font-semibold text-sm ${text}`}>🔍 Filtros en el menú público</h4>
+                  <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">NUEVO</span>
+                </div>
+                <p className={`text-sm ${muted}`}>Bajo el buscador aparecen chips para filtrar por <strong className={text}>"En oferta"</strong>, <strong className={text}>"Destacados"</strong> y por las <strong className={text}>etiquetas</strong> que pusiste a tus productos. El cliente puede combinar varios filtros al mismo tiempo.</p>
+              </div>
             </div>
           </section>
 
           {/* ── 14. FAQ ── */}
           <section id="faq">
-            <SectionTitle n={14} icon="❓" title="Preguntas Frecuentes" sub="Las dudas más comunes" />
+            <SectionTitle n={19} icon="❓" title="Preguntas Frecuentes" sub="Las dudas más comunes" />
             <div className="space-y-3">
               {[
                 ["¿Cómo cambio la URL de mi menú?", "En Configurar Menú → Información, editá el campo \"Slug\". Después de guardar, tu menú estará disponible en la nueva dirección."],
@@ -557,7 +807,10 @@ export default function ManualPage() {
                 ["¿Puedo usar etiquetas personalizadas en mis productos?", "Sí. En la sección Etiquetas de cada producto hay dos partes: checkboxes de características (Vegetariano, Sin TACC, etc.) y un campo de texto libre donde podés escribir cualquier etiqueta y presionar Enter. Las etiquetas que ya usaste aparecen como sugerencias automáticas."],
                 ["¿Para qué sirven las Categorías Superiores?", "Sirven para agrupar varias categorías bajo un título común (ej: \"Comidas\" agrupa \"Hamburguesas\", \"Pizzas\" y \"Empanadas\"). En el menú público aparecen como secciones colapsables. Son opcionales: si no las usás, tus categorías se muestran directamente."],
                 ["¿Puedo mostrar mi menú sin fotos?", "Sí. En Configurar Menú → Apariencia, usá los Modos de imagen. Elegí \"Sin fotos (solo texto)\" para un look minimalista. Podés configurarlo independiente para categorías y productos."],
-                ["¿Qué es el Mozo Virtual?", "Es un asistente con IA en el menú público que responde dudas de tus clientes, recomienda productos y los ayuda a armar el pedido. Aparece como botón flotante con ícono 💬."],
+                ["¿Puedo cambiar el tipo de negocio (rubro)?", "Sí, en cualquier momento desde Configurar Menú → Información. El cambio actualiza automáticamente las etiquetas sugeridas en productos, el vocabulario del menú público (\"menú\" vs \"catálogo\", \"Mozo Virtual\" vs \"Asistente\") y el comportamiento del Asistente IA."],
+                ["¿Para qué sirve la Unidad de Venta?", "Definí si tu producto se cobra por unidad, por kg, por 100g o por docena. El precio en el menú muestra el sufijo correspondiente ($8.000/kg, $3.500/100g, $2.000/doc) y el carrito ajusta la cantidad en consecuencia. El Mozo Virtual también entiende las unidades y puede calcular precios si el cliente pregunta, por ejemplo, cuánto sale medio kilo."],
+                ["¿Cómo configuro los sabores para una heladería?", "Primero creá los sabores en Configurar Menú → Sabores. Luego, en cada producto, activá \"Permitir selección de sabores\" y definí cuántos puede elegir el cliente. Al agregar el producto al carrito, el cliente verá la lista de sabores disponibles."],
+                ["¿Qué es el Mozo Virtual?", "Es un asistente con IA en el menú público que responde dudas de tus clientes, recomienda productos y los ayuda a armar el pedido. Entiende las unidades de venta y los sabores. Aparece como botón flotante con ícono 💬."],
                 ["¿Cómo uso el Asistente IA del panel?", "Entrá a Asistente IA en el panel lateral y escribí lo que querés hacer en lenguaje natural (\"agregá 5 pizzas a $15000\", \"subí 10% las bebidas\"). El asistente te muestra una vista previa antes de aplicar los cambios."],
                 ["¿Cómo inicio sesión si creé mi cuenta con Google?", "Usá siempre el botón \"Continuar con Google\". Las cuentas Google no tienen contraseña propia."],
                 ["¿Necesito soporte?", "Hacé clic en el botón verde \"Soporte\" en la barra superior del panel para contactarnos por WhatsApp."],
@@ -575,7 +828,7 @@ export default function ManualPage() {
         {/* Footer */}
         <footer className={`mt-16 pt-8 border-t ${divider} text-center`}>
           <img src="/nuvio-logo-full.png" alt="Nuvio" className={`h-7 w-auto object-contain mx-auto mb-3 opacity-50 ${dark ? "invert" : ""}`} />
-          <p className={`text-sm ${muted}`}>Manual de Usuario v1.2 · 2026</p>
+          <p className={`text-sm ${muted}`}>Manual de Usuario v1.4 · 2026</p>
           <p className={`text-xs mt-1 ${muted}`}>¿Dudas? Contactanos por WhatsApp desde el botón de Soporte en el panel.</p>
         </footer>
 

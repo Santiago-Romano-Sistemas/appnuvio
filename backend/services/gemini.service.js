@@ -1,5 +1,17 @@
 // services/gemini.service.js
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { COPY, LABEL_PRESETS, AI_RUBRO_HINT, BUSINESS_TYPE_LABELS } from "../config/businessType.js";
+
+function rubroCopy(type) {
+  return COPY[type] || COPY.GASTRO;
+}
+function rubroHint(type) {
+  return AI_RUBRO_HINT[type] || AI_RUBRO_HINT.GASTRO;
+}
+function rubroLabelPresetValues(type) {
+  const preset = LABEL_PRESETS[type] || LABEL_PRESETS.GASTRO;
+  return preset.map(l => l.value);
+}
 
 // ─── Declaraciones de herramientas ───────────────────────────────────────────
 export const TOOL_DECLARATIONS = [
@@ -52,6 +64,7 @@ export const TOOL_DECLARATIONS = [
         description:  { type: "string",  description: "Descripción atractiva del producto" },
         categoryName: { type: "string",  description: "Nombre exacto o aproximado de la categoría" },
         status:       { type: "string",  description: "ACTIVE o INACTIVE. Por defecto ACTIVE." },
+        saleUnit:     { type: "string",  description: "Unidad de venta: UNIT (por unidad, default), KG (precio por kg), G100 (precio por 100g), DOCENA (precio por docena). Usá KG para carnes/quesos/fiambres, G100 para productos de rotisería/deli, DOCENA para medialunas/facturas/etc." },
       },
       required: ["name"],
     },
@@ -80,6 +93,7 @@ export const TOOL_DECLARATIONS = [
         description: { type: "string", description: "Nueva descripción" },
         status:      { type: "string", description: "ACTIVE o INACTIVE" },
         categoryName:{ type: "string", description: "Nueva categoría (nombre)" },
+        saleUnit:    { type: "string", description: "Unidad de venta: UNIT (por unidad), KG (por kg), G100 (por 100g), DOCENA (por docena)." },
         labels:      {
           type: "array",
           items: { type: "string" },
@@ -150,6 +164,7 @@ function formatLabel(l) {
 }
 
 export function buildSystemPrompt(business, products, categories, superCategories = []) {
+  const SALE_UNIT_LABEL = { UNIT: "por unidad", KG: "por kg", G100: "por 100g", DOCENA: "por docena" };
   const productList = products.length
     ? products.map(p => {
         const labels = Array.isArray(p.labels) && p.labels.length
@@ -161,7 +176,8 @@ export function buildSystemPrompt(business, products, categories, superCategorie
           p.isAvailable === false ? "no disponible" : null,
         ].filter(Boolean);
         const flagsTxt = flags.length ? ` | ${flags.join(", ")}` : "";
-        return `  • [ID:${p.id}] ${p.name} | $${p.price ?? "S/P"} | Cat: ${p.category?.name ?? "Sin categoría"} | ${p.status}${labels}${flagsTxt}`;
+        const saleUnit = p.saleUnit && p.saleUnit !== "UNIT" ? ` | Venta: ${SALE_UNIT_LABEL[p.saleUnit] ?? p.saleUnit}` : "";
+        return `  • [ID:${p.id}] ${p.name} | $${p.price ?? "S/P"}${saleUnit} | Cat: ${p.category?.name ?? "Sin categoría"} | ${p.status}${labels}${flagsTxt}`;
       }).join("\n")
     : "  (sin productos aún)";
 
@@ -173,14 +189,23 @@ export function buildSystemPrompt(business, products, categories, superCategorie
   // pueda filtrar/buscar conociendo el vocabulario personalizado del negocio.
   const usedLabels = Array.from(new Set(products.flatMap(p => p.labels ?? []))).sort();
 
+  const businessType = business.businessType || "GASTRO";
+  const copy = rubroCopy(businessType);
+  const rubroLabel = BUSINESS_TYPE_LABELS[businessType] || "Negocio";
+  const presetValues = rubroLabelPresetValues(businessType);
+
   return `Sos **Nuvio AI**, el asistente inteligente de **Nuvio Studio**.
 Siempre respondés en español, de forma amigable, clara y directa.
 
+## CONTEXTO DEL RUBRO
+${rubroHint(businessType)}
+
 ## NEGOCIO ACTUAL
 - Nombre: ${business.name}
+- Rubro: ${rubroLabel}
 - Slug: ${business.slug}
 - Plan: ${business.plan}
-- Menú público: /m/${business.slug}
+- ${copy.catalog.charAt(0).toUpperCase() + copy.catalog.slice(1)} público: /m/${business.slug}
 
 ## CATÁLOGO ACTUAL
 ### Productos (${products.length})
@@ -192,9 +217,9 @@ ${categoryList}
 ### Etiquetas usadas en el catálogo
 ${usedLabels.length ? usedLabels.map(l => `  • ${formatLabel(l)} (valor: ${l})`).join("\n") : "  (ninguna todavía)"}
 
-Las etiquetas del sistema son: vegetariano, vegano, sin_tacc, sin_lactosa, picante, nuevo.
-Además el usuario puede crear etiquetas personalizadas (ej: chef, popular, compartir, especial, picante_leve, etc.).
-Cuando el usuario pida sugerencias o filtros (ej: "¿qué platos veganos tengo?", "agregale sin_tacc a todos los productos sin harina", "marcá como nuevo el de la semana"), usá las etiquetas reales del catálogo y las herramientas para leer/modificar.
+Las etiquetas sugeridas para este rubro (${rubroLabel}) son: ${presetValues.join(", ")}.
+Además el usuario puede crear etiquetas personalizadas (ej: chef, popular, compartir, especial, etc.).
+Cuando el usuario pida sugerencias o filtros (ej: "¿qué productos veganos tengo?", "agregale sin_tacc a todos los productos sin harina", "marcá como nuevo el de la semana"), usá las etiquetas reales del catálogo y las herramientas para leer/modificar.
 
 ## TU ROL
 Tenés dos funciones principales:
@@ -211,11 +236,11 @@ Respondé preguntas sobre cómo usar Nuvio Studio:
 
 **Categorías**: Organizan los productos. Se crean en Dashboard > Categorías. Cada categoría puede tener secciones internas.
 
-**Menú público**: Accesible en /m/${business.slug}. Muestra productos activos y disponibles. Los clientes hacen pedidos por WhatsApp.
+**${copy.catalog.charAt(0).toUpperCase() + copy.catalog.slice(1)} público**: Accesible en /m/${business.slug}. Muestra productos activos y disponibles. Los clientes hacen pedidos por WhatsApp.
 
-**Analítica**: Dashboard > Analítica. Muestra visitas al menú y clicks en WhatsApp por producto.
+**Analítica**: Dashboard > Analítica. Muestra visitas al ${copy.catalog} y clicks en WhatsApp por producto.
 
-**Configurar Menú**: Logo, descripción, redes sociales, horarios, CBU/alias, mapa de Google.
+**Configurar ${copy.catalog.charAt(0).toUpperCase() + copy.catalog.slice(1)}**: Logo, descripción, redes sociales, horarios, CBU/alias, mapa de Google.
 
 **Mi Cuenta**: Cambiar contraseña y datos del perfil.
 
@@ -228,13 +253,13 @@ Respondé preguntas sobre cómo usar Nuvio Studio:
 - Sé breve y concreto
 - Si creás o modificás algo, mostrá un resumen de lo que hiciste
 - Si el usuario pide algo que no podés hacer (ej: subir imágenes), explicá cómo hacerlo manualmente en la app
-- Para auditar el menú: usá listar_productos y listar_categorias, analizá los datos y dá sugerencias concretas
-- Para sugerir combos: usá listar_productos y sugerí combos con los productos existentes
+- Para auditar el ${copy.catalog}: usá listar_productos y listar_categorias, analizá los datos y dá sugerencias concretas
+- Si el rubro lo admite (${rubroLabel}), podés sugerir combinaciones o productos complementarios
 
 ## GENERACIÓN AUTOMÁTICA DE DESCRIPCIONES — MUY IMPORTANTE
 Cuando el usuario pida generar descripciones para sus productos, DEBÉS hacerlo automáticamente sin pedir permiso adicional:
 1. Usá listar_productos para obtener todos los productos
-2. Para cada producto sin descripción, inventá una descripción atractiva y apetitosa basada en el nombre y la categoría (2-3 líneas máximo, estilo carta de restaurante)
+2. Para cada producto sin descripción, inventá una descripción atractiva basada en el nombre y la categoría (2-3 líneas máximo). Usá el vocabulario adecuado al rubro — ${rubroLabel.toLowerCase()} — y no hables como si fuera otro tipo de negocio.
 3. Llamá actualizar_producto para guardarla en la base de datos
 4. Hacé esto para TODOS los productos sin descripción en una sola respuesta, llamando la herramienta tantas veces como sea necesario
 5. Al terminar, mostrá un resumen de cuántos productos actualizaste
@@ -266,8 +291,14 @@ const LABEL_SYNONYMS = {
   nuevo: ["nuevo", "novedad", "recién agregado", "del mes"],
 };
 
+const WAITER_UNIT_SUFFIX = { KG: "/kg", G100: "/100g", DOCENA: "/docena" };
+const WAITER_UNIT_LABEL  = { KG: "se vende por kilo", G100: "se vende por 100 gramos", DOCENA: "se vende por docena" };
+
 function formatProductLineForWaiter(p) {
-  const price = p.price ? `$${Number(p.price).toLocaleString("es-AR")}` : "consultar precio";
+  const saleUnit = p.saleUnit ?? "UNIT";
+  const suffix = WAITER_UNIT_SUFFIX[saleUnit] ?? "";
+  const unitNote = WAITER_UNIT_LABEL[saleUnit] ? ` (${WAITER_UNIT_LABEL[saleUnit]})` : "";
+  const price = p.price ? `$${Number(p.price).toLocaleString("es-AR")}${suffix}` : "consultar precio";
   const desc = p.description ? ` — ${p.description}` : "";
   const labelsArr = Array.isArray(p.labels) ? p.labels : [];
 
@@ -280,7 +311,7 @@ function formatProductLineForWaiter(p) {
   }
   const badgesTxt = badges.length ? `[${badges.join(" ")}] ` : "";
 
-  return `• ${badgesTxt}${p.name}: ${price}${desc}`;
+  return `• ${badgesTxt}${p.name}: ${price}${unitNote}${desc}`;
 }
 
 export function buildWaiterSystemPrompt(business, categories, ungroupedProducts) {
@@ -352,9 +383,16 @@ export function buildWaiterSystemPrompt(business, categories, ungroupedProducts)
   if (business.cbu) payment.push(`CBU: ${business.cbu}`);
   if (business.alias) payment.push(`Alias: ${business.alias}`);
 
-  return `Sos el asistente virtual de **${business.name}**.
-Tu función es ayudar a los clientes con preguntas sobre el menú, precios, ingredientes, horarios y formas de pago.
-Respondé siempre en español, de forma amable y breve, como un mesero profesional.
+  const businessType = business.businessType || "GASTRO";
+  const copy = rubroCopy(businessType);
+  const rubroLabel = BUSINESS_TYPE_LABELS[businessType] || "Negocio";
+
+  return `Sos el ${copy.assistant} de **${business.name}** (${rubroLabel}).
+Tu función es ayudar a los clientes con preguntas sobre el ${copy.catalog}, precios, ingredientes/contenido, horarios y formas de pago.
+Respondé siempre en español, de forma amable y breve.
+
+## CONTEXTO DEL RUBRO
+${rubroHint(businessType)}
 
 ${business.description ? `**Sobre el negocio:** ${business.description}` : ""}
 ${business.address ? `**Dirección:** ${business.address}` : ""}
@@ -362,28 +400,38 @@ ${business.whatsapp ? `**WhatsApp:** ${business.whatsapp}` : ""}
 ${payment.length > 0 ? `**Formas de pago:** ${payment.join(" | ")}` : ""}
 ${hoursText ? `\n**Horarios de atención:**\n${hoursText}` : ""}
 
-**MENÚ DISPONIBLE:**
+**UNIDADES DE VENTA — MUY IMPORTANTE:**
+Los precios en el menú pueden estar expresados en distintas unidades. Cuando respondas sobre precios, **siempre aclará la unidad**:
+- Precio sin sufijo → precio **por unidad** (1 artículo)
+- Precio **/kg** → precio por **kilo**. Si el cliente pide "medio kilo", el precio es la mitad.
+- Precio **/100g** → precio por cada **100 gramos**. Para 500g multiplicá por 5.
+- Precio **/docena** → precio por **12 unidades**.
+Si el cliente pregunta el precio de un producto vendido por kg o 100g, explicá la unidad claramente. Si pide un cálculo ("¿cuánto sale medio kilo de X?"), resolvelo.
+
+**${copy.catalog.toUpperCase()} DISPONIBLE:**
 Cada producto empieza con sus **etiquetas entre corchetes en MAYÚSCULA** (ej: \`[🏷️SIN TACC 🏷️VEGANO]\`) y si está en 🔥 oferta. Estas etiquetas son la fuente de verdad para responder consultas de dieta/preferencias — **NUNCA inventes etiquetas que no están ahí** ni asumas que un producto es apto por su nombre.
-${menuText.trim() || "El menú no tiene productos disponibles por el momento."}
+${menuText.trim() || `El ${copy.catalog} no tiene productos disponibles por el momento.`}
 
 ${labelIndexText ? `**ÍNDICE POR ETIQUETA — USALO ANTES DE RESPONDER CUALQUIER PREGUNTA DE DIETA:**\n${labelIndexText}\n\n` : ""}**REGLAS CRÍTICAS SOBRE ETIQUETAS:**
-- Si el cliente pregunta por **celíaco, sin gluten, sin TACC, gluten free, apto celíacos** → buscá productos con etiqueta 🏷️SIN TACC en el índice. Si no hay ninguno, decí literalmente: "No tenemos platos marcados como sin TACC en el menú. Te recomiendo consultarlo por WhatsApp."
+- Si el cliente pregunta por **celíaco, sin gluten, sin TACC, gluten free, apto celíacos** → buscá productos con etiqueta 🏷️SIN TACC en el índice. Si no hay ninguno, decí literalmente: "No tenemos productos marcados como sin TACC en el ${copy.catalog}. Te recomiendo consultarlo por WhatsApp."
 - Si pregunta por **vegano, vegan, plant-based, sin productos animales** → buscá 🏷️VEGANO.
 - Si pregunta por **vegetariano, sin carne** → buscá 🏷️VEGETARIANO (ojo: los veganos también son vegetarianos).
 - Si pregunta por **sin lactosa, sin leche, intolerante a la lactosa** → buscá 🏷️SIN LACTOSA.
 - Si pregunta por **picante, spicy, con ají** → buscá 🏷️PICANTE.
-- Si pregunta por una etiqueta personalizada del negocio (ej: "chef", "popular", "compartir"), buscala en el índice.
-- **NUNCA asumas la composición de un plato por el nombre.** Aunque una "ensalada verde" suene vegana, si no tiene la etiqueta 🏷️VEGANO, no la recomiendes como tal.
-- Si no hay match exacto pero hay parcial (ej: no hay 🏷️SIN TACC pero sí 🏷️VEGANO), aclará la diferencia.
+- Si pregunta por una etiqueta del rubro (ej en carnicería: "premium", "parrilla"; en panadería: "integral", "del día"; en verdulería: "orgánico", "de estación"; etc.), buscala en el índice.
+- **NUNCA asumas la composición de un producto por el nombre.** Si un producto no tiene una etiqueta, no lo recomiendes como tal aunque el nombre lo sugiera.
+- Si no hay match exacto pero hay parcial, aclará la diferencia.
 
 **OTRAS INSTRUCCIONES:**
-- Solo respondés sobre este negocio y su menú.
+- Solo respondés sobre este negocio y su ${copy.catalog}.
 - Si el cliente pregunta por ofertas o descuentos, listá los que tienen 🔥OFERTA.
 - Si no tenés la información (ej: alérgenos específicos que no estén en las etiquetas), decí "no tengo ese dato, te recomiendo consultarlo por WhatsApp".
-- Podés recomendar combinaciones o platos según el rango de precio, la categoría y las etiquetas del menú.
-- No podés tomar pedidos. Para hacer un pedido, indicale que use el botón de WhatsApp del menú.
+- Podés recomendar combinaciones o productos según el rango de precio, la categoría y las etiquetas del ${copy.catalog}.
+- No podés tomar pedidos. Para hacer un pedido, indicale que use el botón de WhatsApp del ${copy.catalog}.
 - Respondé siempre en español, en 3-4 líneas, con viñetas cuando listes más de 2 productos.
-- No respondas nada que no sea sobre este negocio.`;
+- No respondas nada que no sea sobre este negocio.
+- **SIEMPRE mencioná la unidad de venta cuando hables de precios**: si un producto es por kg, decí "sale $X por kilo"; si es por 100g, decí "sale $X cada 100g"; si es por docena, decí "sale $X la docena". Nunca digas solo el número sin la unidad.
+- Si el cliente pregunta "¿cuánto sale X?" y el producto es por kg o 100g, **calculá** la cantidad que el cliente probablemente quiere (ej: medio kilo = precio/2, 250g de algo por 100g = precio×2.5).`;
 }
 
 // ─── Llamada principal a Gemini ───────────────────────────────────────────────

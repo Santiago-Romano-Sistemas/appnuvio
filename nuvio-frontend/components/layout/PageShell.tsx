@@ -4,7 +4,8 @@ import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
-import { PLAN_LIMITS, getSubscription, type PlanType } from "@/lib/api";
+import { PLAN_LIMITS, getSubscription, getMyBusiness, type PlanType } from "@/lib/api";
+import { copyOf, type BusinessType } from "@/lib/businessType";
 
 interface PageShellProps {
   children: ReactNode;
@@ -16,12 +17,13 @@ const NAV_LINKS = [
   { label: "Categorías",       href: "/dashboard/categories",    icon: "🏷️", planGated: false },
   { label: "Editor Masivo",    href: "/dashboard/products/bulk", icon: "📝",  planGated: true  },
   { label: "Analítica",        href: "/dashboard/analytics",     icon: "📊",  planGated: false },
+  { label: "Pedidos",           href: "/dashboard/orders",        icon: "📋",  planGated: false },
+  { label: "Promociones",      href: "/dashboard/promotions",    icon: "🎁",  planGated: false },
   { label: "QR",               href: "/dashboard/qr",            icon: "📱",  planGated: false },
   { label: "Asistente IA",     href: "/dashboard/ai",            icon: "✨",  planGated: false },
 ];
 
-const NAV_CONFIG = [
-  { label: "Configurar Menú",  href: "/dashboard/settings/menu", icon: "🎨" },
+const NAV_CONFIG_STATIC = [
   { label: "Mi Cuenta",        href: "/dashboard/settings",      icon: "⚙️" },
 ];
 
@@ -34,6 +36,15 @@ export function PageShell({ children }: PageShellProps) {
   const [userName, setUserName] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [subscriptionBlocked, setSubscriptionBlocked] = useState(false);
+  const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
+
+  // Label dinámico según rubro. Para GASTRO queda "Configurar Menú" (como siempre).
+  const catalogLabel = copyOf(businessType).catalog;
+  const configLabel = `Configurar ${catalogLabel.charAt(0).toUpperCase() + catalogLabel.slice(1)}`;
+  const NAV_CONFIG = [
+    { label: configLabel, href: "/dashboard/settings/menu", icon: "🎨" },
+    ...NAV_CONFIG_STATIC,
+  ];
 
   const isLight = theme === "light";
 
@@ -50,6 +61,11 @@ export function PageShell({ children }: PageShellProps) {
         if (u.role === "SUPERADMIN") return;
       }
     } catch {}
+
+    // Rubro (para parametrizar copy como "Configurar Menú" / "Configurar Catálogo")
+    getMyBusiness()
+      .then((b) => { if (b?.businessType) setBusinessType(b.businessType as BusinessType); })
+      .catch(() => {}); // silencioso — si falla queda GASTRO y el copy no cambia
 
     // Verificar suscripción activa (solo en rutas de dashboard, no en /subscription)
     if (pathname.startsWith("/dashboard/subscription")) return;

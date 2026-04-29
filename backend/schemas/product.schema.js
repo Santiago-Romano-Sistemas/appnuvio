@@ -30,23 +30,17 @@ const deliveryModesField = z
 
 const labelsField = z.array(z.string().trim().max(50)).max(20).optional();
 
+const saleUnitField = z.enum(["UNIT", "KG", "G100", "DOCENA"]).optional();
+
+const flavorCategoriesField = z
+  .array(z.string().trim().max(40))
+  .max(20)
+  .optional();
+
 export const productCreateSchema = z.object({
   name: z.string().trim().min(1, "name es obligatorio").max(120),
-  price: numberField(0, 1_000_000_000).nullable(), // permite null
-  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-  categoryId: intField(1, 1_000_000_000).nullable().optional(),
-  sectionId: intField(1, 1_000_000_000).nullable().optional(),
-  description: z.string().trim().max(1000).nullable().optional(),
-  imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
-  sortOrder: intField(0, 10000).optional(),
-  deliveryModes: deliveryModesField,
-  isOnSale: z.boolean().optional(),
-  labels: labelsField,
-});
-
-export const productUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(120).optional(),
-  price: numberField(0, 1_000_000_000).nullable().optional(),
+  price: numberField(0, 1_000_000_000).nullable(),
+  cost: numberField(0, 1_000_000_000).nullable().optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   categoryId: intField(1, 1_000_000_000).nullable().optional(),
   sectionId: intField(1, 1_000_000_000).nullable().optional(),
@@ -58,6 +52,33 @@ export const productUpdateSchema = z.object({
   deliveryModes: deliveryModesField,
   isOnSale: z.boolean().optional(),
   labels: labelsField,
+  saleUnit: saleUnitField,
+  allowFlavorSelection: z.boolean().optional(),
+  maxFlavors: intField(1, 20).optional(),
+  flavorCategories: flavorCategoriesField,
+  variantGroupIds: z.array(intField(1, 1_000_000_000)).optional(),
+});
+
+export const productUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  price: numberField(0, 1_000_000_000).nullable().optional(),
+  cost: numberField(0, 1_000_000_000).nullable().optional(),
+  status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
+  categoryId: intField(1, 1_000_000_000).nullable().optional(),
+  sectionId: intField(1, 1_000_000_000).nullable().optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
+  sortOrder: intField(0, 10000).optional(),
+  isFeatured: z.boolean().optional(),
+  isAvailable: z.boolean().optional(),
+  deliveryModes: deliveryModesField,
+  isOnSale: z.boolean().optional(),
+  labels: labelsField,
+  saleUnit: saleUnitField,
+  allowFlavorSelection: z.boolean().optional(),
+  maxFlavors: intField(1, 20).optional(),
+  flavorCategories: flavorCategoriesField,
+  variantGroupIds: z.array(intField(1, 1_000_000_000)).optional(),
 });
 
 // ✨ NUEVO: Schema para bulk update

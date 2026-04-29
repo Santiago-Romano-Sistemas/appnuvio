@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import prisma from "../prismaClient.js";
+import { isValidBusinessType } from "../config/businessType.js";
 
 export async function listUsers(req, res) {
   try {
@@ -21,6 +22,18 @@ export async function listUsers(req, res) {
             isActive: true,
             subscriptionStatus: true,
             setupFeePaid: true,
+            businessType: true,
+          },
+        },
+        linkPages: {
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            plan: true,
+            planExpiresAt: true,
+            isActive: true,
+            subscriptionStatus: true,
           },
         },
       },
@@ -273,11 +286,14 @@ export async function deleteUser(req, res) {
         await tx.section.deleteMany({ where: { businessId: business.id } });
         await tx.category.deleteMany({ where: { businessId: business.id } });
 
-        // 4. Business (MenuView, Review, ProductClick, Promotion hacen cascade)
+        // 4. Business (MenuView, Review, ProductClick, Promotion, Invoice hacen cascade)
         await tx.business.delete({ where: { id: business.id } });
       }
 
-      // 5. User (PasswordResetToken hace cascade)
+      // 5. LinkPages del user (blocks, views, clicks, invoices hacen cascade)
+      await tx.linkPage.deleteMany({ where: { ownerId: userId } });
+
+      // 6. User (PasswordResetToken hace cascade)
       await tx.user.delete({ where: { id: userId } });
     });
 
@@ -346,5 +362,74 @@ export async function setUserPlan(req, res) {
   } catch (e) {
     console.error("setUserPlan:", e);
     return res.status(500).json({ message: "Error actualizando plan" });
+  }
+}
+
+// PATCH /api/admin/users/:id/links-plan
+export async function setUserLinksPlan(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    const { plan, planExpiresAt } = req.body;
+
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+
+    const validPlans = ["FREE", "PRO", "BUSINESS"];
+    if (!validPlans.includes(plan)) {
+      return res.status(400).json({ message: "Plan inválido. Debe ser FREE, PRO o BUSINESS" });
+    }
+
+    const page = await prisma.linkPage.findFirst({
+      where: { ownerId: userId },
+      orderBy: { id: "asc" },
+    });
+    if (!page) {
+      return res.status(404).json({ message: "El usuario no tiene una LinkPage" });
+    }
+
+    // Admin override: sea FREE, PRO o BUSINESS, cuando el admin asigna un plan
+    // se trata como un "pago manual" → se activa al instante, igual que en
+    // Nuvio Menús (setUserPlan no bloquea). Si el user cancela después, se
+    // marca CANCELLED desde el flujo normal.
+    const updated = await prisma.linkPage.update({
+      where: { id: page.id },
+      data: {
+        plan,
+        planExpiresAt: planExpiresAt ? new Date(planExpiresAt) : null,
+        subscriptionStatus: "ACTIVE",
+        isActive: true,
+      },
+      select: { id: true, plan: true, planExpiresAt: true, slug: true },
+    });
+
+    return res.json({ linkPage: updated });
+  } catch (e) {
+    console.error("setUserLinksPlan:", e);
+    return res.status(500).json({ message: "Error actualizando plan de Links" });
+  }
+}
+
+// PATCH /api/admin/users/:id/business-type
+export async function setUserBusinessType(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    const { businessType } = req.body;
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+    if (!isValidBusinessType(businessType)) {
+      return res.status(400).json({ message: "Rubro inválido" });
+    }
+
+    const business = await prisma.business.findFirst({ where: { ownerId: userId } });
+    if (!business) return res.status(404).json({ message: "El usuario no tiene un negocio" });
+
+    const updated = await prisma.business.update({
+      where: { id: business.id },
+      data: { businessType },
+      select: { id: true, slug: true, businessType: true },
+    });
+
+    return res.json({ business: updated });
+  } catch (e) {
+    console.error("setUserBusinessType:", e);
+    return res.status(500).json({ message: "Error actualizando rubro" });
   }
 }

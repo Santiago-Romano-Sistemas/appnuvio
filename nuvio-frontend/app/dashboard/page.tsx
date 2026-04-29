@@ -18,6 +18,12 @@ import {
   getSubscription,
   type ShareInfo,
 } from "@/lib/api";
+import {
+  ALL_BUSINESS_TYPES,
+  BUSINESS_TYPE_LABELS,
+  BUSINESS_TYPE_EMOJI,
+  type BusinessType,
+} from "@/lib/businessType";
 
 import { publicMenuUrl } from "@/lib/share";
 import { notify } from "@/lib/notify";
@@ -51,6 +57,7 @@ type Business = {
   address: string | null;
   whatsapp?: string | null;
   isActive?: boolean;
+  businessType?: BusinessType;
 };
 
 function ShareAndQrSection({
@@ -103,6 +110,7 @@ export default function DashboardPage() {
   const [editSlug, setEditSlug] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [editWhatsapp, setEditWhatsapp] = useState("");
+  const [editBusinessType, setEditBusinessType] = useState<BusinessType>("GASTRO");
   const publicUrl = useMemo(() => {
     return business?.slug ? publicMenuUrl(business.slug) : null;
   }, [business?.slug]);
@@ -176,6 +184,7 @@ export default function DashboardPage() {
       setEditSlug(b.slug ?? "");
       setEditAddress(b.address ?? "");
       setEditWhatsapp(b.whatsapp ?? "");
+      setEditBusinessType((b.businessType as BusinessType) ?? "GASTRO");
     } catch (e) {
       console.error(e);
       setError("No se pudo cargar el negocio o el menú.");
@@ -235,6 +244,7 @@ export default function DashboardPage() {
       const payload: any = {
         name,
         slug,
+        businessType: editBusinessType,
         address: editAddress.trim() ? editAddress.trim() : null,
         whatsapp: editWhatsapp.trim() ? editWhatsapp.trim() : null,
       };
@@ -472,6 +482,20 @@ export default function DashboardPage() {
                     onChange={(e) => setEditAddress(e.target.value)}
                     className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
+                </div>
+
+                <div className="md:col-span-12">
+                  <label className="block text-xs text-slate-400 mb-1">Rubro</label>
+                  <select
+                    value={editBusinessType}
+                    onChange={(e) => setEditBusinessType(e.target.value as BusinessType)}
+                    className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                  >
+                    {ALL_BUSINESS_TYPES.map((t) => (
+                      <option key={t} value={t}>{BUSINESS_TYPE_EMOJI[t]} {BUSINESS_TYPE_LABELS[t]}</option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-slate-500">Cambia las etiquetas sugeridas y cómo responde el asistente virtual. No afecta los productos existentes.</p>
                 </div>
 
                 <div className="md:col-span-4 flex items-end gap-2">

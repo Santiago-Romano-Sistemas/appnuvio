@@ -181,8 +181,102 @@ export async function sendSubscriptionActiveEmail({ to, name, plan, cycle }) {
   await resend.emails.send({ from: FROM, to, subject: "Tu suscripción de Nuvio Studio está activa ✅", html });
 }
 
+// ── Nuvio Links: bienvenida (al crear la LinkPage) ────────────────────────
+export async function sendLinksWelcomeEmail({ to, name, linkPageSlug }) {
+  const publicUrl = `https://app.nuviostudio.com/l/${linkPageSlug}`;
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#8b5cf6;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Nuvio Links</p>
+    <h1 style="margin:0 0 12px;font-size:26px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      ¡Tu página está online, ${name}! 🔗
+    </h1>
+    <p style="margin:0 0 24px;font-size:14px;color:#94a3b8;line-height:1.7;">
+      Tu página tipo Linktree ya se puede compartir. Ahora agregale tus bloques: links, videos de YouTube, reels de Instagram y playlists de Spotify.
+    </p>
+
+    <div style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;padding:16px 20px;margin-bottom:24px;text-align:center;">
+      <p style="margin:0 0 6px;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Tu link público</p>
+      <p style="margin:0;font-size:14px;font-weight:700;color:#a78bfa;font-family:ui-monospace,monospace;word-break:break-all;">${publicUrl}</p>
+    </div>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+      <tr><td align="center">
+        <a href="https://app.nuviostudio.com/links/dashboard"
+           style="display:inline-block;background:linear-gradient(135deg,#8b5cf6 0%,#a855f7 100%);color:#ffffff;font-weight:700;font-size:14px;padding:13px 32px;border-radius:12px;text-decoration:none;">
+          Editar mi página →
+        </a>
+      </td></tr>
+    </table>
+
+    <p style="margin:14px 0 0;font-size:11px;color:#64748b;text-align:center;">
+      Arrancás en el plan FREE. Cuando quieras más bloques o funciones premium, upgradeás sin perder nada.
+    </p>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: "¡Tu Nuvio Links está online! 🔗", html });
+}
+
+// ── Nuvio Links: suscripción activada ──────────────────────────────────────
+export async function sendLinksSubscriptionActiveEmail({ to, name, plan, cycle }) {
+  const cycleLabel = cycle === "annual" ? "Anual" : "Mensual";
+  const planLabel = { FREE: "Free", PRO: "Pro", BUSINESS: "Business" }[plan] || plan;
+  const html = emailWrapper(`
+    <div style="text-align:center;margin-bottom:24px;">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;background:rgba(139,92,246,0.15);border-radius:50%;border:2px solid rgba(139,92,246,0.3);">
+        <span style="font-size:26px;">🚀</span>
+      </div>
+    </div>
+    <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 8px;text-align:center;">
+      Plan ${planLabel} activado
+    </h1>
+    <p style="color:#94a3b8;font-size:14px;margin:0 0 24px;line-height:1.6;text-align:center;">
+      Hola ${name}, tu suscripción de Nuvio Links ya está activa. Podés usar todas las funciones del plan.
+    </p>
+    <div style="background:#0f172a;border-radius:12px;border:1px solid #334155;padding:16px 20px;margin-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:13px;color:#64748b;">Plan</span>
+        <span style="font-size:13px;font-weight:600;color:#a78bfa;">${planLabel}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-size:13px;color:#64748b;">Ciclo</span>
+        <span style="font-size:13px;font-weight:600;color:#e2e8f0;">${cycleLabel}</span>
+      </div>
+    </div>
+    <a href="https://app.nuviostudio.com/links/dashboard"
+       style="display:block;text-align:center;background:#8b5cf6;color:#fff;font-weight:700;font-size:14px;padding:14px;border-radius:12px;text-decoration:none;">
+      Ir al editor →
+    </a>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: `Nuvio Links — Plan ${planLabel} activado ✅`, html });
+}
+
+// ── Nuvio Links: suscripción cancelada ─────────────────────────────────────
+export async function sendLinksSubscriptionCancelledEmail({ to, name, plan }) {
+  const planLabel = { FREE: "Free", PRO: "Pro", BUSINESS: "Business" }[plan] || plan;
+  const html = emailWrapper(`
+    <div style="text-align:center;margin-bottom:24px;">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;background:rgba(239,68,68,0.12);border-radius:50%;border:2px solid rgba(239,68,68,0.25);">
+        <span style="font-size:26px;">⚠️</span>
+      </div>
+    </div>
+    <h1 style="font-size:22px;font-weight:800;color:#fff;margin:0 0 8px;text-align:center;">
+      Nuvio Links cancelada
+    </h1>
+    <p style="color:#94a3b8;font-size:14px;margin:0 0 24px;line-height:1.6;text-align:center;">
+      Hola ${name}, tu plan <strong style="color:#e2e8f0;">${planLabel}</strong> fue cancelado.
+      Tu acceso se mantiene hasta el final del período abonado.
+    </p>
+    <a href="https://app.nuviostudio.com/links/subscription"
+       style="display:block;text-align:center;background:#8b5cf6;color:#fff;font-weight:700;font-size:14px;padding:14px;border-radius:12px;text-decoration:none;">
+      Reactivar →
+    </a>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: "Tu Nuvio Links fue cancelada", html });
+}
+
 // ── Factura electrónica emitida (Factura C) ───────────────────────────────
-export async function sendInvoiceEmittedEmail({ to, name, invoice, viewUrl }) {
+export async function sendInvoiceEmittedEmail({ to, name, invoice, viewUrl, productName = "Nuvio Studio" }) {
   const numeroFmt = `${String(invoice.puntoVenta ?? 0).padStart(5, "0")}-${String(invoice.numeroComprobante ?? 0).padStart(8, "0")}`;
   const amountFmt = new Intl.NumberFormat("es-AR", {
     style: "currency",
@@ -199,7 +293,7 @@ export async function sendInvoiceEmittedEmail({ to, name, invoice, viewUrl }) {
       Tu Factura C está lista 🧾
     </h1>
     <p style="margin:0 0 24px;font-size:14px;color:#94a3b8;line-height:1.7;">
-      Hola ${name}, emitimos la factura correspondiente al cobro de tu suscripción de Nuvio Studio.
+      Hola ${name}, emitimos la factura correspondiente al cobro de tu suscripción de ${productName}.
     </p>
 
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;margin-bottom:24px;">
@@ -240,7 +334,7 @@ export async function sendInvoiceEmittedEmail({ to, name, invoice, viewUrl }) {
     </p>
   `);
 
-  await resend.emails.send({ from: FROM, to, subject: `Factura C ${numeroFmt} — Nuvio Studio`, html });
+  await resend.emails.send({ from: FROM, to, subject: `Factura C ${numeroFmt} — ${productName}`, html });
 }
 
 // ── Suscripción cancelada ──────────────────────────────────────────────────

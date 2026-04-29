@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(npx tsc *)",
+      "Bash(curl -s http://localhost:3001/api/menu/restaurante-luis -o /dev/null -w \"%{http_code}\")"
     ]
   }
 }

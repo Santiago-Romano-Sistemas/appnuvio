@@ -1,6 +1,20 @@
 // app/m/[slug]/types.ts
 export type Money = number | string;
 
+export type MenuVariantOption = {
+  id: number;
+  name: string;
+  priceAdjust: number;
+};
+
+export type MenuVariantGroup = {
+  id: number;
+  name: string;
+  required: boolean;
+  multiSelect: boolean;
+  options: MenuVariantOption[];
+};
+
 export type MenuProduct = {
   id: number;
   name: string;
@@ -18,6 +32,19 @@ export type MenuProduct = {
   deliveryModes?: string[];
   isOnSale?: boolean;
   labels?: string[];
+  // Multi-rubro
+  saleUnit?: "UNIT" | "KG" | "G100" | "DOCENA";
+  allowFlavorSelection?: boolean;
+  maxFlavors?: number;
+  flavorCategories?: string[];
+  // Variantes generalizadas
+  variantGroupIds?: number[];
+};
+
+export type MenuFlavor = {
+  id: number;
+  name: string;
+  category: string | null;
 };
 
 // ✨ NUEVO: Tipo Section
@@ -66,9 +93,20 @@ export type MenuBusiness = {
   mapEmbed?: string | null;
 };
 
+export type MenuPromotion = {
+  id: number;
+  productId: number | null;
+  name: string;
+  discountType: "PERCENTAGE" | "FIXED";
+  discountValue: number;
+};
+
 export type MenuResponse = {
   business: MenuBusiness;
   superCategories?: MenuSuperCategory[];
   categories: MenuCategory[];
   ungroupedProducts: MenuProduct[];
+  flavors?: MenuFlavor[];
+  promotions?: MenuPromotion[];
+  variantGroups?: MenuVariantGroup[];
 };

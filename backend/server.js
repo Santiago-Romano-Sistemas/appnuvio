@@ -26,6 +26,11 @@ import analyticsRoutes from "./routes/analytics.routes.js";
 import reviewsRoutes from "./routes/reviews.routes.js";
 import aiRoutes from "./routes/ai.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import linkPageRoutes from "./routes/linkPage.routes.js";
+import flavorRoutes from "./routes/flavor.routes.js";
+import promotionRoutes from "./routes/promotion.routes.js";
+import orderRoutes from "./routes/order.routes.js";
+import variantGroupRoutes from "./routes/variantGroup.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -82,6 +87,11 @@ app.use("/api/analytics", analyticsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/link-pages", linkPageRoutes);
+app.use("/api", flavorRoutes);
+app.use("/api", promotionRoutes);
+app.use("/api", orderRoutes);
+app.use("/api", variantGroupRoutes);
 
 // Global error handler — siempre al final, después de todas las rutas.
 // En prod no exponemos err.message para 5xx (puede filtrar detalles de SQL/stack).

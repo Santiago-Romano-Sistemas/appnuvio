@@ -1,16 +1,55 @@
 // controllers/payment.controller.js
 import { createHmac } from "crypto";
 import prisma from "../prismaClient.js";
-import { sendSubscriptionActiveEmail, sendSubscriptionCancelledEmail } from "../services/email.service.js";
 import {
-  createPreapproval,
-  getPreapproval,
-  cancelPreapproval,
+  sendSubscriptionActiveEmail,
+  sendSubscriptionCancelledEmail,
+  sendLinksSubscriptionActiveEmail,
+  sendLinksSubscriptionCancelledEmail,
+} from "../services/email.service.js";
+import {
   getPayment,
   PLAN_PRICES,
+  LINKS_PLAN_PRICES,
 } from "../services/mercadopago.service.js";
+import {
+  createProductPreapproval,
+  getPreapproval,
+  cancelPreapproval,
+  parseExternalReference,
+  parsePlanFromReason,
+  findProductByReference,
+  updateProductSubscriptionStatus,
+} from "../services/subscription.service.js";
 import { emitPendingInvoice } from "../services/invoice.service.js";
 import { renderInvoiceHTML, getDummyInvoiceData } from "../services/invoice-template.service.js";
+
+// Lee y normaliza `product` (query o body). Default: "menu" para retrocompat.
+function getProductType(req) {
+  const raw = (req.query?.product || req.body?.product || "menu").toString().toLowerCase();
+  if (raw === "menu") return "MENU";
+  if (raw === "links") return "LINKS";
+  return null;
+}
+
+// Devuelve el registro del producto (Business o LinkPage) del user, o null.
+async function getProductRecordForUser(userId, productType) {
+  if (productType === "MENU") {
+    return prisma.business.findUnique({ where: { ownerId: userId } });
+  }
+  if (productType === "LINKS") {
+    return prisma.linkPage.findFirst({
+      where: { ownerId: userId },
+      orderBy: { id: "asc" },
+    });
+  }
+  return null;
+}
+
+const VALID_PLANS = {
+  MENU: ["BASICO", "PROFESIONAL", "PREMIUM"],
+  LINKS: ["PRO", "BUSINESS"], // FREE no pasa por MP
+};
 
 // Validación de CUIT (11 dígitos + dígito verificador AFIP)
 function isValidCuit(raw) {
@@ -26,20 +65,34 @@ function isValidCuit(raw) {
   return dv === Number(s[10]);
 }
 
-// GET /api/payments/invoices  (auth)
+// GET /api/payments/invoices?product=menu|links  (auth)
+// Si product viene, filtra. Sin product devuelve ambos productos mezclados.
 export const listInvoices = async (req, res) => {
   try {
-    const business = await prisma.business.findUnique({
-      where: { ownerId: req.user.id },
-      select: { id: true },
-    });
-    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const userId = req.user.id;
+    const rawProduct = (req.query?.product || "").toString().toLowerCase();
+
+    const [business, linkPage] = await Promise.all([
+      prisma.business.findUnique({ where: { ownerId: userId }, select: { id: true } }),
+      prisma.linkPage.findFirst({ where: { ownerId: userId }, select: { id: true }, orderBy: { id: "asc" } }),
+    ]);
+
+    const whereOr = [];
+    if ((rawProduct === "menu" || rawProduct === "") && business) {
+      whereOr.push({ businessId: business.id });
+    }
+    if ((rawProduct === "links" || rawProduct === "") && linkPage) {
+      whereOr.push({ linkPageId: linkPage.id });
+    }
+
+    if (whereOr.length === 0) return res.json({ invoices: [] });
 
     const invoices = await prisma.invoice.findMany({
-      where: { businessId: business.id },
+      where: { OR: whereOr },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
+        productType: true,
         amount: true,
         currency: true,
         status: true,
@@ -76,12 +129,16 @@ export const getInvoiceHtml = async (req, res) => {
     const invoice = await prisma.invoice.findUnique({ where: { id } });
     if (!invoice) return res.status(404).send("Factura no encontrada");
 
-    // Verificar ownership
-    const business = await prisma.business.findUnique({
-      where: { id: invoice.businessId },
-      select: { ownerId: true },
-    });
-    if (!business || business.ownerId !== req.user.id) {
+    // Ownership: según productType chequeamos Business o LinkPage
+    let ownerId = null;
+    if (invoice.productType === "MENU" && invoice.businessId) {
+      const b = await prisma.business.findUnique({ where: { id: invoice.businessId }, select: { ownerId: true } });
+      ownerId = b?.ownerId ?? null;
+    } else if (invoice.productType === "LINKS" && invoice.linkPageId) {
+      const lp = await prisma.linkPage.findUnique({ where: { id: invoice.linkPageId }, select: { ownerId: true } });
+      ownerId = lp?.ownerId ?? null;
+    }
+    if (!ownerId || ownerId !== req.user.id) {
       return res.status(403).send("Sin permisos sobre esta factura");
     }
 
@@ -101,21 +158,25 @@ export const getInvoiceHtml = async (req, res) => {
   }
 };
 
-// GET /api/payments/fiscal-info  (auth)
+// GET /api/payments/fiscal-info?product=menu|links  (auth)
 export const getFiscalInfo = async (req, res) => {
   try {
-    const business = await prisma.business.findUnique({
-      where: { ownerId: req.user.id },
-      select: {
-        fiscalDocType: true,
-        fiscalDocNumber: true,
-        fiscalName: true,
-        fiscalCondition: true,
-        fiscalAddress: true,
-      },
+    const productType = getProductType(req);
+    if (!productType) return res.status(400).json({ message: "product inválido" });
+
+    const record = await getProductRecordForUser(req.user.id, productType);
+    if (!record) {
+      return res.status(404).json({
+        message: productType === "MENU" ? "Negocio no encontrado" : "Página de Links no encontrada",
+      });
+    }
+    return res.json({
+      fiscalDocType: record.fiscalDocType ?? null,
+      fiscalDocNumber: record.fiscalDocNumber ?? null,
+      fiscalName: record.fiscalName ?? null,
+      fiscalCondition: record.fiscalCondition ?? null,
+      fiscalAddress: record.fiscalAddress ?? null,
     });
-    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
-    return res.json(business);
   } catch (e) {
     console.error("getFiscalInfo error:", e);
     return res.status(500).json({ message: "Error obteniendo datos fiscales" });
@@ -167,25 +228,43 @@ export const updateFiscalInfo = async (req, res) => {
       return res.status(400).json({ message: `${fiscalCondition} requiere CUIT` });
     }
 
-    const business = await prisma.business.update({
-      where: { ownerId: req.user.id },
-      data: {
-        fiscalDocType,
-        fiscalDocNumber: cleanDoc,
-        fiscalName: String(fiscalName).trim().slice(0, 255),
-        fiscalCondition,
-        fiscalAddress: fiscalAddress ? String(fiscalAddress).trim().slice(0, 500) : null,
-      },
-      select: {
-        fiscalDocType: true,
-        fiscalDocNumber: true,
-        fiscalName: true,
-        fiscalCondition: true,
-        fiscalAddress: true,
-      },
-    });
+    const productType = getProductType(req);
+    if (!productType) return res.status(400).json({ message: "product inválido" });
 
-    return res.json(business);
+    const record = await getProductRecordForUser(req.user.id, productType);
+    if (!record) {
+      return res.status(404).json({
+        message: productType === "MENU" ? "Negocio no encontrado" : "Página de Links no encontrada",
+      });
+    }
+
+    const data = {
+      fiscalDocType,
+      fiscalDocNumber: cleanDoc,
+      fiscalName: String(fiscalName).trim().slice(0, 255),
+      fiscalCondition,
+      fiscalAddress: fiscalAddress ? String(fiscalAddress).trim().slice(0, 500) : null,
+    };
+
+    const updated = productType === "MENU"
+      ? await prisma.business.update({
+          where: { id: record.id },
+          data,
+          select: {
+            fiscalDocType: true, fiscalDocNumber: true, fiscalName: true,
+            fiscalCondition: true, fiscalAddress: true,
+          },
+        })
+      : await prisma.linkPage.update({
+          where: { id: record.id },
+          data,
+          select: {
+            fiscalDocType: true, fiscalDocNumber: true, fiscalName: true,
+            fiscalCondition: true, fiscalAddress: true,
+          },
+        });
+
+    return res.json(updated);
   } catch (e) {
     console.error("updateFiscalInfo error:", e);
     return res.status(500).json({ message: "Error actualizando datos fiscales" });
@@ -193,49 +272,58 @@ export const updateFiscalInfo = async (req, res) => {
 };
 
 // POST /api/payments/subscribe  (auth)
+// Body/query: { product?: "menu"|"links", plan, cycle, includeSetup? }
 export const subscribe = async (req, res) => {
   try {
     const userId = req.user.id;
+    const productType = getProductType(req);
+    if (!productType) return res.status(400).json({ message: "product inválido (menu | links)" });
+
     const { plan, cycle, includeSetup } = req.body;
 
-    if (!["BASICO", "PROFESIONAL", "PREMIUM"].includes(plan)) {
-      return res.status(400).json({ message: "Plan inválido" });
+    if (!VALID_PLANS[productType].includes(plan)) {
+      return res.status(400).json({ message: `Plan inválido para ${productType}` });
     }
     if (!["monthly", "annual"].includes(cycle)) {
       return res.status(400).json({ message: "Ciclo inválido (monthly | annual)" });
     }
 
-    const business = await prisma.business.findUnique({ where: { ownerId: userId } });
-    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const record = await getProductRecordForUser(userId, productType);
+    if (!record) {
+      return res.status(404).json({
+        message: productType === "MENU" ? "Negocio no encontrado" : "Todavía no tenés una página de Links creada",
+      });
+    }
 
-    if (business.subscriptionStatus === "ACTIVE" && business.mpSubscriptionId) {
+    if (record.subscriptionStatus === "ACTIVE" && record.mpSubscriptionId) {
       return res.status(409).json({ message: "Ya tenés una suscripción activa. Cancelala antes de cambiar de plan." });
     }
 
-    // Buscar email del usuario para pasarlo a MP
     const userRecord = await prisma.user.findUnique({
       where: { id: userId },
       select: { email: true },
     });
 
-    const result = await createPreapproval({
-      businessId: business.id,
-      businessName: business.name,
+    const result = await createProductPreapproval({
+      productType,
+      productId: record.id,
       plan,
       cycle,
       payerEmail: userRecord?.email,
     });
 
-    // Guardar ID de suscripción pendiente
-    await prisma.business.update({
-      where: { id: business.id },
-      data: {
-        mpSubscriptionId: result.id,
-        subscriptionStatus: "PENDING",
-        subscriptionCycle: cycle,
-        setupFeePaid: includeSetup ? false : undefined,
-      },
-    });
+    // Persistir ID de preapproval en la tabla correcta
+    const updateData = {
+      mpSubscriptionId: result.id,
+      subscriptionStatus: "PENDING",
+      subscriptionCycle: cycle,
+      ...(productType === "MENU" && includeSetup ? { setupFeePaid: false } : {}),
+    };
+    if (productType === "MENU") {
+      await prisma.business.update({ where: { id: record.id }, data: updateData });
+    } else {
+      await prisma.linkPage.update({ where: { id: record.id }, data: updateData });
+    }
 
     return res.json({ init_point: result.init_point, subscriptionId: result.id });
   } catch (e) {
@@ -245,41 +333,37 @@ export const subscribe = async (req, res) => {
   }
 };
 
-// GET /api/payments/subscription  (auth)
+// GET /api/payments/subscription?product=menu|links  (auth)
 export const getSubscription = async (req, res) => {
   try {
     const userId = req.user.id;
-    const business = await prisma.business.findUnique({
-      where: { ownerId: userId },
-      select: {
-        plan: true,
-        subscriptionStatus: true,
-        subscriptionCycle: true,
-        mpSubscriptionId: true,
-        planExpiresAt: true,
-        setupFeePaid: true,
-      },
-    });
+    const productType = getProductType(req);
+    if (!productType) return res.status(400).json({ message: "product inválido" });
 
-    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const record = await getProductRecordForUser(userId, productType);
+    if (!record) {
+      return res.status(404).json({
+        message: productType === "MENU" ? "Negocio no encontrado" : "Página de Links no encontrada",
+      });
+    }
 
-    // Obtener fecha de próximo cobro si tiene suscripción activa
     let nextPaymentDate = null;
-    if (business.mpSubscriptionId && business.subscriptionStatus === "ACTIVE") {
+    if (record.mpSubscriptionId && record.subscriptionStatus === "ACTIVE") {
       try {
-        const preapproval = await getPreapproval(business.mpSubscriptionId);
+        const preapproval = await getPreapproval(record.mpSubscriptionId);
         nextPaymentDate = preapproval.next_payment_date ?? null;
       } catch {}
     }
 
     return res.json({
-      plan: business.plan,
-      status: business.subscriptionStatus,
-      cycle: business.subscriptionCycle,
+      product: productType,
+      plan: record.plan,
+      status: record.subscriptionStatus,
+      cycle: record.subscriptionCycle,
       nextPaymentDate,
-      planExpiresAt: business.planExpiresAt,
-      setupFeePaid: business.setupFeePaid,
-      prices: PLAN_PRICES,
+      planExpiresAt: record.planExpiresAt,
+      setupFeePaid: record.setupFeePaid ?? false,
+      prices: productType === "LINKS" ? LINKS_PLAN_PRICES : PLAN_PRICES,
     });
   } catch (e) {
     console.error("getSubscription error:", e);
@@ -287,22 +371,30 @@ export const getSubscription = async (req, res) => {
   }
 };
 
-// DELETE /api/payments/subscription  (auth)
+// DELETE /api/payments/subscription?product=menu|links  (auth)
 export const cancelSubscription = async (req, res) => {
   try {
     const userId = req.user.id;
-    const business = await prisma.business.findUnique({ where: { ownerId: userId } });
-    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
-    if (!business.mpSubscriptionId) {
+    const productType = getProductType(req);
+    if (!productType) return res.status(400).json({ message: "product inválido" });
+
+    const record = await getProductRecordForUser(userId, productType);
+    if (!record) {
+      return res.status(404).json({
+        message: productType === "MENU" ? "Negocio no encontrado" : "Página de Links no encontrada",
+      });
+    }
+    if (!record.mpSubscriptionId) {
       return res.status(400).json({ message: "No tenés una suscripción activa" });
     }
 
-    await cancelPreapproval(business.mpSubscriptionId);
+    await cancelPreapproval(record.mpSubscriptionId);
 
-    await prisma.business.update({
-      where: { id: business.id },
-      data: { subscriptionStatus: "CANCELLED" },
-    });
+    if (productType === "MENU") {
+      await prisma.business.update({ where: { id: record.id }, data: { subscriptionStatus: "CANCELLED" } });
+    } else {
+      await prisma.linkPage.update({ where: { id: record.id }, data: { subscriptionStatus: "CANCELLED" } });
+    }
 
     return res.json({ message: "Suscripción cancelada. Tu acceso se mantiene hasta el próximo ciclo." });
   } catch (e) {
@@ -312,101 +404,81 @@ export const cancelSubscription = async (req, res) => {
 };
 
 // Registra un cobro aprobado como Invoice PENDING_INVOICE (idempotente por mpPaymentId).
-// La emisión AFIP la dispara otro proceso (tarea 3).
+// Funciona para MENU y LINKS: parsea el external_reference del payment y usa
+// la tabla correcta. Dispara emisión AFIP fire-and-forget.
 async function handlePaymentEvent(paymentId) {
   if (!paymentId) return;
 
   const payment = await getPayment(paymentId);
   if (!payment) return;
-
-  // Solo nos interesan cobros aprobados. Pendientes / rechazados los ignoramos.
   if (payment.status !== "approved") return;
 
-  // El preapproval lleva external_reference = businessId; el payment hereda ese campo
-  // y además expone preapproval_id cuando es un cobro de suscripción.
-  const businessId = Number(payment.external_reference);
-  if (!businessId || isNaN(businessId)) return;
+  const ref = parseExternalReference(payment.external_reference);
+  if (!ref) return;
+  const { productType, productId } = ref;
 
-  let business = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: {
-      name: true,
-      fiscalDocType: true,
-      fiscalDocNumber: true,
-      fiscalName: true,
-      fiscalCondition: true,
-    },
-  });
-  if (!business) return;
+  let record = await findProductByReference(productType, productId);
+  if (!record) return;
 
-  // Auto-completar los datos fiscales del Business con lo que vino en el payment
-  // de MP (DNI/CUIT del pagador). Sólo lo hacemos si el usuario no los cargó
-  // manualmente, para no pisar datos deliberados.
-  if (!business.fiscalDocNumber && payment.payer?.identification?.number) {
+  // Auto-completar datos fiscales con payer de MP si faltan (no pisa datos cargados)
+  if (!record.fiscalDocNumber && payment.payer?.identification?.number) {
     const mpDocType = (payment.payer.identification.type || "").toUpperCase();
     const mpDocNumber = String(payment.payer.identification.number).replace(/\D/g, "");
     const first = payment.payer.first_name || "";
     const last = payment.payer.last_name || "";
-    const mpName = `${first} ${last}`.trim() || business.name;
+    const fallbackName = productType === "MENU" ? record.name : record.title;
+    const mpName = `${first} ${last}`.trim() || fallbackName;
 
-    // Normalizamos: MP usa "DNI" o "CUIT" (también puede venir "CUIL", "CF")
     const allowedDocType = ["DNI", "CUIT", "CUIL", "CF"];
     const docTypeSafe = allowedDocType.includes(mpDocType) ? mpDocType : "DNI";
-
-    // Si el tipo es CUIT asumimos Monotributo; si es DNI lo dejamos como CF y
-    // el usuario puede corregir desde el dashboard.
     const conditionSafe = docTypeSafe === "CUIT" ? "MONOTRIBUTO" : "CF";
 
+    const fiscalData = {
+      fiscalDocType: docTypeSafe,
+      fiscalDocNumber: mpDocNumber,
+      fiscalName: mpName.slice(0, 255),
+      fiscalCondition: conditionSafe,
+    };
+
     try {
-      await prisma.business.update({
-        where: { id: businessId },
-        data: {
-          fiscalDocType: docTypeSafe,
-          fiscalDocNumber: mpDocNumber,
-          fiscalName: mpName.slice(0, 255),
-          fiscalCondition: conditionSafe,
-        },
-      });
-      business = {
-        ...business,
-        fiscalDocType: docTypeSafe,
-        fiscalDocNumber: mpDocNumber,
-        fiscalName: mpName,
-        fiscalCondition: conditionSafe,
-      };
+      if (productType === "MENU") {
+        await prisma.business.update({ where: { id: productId }, data: fiscalData });
+      } else {
+        await prisma.linkPage.update({ where: { id: productId }, data: fiscalData });
+      }
+      record = { ...record, ...fiscalData };
     } catch (e) {
       console.error("[payment] no se pudo autocompletar fiscal data del payer MP:", e?.message || e);
     }
   }
 
-  // Snapshot del receptor al momento del cobro. Si todavía no tenemos datos
-  // (ni cargados ni de MP), registramos como CF sin identificar y la emisión
-  // AFIP quedará FAILED hasta que el user complete desde el dashboard.
-  const docType = business.fiscalDocType || "CF";
-  const docNumber = business.fiscalDocNumber || "0";
-  const receiverName = business.fiscalName || business.name || "Consumidor Final";
-  const fiscalCondition = business.fiscalCondition || "CF";
+  const docType = record.fiscalDocType || "CF";
+  const docNumber = record.fiscalDocNumber || "0";
+  const receiverName = record.fiscalName || (productType === "MENU" ? record.name : record.title) || "Consumidor Final";
+  const fiscalCondition = record.fiscalCondition || "CF";
 
-  // upsert por mpPaymentId: si MP repega el mismo webhook, no duplicamos
+  const createData = {
+    productType,
+    businessId: productType === "MENU" ? productId : null,
+    linkPageId: productType === "LINKS" ? productId : null,
+    mpPaymentId: String(payment.id),
+    mpPreapprovalId: payment.preapproval_id ? String(payment.preapproval_id) : null,
+    amount: payment.transaction_amount,
+    currency: payment.currency_id || "ARS",
+    docType,
+    docNumber,
+    receiverName,
+    fiscalCondition,
+    status: "PENDING_INVOICE",
+  };
+
   const invoice = await prisma.invoice.upsert({
     where: { mpPaymentId: String(payment.id) },
-    create: {
-      businessId,
-      mpPaymentId: String(payment.id),
-      mpPreapprovalId: payment.preapproval_id ? String(payment.preapproval_id) : null,
-      amount: payment.transaction_amount,
-      currency: payment.currency_id || "ARS",
-      docType,
-      docNumber,
-      receiverName,
-      fiscalCondition,
-      status: "PENDING_INVOICE",
-    },
-    update: {}, // ya existe → no tocar (el snapshot se reescribe en el momento de emitir)
+    create: createData,
+    update: {},
     select: { id: true, status: true },
   });
 
-  // Emisión AFIP: si falla, queda FAILED y se puede reintentar. No bloquea el 200 a MP.
   if (invoice.status === "PENDING_INVOICE") {
     emitPendingInvoice(invoice.id).catch((e) => {
       console.error(`[invoice] emit async error (invoice ${invoice.id}):`, e?.message || e);
@@ -439,49 +511,49 @@ export const mpWebhook = async (req, res) => {
       await handlePaymentEvent(data?.id);
     }
 
-    // MP también manda notificaciones de "payment" dentro de la suscripción
+    // Cambios en la preapproval (autorización / pausa / cancelación)
     if (type === "subscription_preapproval" || type === "preapproval") {
       if (!data?.id) return res.status(200).send("OK");
       const preapproval = await getPreapproval(data.id);
-      const businessId = Number(preapproval.external_reference);
-
-      if (!businessId || isNaN(businessId)) {
-        return res.status(200).send("OK"); // ignorar
-      }
+      const ref = parseExternalReference(preapproval.external_reference);
+      if (!ref) return res.status(200).send("OK");
+      const { productType, productId } = ref;
 
       const statusMap = {
         authorized: "ACTIVE",
         paused:     "PAUSED",
         cancelled:  "CANCELLED",
       };
-
       const newStatus = statusMap[preapproval.status];
       if (!newStatus) return res.status(200).send("OK");
 
-      // Extraer plan del reason: "Nuvio Studio — Plan PROFESIONAL (Mensual)"
-      const reasonMatch = preapproval.reason?.match(/Plan\s+(BASICO|PROFESIONAL|PREMIUM)/i);
-      const planFromReason = reasonMatch ? reasonMatch[1].toUpperCase() : null;
+      const planFromReason = parsePlanFromReason(preapproval.reason, productType);
 
-      const business = await prisma.business.update({
-        where: { id: businessId },
-        data: {
-          subscriptionStatus: newStatus,
-          isActive: newStatus === "ACTIVE",
-          ...(newStatus === "ACTIVE" && planFromReason ? { plan: planFromReason } : {}),
-        },
-        select: { plan: true, subscriptionCycle: true, ownerId: true },
+      const updated = await updateProductSubscriptionStatus({
+        productType,
+        productId,
+        newStatus,
+        plan: planFromReason,
       });
 
-      // Email transaccional — fire and forget
+      // Email transaccional — fire and forget (template distinto por producto)
       const owner = await prisma.user.findUnique({
-        where: { id: business.ownerId },
+        where: { id: updated.ownerId },
         select: { email: true, name: true },
       });
       if (owner) {
-        if (newStatus === "ACTIVE") {
-          sendSubscriptionActiveEmail({ to: owner.email, name: owner.name, plan: business.plan, cycle: business.subscriptionCycle }).catch(() => {});
-        } else if (newStatus === "CANCELLED") {
-          sendSubscriptionCancelledEmail({ to: owner.email, name: owner.name, plan: business.plan }).catch(() => {});
+        if (productType === "MENU") {
+          if (newStatus === "ACTIVE") {
+            sendSubscriptionActiveEmail({ to: owner.email, name: owner.name, plan: updated.plan, cycle: updated.subscriptionCycle }).catch(() => {});
+          } else if (newStatus === "CANCELLED") {
+            sendSubscriptionCancelledEmail({ to: owner.email, name: owner.name, plan: updated.plan }).catch(() => {});
+          }
+        } else if (productType === "LINKS") {
+          if (newStatus === "ACTIVE") {
+            sendLinksSubscriptionActiveEmail({ to: owner.email, name: owner.name, plan: updated.plan, cycle: updated.subscriptionCycle }).catch(() => {});
+          } else if (newStatus === "CANCELLED") {
+            sendLinksSubscriptionCancelledEmail({ to: owner.email, name: owner.name, plan: updated.plan }).catch(() => {});
+          }
         }
       }
     }
