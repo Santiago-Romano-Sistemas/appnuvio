@@ -24,18 +24,19 @@
     </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
-        
+
         body { background-color: #09090b; color: white; overflow: hidden; margin: 0; padding: 0; }
-        
+
         /* Contenedor de Slider */
         #slider { display: flex; transition: transform 0.5s ease-in-out; height: 100vh; width: 100vw; }
         .slide { min-width: 100vw; height: 100vh; display: flex; flex-direction: column; justify-content: center; position: relative; padding: 4rem; box-sizing: border-box; overflow: hidden; }
-        
+
         /* Efectos visuales */
         .glow { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(222, 255, 154, 0.15) 0%, rgba(0,0,0,0) 70%); top: -300px; right: -300px; z-index: 0; border-radius: 50%; pointer-events: none;}
         .glow-bottom { position: absolute; width: 800px; height: 800px; background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, rgba(0,0,0,0) 70%); bottom: -400px; left: -400px; z-index: 0; border-radius: 50%; pointer-events: none;}
+        .glow-purple { position: absolute; width: 700px; height: 700px; background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, rgba(0,0,0,0) 70%); top: -350px; left: -350px; z-index: 0; border-radius: 50%; pointer-events: none;}
         .content-z { position: relative; z-index: 10; }
-        
+
         /* Controles Web */
         .controls { position: fixed; bottom: 2rem; right: 2rem; z-index: 50; display: flex; gap: 1rem; }
         .control-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: all 0.3s; backdrop-filter: blur(5px); }
@@ -61,8 +62,10 @@
     </div>
 
     <div id="slider">
-        
-        <!-- SLIDE 1: PORTADA -->
+
+        <!-- ============================================================
+             SLIDE 1 — PORTADA: IMPACTO VISUAL
+             ============================================================ -->
         <section class="slide">
             <div class="glow"></div>
             <div class="content-z flex flex-col items-center justify-center text-center h-full max-w-5xl mx-auto">
@@ -76,10 +79,13 @@
             </div>
         </section>
 
-        <!-- SLIDE 2: EL PROBLEMA -->
+        <!-- ============================================================
+             SLIDE 2 — EL DIAGNÓSTICO: ¿POR QUÉ HOY PERDÉS PLATA?
+             ============================================================ -->
         <section class="slide bg-cardbg">
             <div class="content-z max-w-6xl mx-auto w-full">
-                <h2 class="text-4xl font-bold mb-12 text-center text-red-400">¿Por qué estás perdiendo plata hoy?</h2>
+                <p class="text-sm font-bold tracking-[0.3em] text-red-400 uppercase mb-4 text-center">El diagnóstico</p>
+                <h2 class="text-4xl md:text-5xl font-bold mb-12 text-center text-red-400">¿Por qué hoy perdés plata?</h2>
                 <div class="grid grid-cols-2 gap-8">
                     <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex items-start gap-6">
                         <div class="bg-red-500/10 p-4 rounded-full text-red-400"><i class="fas fa-print text-2xl"></i></div>
@@ -113,67 +119,599 @@
             </div>
         </section>
 
-        <!-- SLIDE 3: LA SOLUCIÓN EN UNA FRASE -->
+        <!-- ============================================================
+             SLIDE 3 — LA SOLUCIÓN: ECOSISTEMA NUVIO
+             ============================================================ -->
         <section class="slide">
             <div class="glow-bottom"></div>
             <div class="content-z flex items-center justify-center h-full text-center max-w-5xl mx-auto px-8">
-                <h2 class="text-5xl md:text-6xl font-bold leading-tight">
-                    Tu carta vive en un <span class="text-nuvio border-b-4 border-nuvio pb-1">link y un QR</span>.<br><br>
-                    Tus clientes piden por WhatsApp con <span class="text-white">un toque</span>.<br><br>
-                    Vos editás todo desde <span class="text-gray-400">el celular</span>.
-                </h2>
+                <div>
+                    <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-6">La solución</p>
+                    <h2 class="text-4xl md:text-6xl font-bold leading-tight">
+                        Tu carta vive en un <span class="text-nuvio border-b-4 border-nuvio pb-1">link y un QR</span>.<br><br>
+                        Tus clientes piden por WhatsApp con <span class="text-white">un toque</span>.<br><br>
+                        Vos editás todo desde <span class="text-gray-400">el celular</span>.
+                    </h2>
+                </div>
             </div>
         </section>
 
-        <!-- SLIDE 4: DEMO VISUAL -->
+        <!-- ============================================================
+             SLIDE 4 — DIFERENCIAL CRÍTICO: EDITOR MASIVO vs. INFLACIÓN
+             ============================================================ -->
         <section class="slide bg-cardbg">
-            <div class="content-z max-w-6xl mx-auto w-full h-full flex flex-col justify-center">
-                <h2 class="text-3xl font-bold mb-8 flex items-center gap-4"><i class="fas fa-mobile-alt text-nuvio"></i> Así se ve tu negocio en Nuvio</h2>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-                    <div class="relative flex justify-center">
-                        <div class="absolute inset-0 bg-nuvio/20 blur-3xl rounded-full w-3/4 mx-auto"></div>
-                        <img src="mockup-cel-683x1024.webp" onerror="this.src='https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&w=400&q=80'" alt="Cliente en Mobile" class="relative z-10 w-64 rounded-4xl border-4 border-gray-800 shadow-[0_0_50px_rgba(222,255,154,0.15)]">
-                        <div class="absolute -right-8 bottom-12 bg-white text-black p-4 rounded-xl shadow-xl z-20 max-w-xs border-l-4 border-green-500">
-                            <p class="font-bold text-sm"><i class="fab fa-whatsapp text-green-500"></i> Pedido entrante</p>
-                            <p class="text-xs text-gray-600 mt-1">"Hola! Quiero 1 Burger Completa y 2 Papas. Total: $14.500"</p>
+            <div class="glow"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Diferencial crítico</p>
+                <h2 class="text-4xl md:text-5xl font-bold mb-3">Subí precios por inflación <span class="text-nuvio">en un click</span>.</h2>
+                <p class="text-lg text-gray-400 mb-12 max-w-3xl">Editor Masivo vs. Inflación: lo que te lleva 2 horas en una planilla, en Nuvio lo hacés en 10 segundos.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+                    <!-- Antes -->
+                    <div class="bg-darkbg p-8 rounded-2xl border border-red-900/30 flex flex-col">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="bg-red-500/10 p-3 rounded-lg text-red-400"><i class="fas fa-times text-xl"></i></div>
+                            <h3 class="text-2xl font-bold text-red-400">Sin Nuvio</h3>
+                        </div>
+                        <ul class="space-y-4 text-gray-400 text-lg flex-1">
+                            <li class="flex items-start gap-3"><i class="fas fa-circle text-[6px] text-red-400 mt-3"></i><span>Tocás producto por producto en un Excel.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-circle text-[6px] text-red-400 mt-3"></i><span>Mandás el PDF nuevo al diseñador.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-circle text-[6px] text-red-400 mt-3"></i><span>Reimprimís cartas físicas.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-circle text-[6px] text-red-400 mt-3"></i><span>2 horas perdidas + gastos de impresión.</span></li>
+                        </ul>
+                        <div class="mt-6 pt-6 border-t border-red-900/30 text-sm text-red-300/80 font-semibold uppercase tracking-wider">⏱ ~2 horas / mes</div>
+                    </div>
+
+                    <!-- Con Nuvio -->
+                    <div class="bg-darkbg p-8 rounded-2xl border-2 border-nuvio/40 flex flex-col relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-nuvio text-black text-xs font-bold px-3 py-1 rounded-bl-lg">EDITOR MASIVO</div>
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="bg-nuvio/10 p-3 rounded-lg text-nuvio"><i class="fas fa-bolt text-xl"></i></div>
+                            <h3 class="text-2xl font-bold text-nuvio">Con Nuvio</h3>
+                        </div>
+                        <ul class="space-y-4 text-gray-300 text-lg flex-1">
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i><span>Seleccionás todos los productos de una categoría.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i><span>Aplicás <strong class="text-white">+10% / +15% / +20%</strong> con un click.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i><span>El menú se actualiza en vivo. Sin reimprimir nada.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i><span>Tu cliente ve el precio nuevo al instante.</span></li>
+                        </ul>
+                        <div class="mt-6 pt-6 border-t border-nuvio/20 text-sm text-nuvio font-bold uppercase tracking-wider">⚡ ~10 segundos</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 5 — INNOVACIÓN: INTELIGENCIA ARTIFICIAL APLICADA
+             (Asistente IA del Panel)
+             ============================================================ -->
+        <section class="slide">
+            <div class="glow-purple"></div>
+            <div class="content-z max-w-7xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-indigo-400 uppercase mb-4">Inteligencia artificial</p>
+                <h2 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+                    Asistente Virtual <span class="text-indigo-400">en tu panel</span>
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center mt-8">
+                    <!-- Mockup chat -->
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-indigo-500/10 blur-3xl rounded-full"></div>
+                        <div class="relative z-10 bg-cardbg rounded-2xl border border-gray-800 shadow-2xl p-5 space-y-3">
+                            <div class="flex items-center gap-2 pb-3 border-b border-gray-800">
+                                <div class="w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400"><i class="fas fa-robot"></i></div>
+                                <div>
+                                    <p class="text-sm font-bold">Asistente IA</p>
+                                    <p class="text-[11px] text-gray-500">Gestioná tu catálogo hablando</p>
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <div class="bg-indigo-600 text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2 max-w-[80%]">Subí 10% el precio de las pizzas</div>
+                            </div>
+                            <div class="flex justify-start">
+                                <div class="bg-gray-800 text-gray-200 text-sm rounded-2xl rounded-tl-sm px-4 py-2 max-w-[85%]">✅ Listo. Actualicé 8 productos de la categoría <b>Pizzas</b>. Nuevo promedio: <b>$3.520</b>.</div>
+                            </div>
+                            <div class="flex justify-end">
+                                <div class="bg-indigo-600 text-white text-sm rounded-2xl rounded-tr-sm px-4 py-2 max-w-[80%]">Creá una descripción gourmet para el flan casero</div>
+                            </div>
+                            <div class="flex justify-start">
+                                <div class="bg-gray-800 text-gray-200 text-sm rounded-2xl rounded-tl-sm px-4 py-2 max-w-[85%]">"Flan casero artesanal con dulce de leche tradicional. Textura sedosa y sabor a infancia." ¿La aplico?</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="space-y-8">
-                        <img src="mockup-laptop-1024x681.webp" onerror="this.src='https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=600&q=80'" alt="Dashboard Dueño" class="w-full rounded-2xl border border-gray-800 shadow-2xl">
-                        <div>
-                            <h3 class="text-2xl font-bold text-nuvio mb-2">Todo bajo control</h3>
-                            <p class="text-gray-400 text-lg">Mientras el cliente navega una interfaz impecable, vos gestionás catálogo, stock y métricas desde un panel profesional de ultra alta velocidad.</p>
+
+                    <!-- Texto -->
+                    <div class="space-y-6">
+                        <h3 class="text-3xl md:text-4xl font-bold leading-tight">Asistente IA del <span class="text-indigo-400">Panel</span></h3>
+                        <p class="text-xl text-gray-300 leading-relaxed">
+                            Gestioná tu catálogo <strong class="text-white">hablando</strong>. Le decís
+                            <em class="text-indigo-300">"Subí 10% las pizzas"</em> o
+                            <em class="text-indigo-300">"Creá una descripción gourmet para este postre"</em>
+                            y la IA lo hace por vos.
+                        </p>
+                        <ul class="space-y-3 text-gray-400 text-lg">
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-indigo-400 mt-1"></i><span>Bulk pricing y reorganización por lenguaje natural.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-indigo-400 mt-1"></i><span>Generación automática de descripciones que venden.</span></li>
+                            <li class="flex items-start gap-3"><i class="fas fa-check text-indigo-400 mt-1"></i><span>Auditoría de menú: detecta huecos y oportunidades.</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 6 — MOZO VIRTUAL 24/7 (en el menú público)
+             ============================================================ -->
+        <section class="slide bg-cardbg">
+            <div class="glow"></div>
+            <div class="content-z max-w-7xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Atención al cliente</p>
+                <h2 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-4 leading-tight">
+                    Mesero Virtual <span class="text-nuvio">24/7</span>
+                </h2>
+                <p class="text-lg md:text-xl text-gray-400 max-w-3xl mb-10">
+                    Integrado en tu menú, responde dudas sobre ingredientes, alergias y sugerencias del día sin interrumpir a tu personal.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                    <!-- Imagen -->
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-nuvio/15 blur-3xl rounded-full"></div>
+                        <img src="nuvio-frontend/img/menu-ejemplo.png"
+                             onerror="this.src='https://placehold.co/700x500/18181b/deff9a?text=MEN%C3%9A+EJEMPLO'"
+                             alt="Mesero virtual integrado en el menú público"
+                             class="relative z-10 w-full rounded-2xl border border-gray-800 shadow-[0_0_50px_rgba(222,255,154,0.15)]">
+                    </div>
+
+                    <!-- Beneficios -->
+                    <div class="space-y-5">
+                        <div class="bg-darkbg p-5 rounded-2xl border border-nuvio/20 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-utensils text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg mb-1">Sabe TODO tu menú</h4>
+                                <p class="text-gray-400">Conoce ingredientes, porciones y precios reales — no inventa.</p>
+                            </div>
+                        </div>
+                        <div class="bg-darkbg p-5 rounded-2xl border border-nuvio/20 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-allergies text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg mb-1">Alergias e intolerancias</h4>
+                                <p class="text-gray-400">"¿Tienen algo sin gluten?" → recomienda al instante.</p>
+                            </div>
+                        </div>
+                        <div class="bg-darkbg p-5 rounded-2xl border border-nuvio/20 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-headset text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg mb-1">No depende del personal</h4>
+                                <p class="text-gray-400">Atiende también en horarios pico y cuando dormís.</p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- SLIDE 5: FEATURES CLAVE -->
+        <!-- ============================================================
+             SLIDE 7 — GESTIÓN: EL CENTRO DE CONTROL
+             ============================================================ -->
         <section class="slide">
+            <div class="glow-bottom"></div>
             <div class="content-z max-w-7xl mx-auto w-full">
-                <h2 class="text-4xl font-bold mb-10 text-center">Un ecosistema diseñado para vender más</h2>
-                
-                <div class="grid grid-cols-3 gap-6">
-                    <!-- Columna Cliente -->
-                    <div class="bg-cardbg p-8 rounded-2xl border border-gray-800">
-                        <div class="bg-indigo-500/10 w-12 h-12 rounded-lg flex items-center justify-center mb-6"><i class="fas fa-user text-indigo-400 text-xl"></i></div>
-                        <h3 class="text-2xl font-bold mb-6 text-white">🎨 Para el cliente final</h3>
-                        <ul class="space-y-4 text-gray-400">
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Menú responsive con tu identidad (logo, colores, dark mode).</span></li>
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Carrito de compras con <strong>envío directo a WhatsApp</strong>.</span></li>
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Buscador inteligente y filtros por etiquetas.</span></li>
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Modo catálogo (solo vidriera, sin carrito) si lo preferís.</span></li>
-                        </ul>
-                        <p class="mt-6 text-sm font-semibold text-indigo-400">Beneficio: Compra sin fricción en 3 toques.</p>
-                    </div>
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Gestión</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-4 leading-tight">
+                    El <span class="text-nuvio">Centro de Control</span> de tu negocio
+                </h2>
+                <p class="text-lg md:text-xl text-gray-400 max-w-4xl mb-10">
+                    Analítica de negocio real: Nuvio te muestra qué productos son los más vistos y en qué momento abandonan el carrito. Tomá decisiones basadas en datos, no en intuiciones.
+                </p>
 
-                    <!-- Columna Dueño -->
-                    <div class="bg-cardbg p-8 rounded-2xl border border-nuvio/30 relative overflow-hidden">
-                        <div class="absolute top-0 right-0 bg-nuvio text-black text-xs font-bold px-3 py-1 rounded-bl-lg">CORE</div>
-                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-6"><i class="fas fa-store text-nuvio text-xl"></i></div>
-                        <h3 class="text-2xl font-bold mb-6 text-white">📦 Para el dueño</h3>
-                        <ul class="space-y-4 text-gray-400">
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span>Productos ilimitados con fotos y variantes (Tamaños, Sabores).</span></li>
-                            <li class="flex items-start gap-3"><i class="fas fa-check text-nuvio mt-1"></i> <span><strong>Editor Masivo:</strong> Ajustá precios de toda una
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-8 items-center">
+                    <div class="md:col-span-3 relative">
+                        <div class="absolute inset-0 bg-nuvio/10 blur-3xl rounded-full"></div>
+                        <img src="nuvio-frontend/img/panel-estadistica.png"
+                             onerror="this.src='https://placehold.co/900x550/18181b/deff9a?text=DASHBOARD+ESTAD%C3%8DSTICAS'"
+                             alt="Panel de estadísticas Nuvio"
+                             class="relative z-10 w-full rounded-2xl border border-gray-800 shadow-2xl">
+                    </div>
+                    <div class="md:col-span-2 space-y-4">
+                        <div class="bg-cardbg p-5 rounded-xl border border-gray-800 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-chart-line text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg">Productos top y abandono de carrito</h4>
+                                <p class="text-gray-400 text-sm">Ves qué se mira, qué se compra y dónde se cae la conversión.</p>
+                            </div>
+                        </div>
+                        <div class="bg-cardbg p-5 rounded-xl border border-gray-800 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-boxes-stacked text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg">Stock en tiempo real</h4>
+                                <p class="text-gray-400 text-sm">Si se agota, se oculta solo del menú público.</p>
+                            </div>
+                        </div>
+                        <div class="bg-cardbg p-5 rounded-xl border border-gray-800 flex items-start gap-4">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio shrink-0"><i class="fas fa-receipt text-xl"></i></div>
+                            <div>
+                                <h4 class="font-bold text-lg">Pedidos con estados</h4>
+                                <p class="text-gray-400 text-sm"><span class="text-yellow-400">Nuevo</span> → <span class="text-blue-400">Preparando</span> → <span class="text-emerald-400">Entregado</span>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 8 — ANÁLISIS COMPARATIVO (BENCHMARK)
+             ============================================================ -->
+        <section class="slide bg-cardbg">
+            <div class="glow-bottom"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Análisis comparativo</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-12 leading-tight">Benchmark de Mercado</h2>
+
+                <div class="bg-darkbg rounded-2xl border border-gray-800 overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b-2 border-nuvio/40">
+                                <th class="py-5 px-8 text-nuvio font-bold text-lg">Característica</th>
+                                <th class="py-5 px-8 text-gray-300 font-bold text-lg">Carta PDF / Física</th>
+                                <th class="py-5 px-8 text-nuvio font-bold text-lg">Nuvio Studio</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-lg">
+                            <tr class="border-b border-gray-800">
+                                <td class="py-5 px-8 text-gray-300">Actualización de Precios</td>
+                                <td class="py-5 px-8 text-gray-500">Lenta / Costosa</td>
+                                <td class="py-5 px-8 text-nuvio font-bold">Instantánea (Bulk Edit)</td>
+                            </tr>
+                            <tr class="border-b border-gray-800">
+                                <td class="py-5 px-8 text-gray-300">Tecnología de Acceso</td>
+                                <td class="py-5 px-8 text-gray-500">Sólo QR / Papel</td>
+                                <td class="py-5 px-8 text-nuvio font-bold">QR + NFC + Link</td>
+                            </tr>
+                            <tr class="border-b border-gray-800">
+                                <td class="py-5 px-8 text-gray-300">Inteligencia Artificial</td>
+                                <td class="py-5 px-8 text-gray-500">No disponible</td>
+                                <td class="py-5 px-8 text-nuvio font-bold">Asistente Nativo</td>
+                            </tr>
+                            <tr>
+                                <td class="py-5 px-8 text-gray-300">Analítica de Clientes</td>
+                                <td class="py-5 px-8 text-gray-500">Inexistente</td>
+                                <td class="py-5 px-8 text-nuvio font-bold">Dashboard en Tiempo Real</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 9 — FUNCIONA PARA TU RUBRO
+             ============================================================ -->
+        <section class="slide">
+            <div class="glow"></div>
+            <div class="content-z max-w-7xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4 text-center">Multi-rubro</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-4 leading-tight text-center">Funciona <span class="text-nuvio">para tu rubro</span></h2>
+                <p class="text-center text-lg text-gray-400 mb-12 max-w-3xl mx-auto">Heladerías, parrillas, panaderías, cafeterías, restaurantes, deliverys: Nuvio se adapta con unidades de venta, sabores y variantes.</p>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🍦</div>
+                        <h4 class="font-bold text-lg mb-1">Heladerías</h4>
+                        <p class="text-gray-500 text-sm">¼kg, ½kg, 1kg + sabores múltiples.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🥩</div>
+                        <h4 class="font-bold text-lg mb-1">Parrillas</h4>
+                        <p class="text-gray-500 text-sm">Venta por kilo, cortes y guarniciones.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🥐</div>
+                        <h4 class="font-bold text-lg mb-1">Panaderías</h4>
+                        <p class="text-gray-500 text-sm">Por unidad, docena o ½ docena.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">☕</div>
+                        <h4 class="font-bold text-lg mb-1">Cafeterías</h4>
+                        <p class="text-gray-500 text-sm">Tamaños, leches, extras y combos.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🍕</div>
+                        <h4 class="font-bold text-lg mb-1">Pizzerías</h4>
+                        <p class="text-gray-500 text-sm">Tamaños, mitades y borde relleno.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🍔</div>
+                        <h4 class="font-bold text-lg mb-1">Burgers / Fast Food</h4>
+                        <p class="text-gray-500 text-sm">Combos, adicionales y promos.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🍣</div>
+                        <h4 class="font-bold text-lg mb-1">Restaurantes</h4>
+                        <p class="text-gray-500 text-sm">Carta completa con secciones e imágenes.</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-2xl border border-gray-800 text-center hover:border-nuvio/40 transition-colors">
+                        <div class="text-5xl mb-3">🛵</div>
+                        <h4 class="font-bold text-lg mb-1">Delivery</h4>
+                        <p class="text-gray-500 text-sm">Carrito + WhatsApp + zonas de envío.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 10 — DISEÑADO PARA VENDER MÁS
+             ============================================================ -->
+        <section class="slide bg-cardbg">
+            <div class="glow-purple"></div>
+            <div class="content-z max-w-7xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Conversión</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-10 leading-tight">Diseñado para <span class="text-nuvio">vender más</span></h2>
+
+                <div class="grid grid-cols-3 gap-6">
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fas fa-fire text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Promos y descuentos</h3>
+                        <p class="text-gray-400">Etiquetá productos en oferta, mostrá precio anterior tachado y % OFF.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fas fa-star text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Productos destacados</h3>
+                        <p class="text-gray-400">"Más vendido", "Nuevo", "Recomendado del chef" — empujá lo que te conviene.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fas fa-camera text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Fotos que comen con los ojos</h3>
+                        <p class="text-gray-400">Galería optimizada para mobile — cada plato vende solo.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fas fa-search text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Buscador y filtros</h3>
+                        <p class="text-gray-400">Cliente encuentra lo que quiere en 2 segundos. Menos abandono.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fab fa-whatsapp text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Carrito → WhatsApp</h3>
+                        <p class="text-gray-400">Pedido pre-formateado: nombre, items, totales, dirección. Cero fricción.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800">
+                        <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center mb-5 text-nuvio"><i class="fas fa-paint-brush text-xl"></i></div>
+                        <h3 class="text-xl font-bold mb-2">Tu identidad de marca</h3>
+                        <p class="text-gray-400">Logo, colores, dark mode. Tu carta no parece "una más".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 11 — POR QUÉ NUVIO: LO QUE NO TIENE LA COMPETENCIA
+             ============================================================ -->
+        <section class="slide">
+            <div class="glow"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Por qué Nuvio</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-10 leading-tight">Lo que <span class="text-nuvio">no tiene</span> la competencia</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fas fa-bolt text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">Editor Masivo real</h3>
+                        </div>
+                        <p class="text-gray-400">No es un Excel disfrazado: seleccionás 50 productos y subís precios con un click.</p>
+                    </div>
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fas fa-robot text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">IA nativa, no agregada</h3>
+                        </div>
+                        <p class="text-gray-400">Asistente del panel + mesero virtual integrados desde el día 1, no como add-on.</p>
+                    </div>
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fas fa-chart-pie text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">Analítica accionable</h3>
+                        </div>
+                        <p class="text-gray-400">Productos vistos vs. comprados, abandono de carrito, picos por hora.</p>
+                    </div>
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fas fa-cubes text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">Variantes ilimitadas</h3>
+                        </div>
+                        <p class="text-gray-400">Tamaños, sabores, extras, mitades. Modelo de datos pensado para gastronomía argentina.</p>
+                    </div>
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fab fa-whatsapp text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">WhatsApp formateado</h3>
+                        </div>
+                        <p class="text-gray-400">Pedido llega listo para preparar, con totales, dirección y modalidad.</p>
+                    </div>
+                    <div class="bg-cardbg p-7 rounded-2xl border-2 border-nuvio/30">
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="bg-nuvio/10 w-12 h-12 rounded-lg flex items-center justify-center text-nuvio"><i class="fas fa-rocket text-xl"></i></div>
+                            <h3 class="text-2xl font-bold">Setup en 5 minutos</h3>
+                        </div>
+                        <p class="text-gray-400">Importás Excel o cargás manual. Listo para vender el mismo día.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 12 — EL IMPACTO: RESULTADOS QUE VAS A VER
+             ============================================================ -->
+        <section class="slide bg-cardbg">
+            <div class="glow-bottom"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">El impacto</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-12 leading-tight">Resultados que <span class="text-nuvio">vas a ver</span></h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">+30%</div>
+                        <h4 class="text-lg font-bold mb-2">Ticket promedio</h4>
+                        <p class="text-gray-400 text-sm">Sugerencias, productos destacados y promos visibles aumentan el carrito.</p>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">−2 hs</div>
+                        <h4 class="text-lg font-bold mb-2">Por mes en gestión</h4>
+                        <p class="text-gray-400 text-sm">Editor masivo + IA: dejás de tocar el menú producto por producto.</p>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">24/7</div>
+                        <h4 class="text-lg font-bold mb-2">Atención sin parar</h4>
+                        <p class="text-gray-400 text-sm">Mesero virtual responde dudas mientras tu equipo cocina y atiende mesa.</p>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">−40%</div>
+                        <h4 class="text-lg font-bold mb-2">Errores de pedido</h4>
+                        <p class="text-gray-400 text-sm">El cliente arma el pedido en pantalla. Llega claro, sin "creo que era…".</p>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">$0</div>
+                        <h4 class="text-lg font-bold mb-2">Reimpresión de cartas</h4>
+                        <p class="text-gray-400 text-sm">Cambiás precios en el panel, no en la imprenta.</p>
+                    </div>
+                    <div class="bg-darkbg p-8 rounded-2xl border border-nuvio/20 text-center">
+                        <div class="text-5xl md:text-6xl font-extrabold text-nuvio mb-2">100%</div>
+                        <h4 class="text-lg font-bold mb-2">Visibilidad de datos</h4>
+                        <p class="text-gray-400 text-sm">Sabés qué se mira, qué se compra y dónde se cae la conversión.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 13 — PLANES Y PRECIOS  (cierre 1/3)
+             ============================================================ -->
+        <section class="slide">
+            <div class="glow-bottom"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Planes</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-10 leading-tight">Elegí el plan que <span class="text-nuvio">arranca con vos</span></h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-cardbg p-8 rounded-2xl border border-gray-800 flex flex-col">
+                        <h3 class="text-2xl font-bold mb-1">Básico</h3>
+                        <p class="text-gray-500 text-sm mb-6">Empezá a vender ya</p>
+                        <div class="text-4xl font-extrabold mb-1">100 <span class="text-base font-normal text-gray-500">productos</span></div>
+                        <p class="text-gray-400 mb-6 text-sm">Ideal para locales pequeños y cartas acotadas.</p>
+                        <ul class="space-y-2 text-gray-400 text-sm flex-1">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Menú público + carrito WhatsApp</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Categorías, secciones y promos</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> QR + link compartible</li>
+                        </ul>
+                    </div>
+                    <div class="bg-cardbg p-8 rounded-2xl border-2 border-nuvio/40 flex flex-col relative overflow-hidden">
+                        <div class="absolute top-0 right-0 bg-nuvio text-black text-xs font-bold px-3 py-1 rounded-bl-lg">RECOMENDADO</div>
+                        <h3 class="text-2xl font-bold mb-1">Profesional</h3>
+                        <p class="text-gray-500 text-sm mb-6">El que elige el 80%</p>
+                        <div class="text-4xl font-extrabold mb-1">300 <span class="text-base font-normal text-gray-500">productos</span></div>
+                        <p class="text-gray-400 mb-6 text-sm">Suma analítica, editor masivo y mesero virtual.</p>
+                        <ul class="space-y-2 text-gray-400 text-sm flex-1">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Todo lo del plan Básico</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Editor masivo + analítica</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Mesero virtual 24/7</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Pedidos con estados</li>
+                        </ul>
+                    </div>
+                    <div class="bg-cardbg p-8 rounded-2xl border border-gray-800 flex flex-col">
+                        <h3 class="text-2xl font-bold mb-1">Premium</h3>
+                        <p class="text-gray-500 text-sm mb-6">Cadenas y multi-rubro</p>
+                        <div class="text-4xl font-extrabold mb-1">1.000 <span class="text-base font-normal text-gray-500">productos</span></div>
+                        <p class="text-gray-400 mb-6 text-sm">Para operaciones grandes con catálogo extenso.</p>
+                        <ul class="space-y-2 text-gray-400 text-sm flex-1">
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Todo lo del plan Profesional</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Asistente IA del panel completo</li>
+                            <li class="flex items-start gap-2"><i class="fas fa-check text-nuvio mt-1"></i> Soporte prioritario</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 14 — IMPLEMENTACIÓN  (cierre 2/3)
+             ============================================================ -->
+        <section class="slide bg-cardbg">
+            <div class="glow"></div>
+            <div class="content-z max-w-6xl mx-auto w-full">
+                <p class="text-sm font-bold tracking-[0.3em] text-nuvio uppercase mb-4">Implementación</p>
+                <h2 class="text-5xl md:text-6xl font-extrabold tracking-tight mb-10 leading-tight">En vivo <span class="text-nuvio">en menos de 5 minutos</span></h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800 relative">
+                        <div class="text-7xl font-extrabold text-nuvio/10 absolute top-2 right-4 leading-none">1</div>
+                        <h4 class="font-bold text-xl mb-2 relative">Cargás tu negocio</h4>
+                        <p class="text-gray-400 text-sm relative">Logo, colores, horarios y WhatsApp. Tu identidad lista.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800 relative">
+                        <div class="text-7xl font-extrabold text-nuvio/10 absolute top-2 right-4 leading-none">2</div>
+                        <h4 class="font-bold text-xl mb-2 relative">Importás productos</h4>
+                        <p class="text-gray-400 text-sm relative">Excel, manual o asistido por IA. Descripciones generadas solas.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-gray-800 relative">
+                        <div class="text-7xl font-extrabold text-nuvio/10 absolute top-2 right-4 leading-none">3</div>
+                        <h4 class="font-bold text-xl mb-2 relative">Compartís el QR</h4>
+                        <p class="text-gray-400 text-sm relative">Mesa, vidriera, redes. NFC opcional para 1 toque.</p>
+                    </div>
+                    <div class="bg-darkbg p-7 rounded-2xl border border-nuvio/30 relative">
+                        <div class="text-7xl font-extrabold text-nuvio/20 absolute top-2 right-4 leading-none">4</div>
+                        <h4 class="font-bold text-xl mb-2 relative text-nuvio">Empezás a vender</h4>
+                        <p class="text-gray-300 text-sm relative">Pedidos llegan a tu WhatsApp con todos los datos.</p>
+                    </div>
+                </div>
+
+                <p class="text-center text-gray-500 mt-12 text-sm">Onboarding asistido + soporte por WhatsApp incluido.</p>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             SLIDE 15 — CIERRE / CTA  (cierre 3/3)
+             ============================================================ -->
+        <section class="slide">
+            <div class="glow"></div>
+            <div class="glow-bottom"></div>
+            <div class="content-z flex flex-col items-center justify-center text-center h-full max-w-4xl mx-auto">
+                <img src="Nuvio-350-x-350-px-.webp" onerror="this.src='https://placehold.co/200x200/18181b/deff9a?text=NUVIO'" alt="Nuvio Logo" class="w-32 h-32 object-contain rounded-full mb-8 border-4 border-nuvio/20 p-2">
+                <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 leading-tight">
+                    ¿Lo <span class="text-nuvio">probamos juntos</span>?
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-400 font-light max-w-2xl border-t border-gray-800 pt-6 mb-10">
+                    Te montamos tu menú con tus productos reales. Si no te enamora en 7 días, no pagás.
+                </p>
+                <div class="flex flex-col md:flex-row gap-4 items-center">
+                    <a href="https://wa.me/" class="bg-nuvio text-black font-bold px-8 py-4 rounded-xl hover:bg-white transition-colors flex items-center gap-3 text-lg">
+                        <i class="fab fa-whatsapp text-2xl"></i> Hablar por WhatsApp
+                    </a>
+                    <a href="https://nuviostudio.com/" class="border border-gray-700 text-white font-semibold px-8 py-4 rounded-xl hover:border-nuvio hover:text-nuvio transition-colors flex items-center gap-3 text-lg">
+                        <i class="fas fa-globe"></i> nuviostudio.com
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slider = document.getElementById('slider');
+        const totalSlides = document.querySelectorAll('.slide').length;
+
+        function goToSlide(idx) {
+            currentSlide = Math.max(0, Math.min(totalSlides - 1, idx));
+            slider.style.transform = `translateX(-${currentSlide * 100}vw)`;
+        }
+        function nextSlide() { goToSlide(currentSlide + 1); }
+        function prevSlide() { goToSlide(currentSlide - 1); }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    </script>
+</body>
+</html>

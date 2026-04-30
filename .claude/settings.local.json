@@ -3,7 +3,10 @@
     "allow": [
       "Bash(npm install:*)",
       "Bash(npx tsc *)",
-      "Bash(curl -s http://localhost:3001/api/menu/restaurante-luis -o /dev/null -w \"%{http_code}\")"
+      "Bash(curl -s http://localhost:3001/api/menu/restaurante-luis -o /dev/null -w \"%{http_code}\")",
+      "Bash(git -C \"c:/Users/Tu vieja breoooo/Desktop/app\" show 7a05a50:propuesta.html)",
+      "Bash(git -C \"c:/Users/Tu vieja breoooo/Desktop/app\" log --all --oneline -- propuesta.html)",
+      "Bash(git -C \"c:/Users/Tu vieja breoooo/Desktop/app\" log --all --oneline)"
     ]
   }
 }

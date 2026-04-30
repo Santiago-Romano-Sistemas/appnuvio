@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 
-const SLIDE_COUNT = 13;
+const SLIDE_COUNT = 15;
 
 type Theme = "dark" | "light";
 
@@ -378,6 +378,13 @@ export default function PropuestaPage() {
           .extra-service { grid-template-columns: 1fr !important; text-align: center; }
         }
 
+        /* Tabla benchmark — scroll horizontal en mobile sin romper layout */
+        .bench-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .bench-wrap table { min-width: 600px; }
+        @media (max-width: 640px) {
+          .bench-wrap th, .bench-wrap td { padding: 0.85rem 1rem !important; font-size: 0.85rem !important; }
+        }
+
         @media print {
           @page { size: landscape; margin: 0; }
 
@@ -534,103 +541,53 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 4 — DEMO VISUAL */}
+        {/* SLIDE 4 — DIFERENCIAL CRÍTICO: EDITOR MASIVO vs. INFLACIÓN */}
         <section className="slide" style={{ background: bgAlt }}>
+          <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2rem" }}>
-              <span className="section-eyebrow">Demo</span>
-              <h2 className="section-title">Así se ve tu negocio en Nuvio</h2>
+              <span className="section-eyebrow">Diferencial crítico</span>
+              <h2 className="section-title">
+                Subí precios por inflación en <span className="grad-text">1 click</span>
+              </h2>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)", gap: "2.5rem", alignItems: "center" }} className="demo-grid">
-              <div style={{ display: "flex", justifyContent: "center", position: "relative" }}>
-                <div style={{ position: "absolute", inset: 0, background: "rgba(99,102,241,0.18)", filter: "blur(100px)", borderRadius: "50%" }} />
-                <img
-                  src="/mockup-cel.png"
-                  alt="Menú público en celular"
-                  style={{ position: "relative", zIndex: 2, maxWidth: 300, width: "100%", height: "auto", filter: "drop-shadow(0 30px 80px rgba(99,102,241,0.25))" }}
-                />
-                <div style={{ position: "absolute", right: -10, bottom: 60, background: "#fff", color: "#000", padding: "0.9rem", borderRadius: "0.75rem", boxShadow: "0 20px 40px rgba(0,0,0,0.3)", maxWidth: 220, borderLeft: "4px solid #22c55e", zIndex: 3 }} className="floating-msg">
-                  <p style={{ fontWeight: 700, fontSize: "0.75rem", margin: 0, color: "#16a34a" }}>📱 Pedido entrante</p>
-                  <p style={{ fontSize: "0.7rem", color: "#525252", marginTop: 4, lineHeight: 1.4 }}>"Hola! 1 Pizza + 1 Hamburguesa. Total: $5.700"</p>
-                </div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-                <img
-                  src="/mockup-laptop.png"
-                  alt="Dashboard de Nuvio"
-                  style={{ width: "100%", height: "auto", borderRadius: "1rem", boxShadow: isDark ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.15)" }}
-                />
-                <div>
-                  <h3 style={{ fontSize: "1.5rem", fontWeight: 800, color: accent, marginBottom: "0.5rem" }}>Todo bajo control</h3>
-                  <p style={{ color: textMuted, fontSize: "1rem", lineHeight: 1.6 }}>
-                    Mientras el cliente navega tu menú, vos gestionás catálogo, promociones y métricas desde un panel premium.
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: "2.5rem", alignItems: "center" }} className="bulk-grid">
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <p style={{ color: text, fontSize: "1.1rem", lineHeight: 1.6 }}>
+                  Editor Masivo vs. Inflación. Olvidate de editar producto por producto: seleccioná todo, aplicá un <strong style={{ color: accent }}>+15%</strong> con redondeo inteligente, y listo.
+                </p>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+                  <li className="check-li"><span>Ajuste de precios con porcentaje positivo o negativo.</span></li>
+                  <li className="check-li"><span>Redondeo automático al $10, $50 o $100 más cercano.</span></li>
+                  <li className="check-li"><span>Activar, desactivar o mover de categoría en bloque.</span></li>
+                  <li className="check-li"><span>Importación masiva desde Excel: 100 productos en 2 minutos.</span></li>
+                </ul>
+                <div style={{ padding: "1rem 1.25rem", borderRadius: "0.75rem", background: isDark ? "rgba(99,102,241,0.08)" : "rgba(99,102,241,0.05)", border: `1px solid ${isDark ? "rgba(99,102,241,0.25)" : "rgba(99,102,241,0.15)"}` }}>
+                  <p style={{ fontSize: "0.9rem", color: accent, margin: 0 }}>
+                    ⚡ Lo que antes te llevaba <strong>una tarde</strong>, ahora son <strong>30 segundos</strong>.
                   </p>
                 </div>
               </div>
+              <div style={{ position: "relative" }}>
+                <div style={{ position: "absolute", inset: 0, background: "rgba(99,102,241,0.15)", filter: "blur(100px)", borderRadius: "50%" }} />
+                <img
+                  src="/dashboard-bulk.png"
+                  alt="Editor masivo"
+                  style={{ position: "relative", zIndex: 2, width: "100%", height: "auto", borderRadius: "1rem", boxShadow: isDark ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.15)", border: `1px solid ${cardBorder}` }}
+                />
+              </div>
             </div>
           </div>
         </section>
 
-        {/* SLIDE 5 — ECOSISTEMA / FEATURES */}
+        {/* SLIDE 5 — INNOVACIÓN: IA APLICADA (ASISTENTE IA DEL PANEL) */}
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
-            <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
-              <span className="section-eyebrow">Ecosistema</span>
-              <h2 className="section-title">
-                Diseñado para <span className="grad-text">vender más</span>
-              </h2>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.5rem" }}>
-              <div className="feature-card">
-                <div className="icon-box" style={{ background: "rgba(99,102,241,0.1)" }}>👤</div>
-                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "1.25rem" }}>Para tu cliente</h3>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  <li className="check-li"><span>Menú con tu identidad: logo, colores y modo claro u oscuro.</span></li>
-                  <li className="check-li"><span>Carrito con envío directo a WhatsApp.</span></li>
-                  <li className="check-li"><span>Buscador y filtros por etiqueta, oferta y destacados.</span></li>
-                  <li className="check-li"><span>Horarios y ubicación con Google Maps embebido.</span></li>
-                  <li className="check-li"><span>Sistema de reseñas que genera prueba social y motiva el consumo.</span></li>
-                  <li className="check-li"><span>Mozo Virtual con IA que responde dudas del menú las 24 horas.</span></li>
-                </ul>
-              </div>
-              <div className="feature-card highlight" style={{ position: "relative" }}>
-                <div style={{ position: "absolute", top: -12, right: 16, background: accentGradient, color: "#fff", fontSize: "0.65rem", fontWeight: 800, padding: "0.3rem 0.7rem", borderRadius: 999, letterSpacing: "0.05em" }}>CORE</div>
-                <div className="icon-box" style={{ background: "rgba(99,102,241,0.15)" }}>🏪</div>
-                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "1.25rem" }}>Para vos</h3>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  <li className="check-li"><span>Cargá cientos de productos con foto, descripción y etiquetas.</span></li>
-                  <li className="check-li"><span>Editor masivo para ajustar toda la carta en un solo clic.</span></li>
-                  <li className="check-li"><span>Variantes de tamaño y cocción, más sabores para heladería.</span></li>
-                  <li className="check-li"><span>Promociones por porcentaje o monto fijo, con fechas y alcance.</span></li>
-                  <li className="check-li"><span>Historial de pedidos con estados Nuevo, Listo y Cancelado.</span></li>
-                  <li className="check-li"><span>Editás todo desde el celular, la tablet o la computadora.</span></li>
-                </ul>
-              </div>
-              <div className="feature-card">
-                <div className="icon-box" style={{ background: "rgba(139,92,246,0.12)" }}>🤖</div>
-                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.4rem" }}>Inteligencia artificial</h3>
-                <p style={{ fontSize: "0.9rem", color: textMuted, marginBottom: "1.25rem" }}>Te ahorra horas de trabajo manual.</p>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  <li className="check-li"><span>Asistente IA en el panel: le decís "subí 10% las pizzas" y lo hace por vos.</span></li>
-                  <li className="check-li"><span>Carga inicial por Excel: 100 productos en 2 minutos.</span></li>
-                  <li className="check-li"><span>Analítica para tomar mejores decisiones de venta.</span></li>
-                  <li className="check-li"><span>SEO y Open Graph para que tu link se vea premium en redes.</span></li>
-                  <li className="check-li"><span>QR personalizable con tu logo en formato PNG o SVG.</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SLIDE 6 — ASISTENTE IA */}
-        <section className="slide" style={{ background: bgAlt }}>
-          <div className="glow-tr" />
-          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2rem" }}>
-              <span className="section-eyebrow">Inteligencia artificial</span>
+              <span className="section-eyebrow">Innovación</span>
               <h2 className="section-title">
-                Mozo Virtual <span className="grad-text">24/7</span> en tu menú
+                Asistente Virtual <span className="grad-text">24/7</span> en tu panel
               </h2>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: "2.5rem", alignItems: "center" }} className="ia-grid">
@@ -643,26 +600,128 @@ export default function PropuestaPage() {
                 />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                <h3 style={{ fontSize: "1.6rem", fontWeight: 800, color: text, lineHeight: 1.2 }}>
+                  Asistente IA del Panel
+                </h3>
                 <p style={{ color: text, fontSize: "1.1rem", lineHeight: 1.6 }}>
-                  Tus clientes preguntan, el <strong style={{ color: accent }}>Mozo Virtual responde</strong>. Conoce tu menú entero, los ingredientes, los horarios y hasta calcula precios por kilo.
+                  Gestioná tu catálogo <strong style={{ color: accent }}>hablando</strong>. Le decís <em>"Subí 10% las pizzas"</em> o <em>"Creá una descripción gourmet para este postre"</em> y la IA lo hace por vos.
                 </p>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  <li className="check-li"><span>"¿Tienen algo sin gluten?" → lo recomienda en el momento.</span></li>
-                  <li className="check-li"><span>"¿Cuánto sale medio kilo?" → calcula con tus precios reales.</span></li>
-                  <li className="check-li"><span>"¿A qué hora abren los domingos?" → consulta tus horarios.</span></li>
-                  <li className="check-li"><span>No depende de vos: vende también cuando dormís.</span></li>
+                  <li className="check-li"><span>Bulk pricing y reorganización por lenguaje natural.</span></li>
+                  <li className="check-li"><span>Generación automática de descripciones que venden.</span></li>
+                  <li className="check-li"><span>Auditoría del menú: detecta huecos y oportunidades.</span></li>
+                  <li className="check-li"><span>Sugerencias de combos y promos basadas en tu catálogo real.</span></li>
                 </ul>
-                <div style={{ padding: "1rem 1.25rem", borderRadius: "0.75rem", background: isDark ? "rgba(139,92,246,0.08)" : "rgba(139,92,246,0.05)", border: `1px solid ${isDark ? "rgba(139,92,246,0.25)" : "rgba(139,92,246,0.15)"}` }}>
-                  <p style={{ fontSize: "0.9rem", color: text, margin: 0 }}>
-                    💡 También tenés un <strong>Asistente IA en el panel</strong>: le decís "subí 10% el precio de las pizzas" y lo hace solo.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* SLIDE 7 — CASOS DE USO / RUBROS */}
+        {/* SLIDE 6 — MOZO VIRTUAL 24/7 (en el menú público) */}
+        <section className="slide" style={{ background: bgAlt }}>
+          <div className="glow-tr" />
+          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
+            <div style={{ marginBottom: "2rem" }}>
+              <span className="section-eyebrow">Mozo virtual</span>
+              <h2 className="section-title">
+                Mesero Virtual <span className="grad-text">24/7</span>
+              </h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr)", gap: "2rem", alignItems: "center" }} className="ia-grid">
+              <div style={{ position: "relative" }}>
+                <div style={{ position: "absolute", inset: 0, background: "rgba(99,102,241,0.18)", filter: "blur(140px)", borderRadius: "50%" }} />
+                <img
+                  src="/menu-ejemplo.png"
+                  alt="Mesero virtual integrado en el menú público"
+                  style={{ position: "relative", zIndex: 2, width: "100%", height: "auto", maxHeight: "min(88vh, 900px)", objectFit: "contain", borderRadius: "1rem", boxShadow: isDark ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.15)", border: `1px solid ${cardBorder}` }}
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <p style={{ color: text, fontSize: "1.05rem", lineHeight: 1.6 }}>
+                  Integrado en tu menú, responde dudas sobre <strong style={{ color: accent }}>ingredientes, alergias y sugerencias del día</strong> sin interrumpir a tu personal.
+                </p>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                  <li className="check-li"><span>"¿Tienen algo sin gluten?" → lo recomienda en el momento.</span></li>
+                  <li className="check-li"><span>"¿Cuánto sale medio kilo?" → calcula con tus precios reales.</span></li>
+                  <li className="check-li"><span>"¿A qué hora abren los domingos?" → consulta tus horarios.</span></li>
+                  <li className="check-li"><span>No depende de vos: vende también cuando dormís.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SLIDE 7 — GESTIÓN: CENTRO DE CONTROL */}
+        <section className="slide">
+          <div className="glow-c" />
+          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
+            <div style={{ marginBottom: "2rem" }}>
+              <span className="section-eyebrow">Gestión</span>
+              <h2 className="section-title">
+                El <span className="grad-text">Centro de Control</span> de tu negocio
+              </h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.4fr) minmax(0, 1fr)", gap: "2.5rem", alignItems: "center" }} className="ia-grid">
+              <div style={{ position: "relative" }}>
+                <div style={{ position: "absolute", inset: 0, background: "rgba(99,102,241,0.15)", filter: "blur(100px)", borderRadius: "50%" }} />
+                <img
+                  src="/panel-estadistica.png"
+                  alt="Panel de estadísticas Nuvio"
+                  style={{ position: "relative", zIndex: 2, width: "100%", height: "auto", borderRadius: "1rem", boxShadow: isDark ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.15)", border: `1px solid ${cardBorder}` }}
+                />
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <p style={{ color: text, fontSize: "1.1rem", lineHeight: 1.6 }}>
+                  <strong style={{ color: accent }}>Analítica de negocio real</strong>. Nuvio te muestra qué productos son los más vistos y en qué momento abandonan el carrito. Tomá decisiones basadas en datos, no en intuiciones.
+                </p>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+                  <li className="check-li"><span>Productos top y abandono de carrito en tiempo real.</span></li>
+                  <li className="check-li"><span>Control de stock: si se agota, se oculta solo del menú.</span></li>
+                  <li className="check-li"><span>Pedidos con estados: <strong>Nuevo</strong> → <strong>Preparando</strong> → <strong>Entregado</strong>.</span></li>
+                  <li className="check-li"><span>Picos por hora y día para planear mejor la operación.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SLIDE 8 — ANÁLISIS COMPARATIVO (BENCHMARK) */}
+        <section className="slide" style={{ background: bgAlt }}>
+          <div className="glow-bl" />
+          <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
+            <div style={{ marginBottom: "2.5rem" }}>
+              <span className="section-eyebrow">Análisis comparativo</span>
+              <h2 className="section-title">Benchmark de Mercado</h2>
+            </div>
+            <div className="bench-wrap" style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: "1.25rem", backdropFilter: "blur(10px)" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ borderBottom: `2px solid ${isDark ? "rgba(16,185,129,0.4)" : "rgba(16,185,129,0.3)"}` }}>
+                    <th style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.02em" }}>Característica</th>
+                    <th style={{ padding: "1.25rem 2rem", color: textMuted, fontWeight: 700, fontSize: "1rem" }}>Carta PDF / Física</th>
+                    <th style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 800, fontSize: "1rem" }}>Nuvio Studio</th>
+                  </tr>
+                </thead>
+                <tbody style={{ fontSize: "1rem" }}>
+                  {[
+                    { f: "Actualización de Precios", o: "Lenta / Costosa", n: "Instantánea (Bulk Edit)" },
+                    { f: "Tecnología de Acceso", o: "Sólo QR / Papel", n: "QR + NFC + Link" },
+                    { f: "Inteligencia Artificial", o: "No disponible", n: "Asistente Nativo" },
+                    { f: "Analítica de Clientes", o: "Inexistente", n: "Dashboard en Tiempo Real" },
+                  ].map((row, i, arr) => (
+                    <tr key={row.f} style={{ borderBottom: i === arr.length - 1 ? "none" : `1px solid ${cardBorder}` }}>
+                      <td style={{ padding: "1.25rem 2rem", color: text, fontWeight: 500 }}>{row.f}</td>
+                      <td style={{ padding: "1.25rem 2rem", color: textDim }}>{row.o}</td>
+                      <td style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 700 }}>{row.n}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* SLIDE 9 — FUNCIONA PARA TU RUBRO */}
         <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -693,8 +752,60 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 8 — DIFERENCIALES (POR QUÉ NUVIO) */}
+        {/* SLIDE 10 — DISEÑADO PARA VENDER MÁS (Ecosistema/Features) */}
         <section className="slide" style={{ background: bgAlt }}>
+          <div className="glow-tr" />
+          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
+            <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
+              <span className="section-eyebrow">Ecosistema</span>
+              <h2 className="section-title">
+                Diseñado para <span className="grad-text">vender más</span>
+              </h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.5rem" }}>
+              <div className="feature-card">
+                <div className="icon-box" style={{ background: "rgba(99,102,241,0.1)" }}>👤</div>
+                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "1.25rem" }}>Para tu cliente</h3>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+                  <li className="check-li"><span>Menú con tu identidad: logo, colores y modo claro u oscuro.</span></li>
+                  <li className="check-li"><span>Carrito con envío directo a WhatsApp.</span></li>
+                  <li className="check-li"><span>Buscador y filtros por etiqueta, oferta y destacados.</span></li>
+                  <li className="check-li"><span>Horarios y ubicación con Google Maps embebido.</span></li>
+                  <li className="check-li"><span>Sistema de reseñas que genera prueba social y motiva el consumo.</span></li>
+                  <li className="check-li"><span>Mozo Virtual con IA que responde dudas del menú las 24 horas.</span></li>
+                </ul>
+              </div>
+              <div className="feature-card highlight" style={{ position: "relative" }}>
+                <div style={{ position: "absolute", top: -12, right: 16, background: accentGradient, color: "#fff", fontSize: "0.65rem", fontWeight: 800, padding: "0.3rem 0.7rem", borderRadius: 999, letterSpacing: "0.05em" }}>CORE</div>
+                <div className="icon-box" style={{ background: "rgba(99,102,241,0.15)" }}>🏪</div>
+                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "1.25rem" }}>Para vos</h3>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+                  <li className="check-li"><span>Cargá cientos de productos con foto, descripción y etiquetas.</span></li>
+                  <li className="check-li"><span>Editor masivo para ajustar toda la carta en un solo click.</span></li>
+                  <li className="check-li"><span>Variantes de tamaño y cocción, más sabores para heladería.</span></li>
+                  <li className="check-li"><span>Promociones por porcentaje o monto fijo, con fechas y alcance.</span></li>
+                  <li className="check-li"><span>Historial de pedidos con estados Nuevo, Listo y Cancelado.</span></li>
+                  <li className="check-li"><span>Editás todo desde el celular, la tablet o la computadora.</span></li>
+                </ul>
+              </div>
+              <div className="feature-card">
+                <div className="icon-box" style={{ background: "rgba(139,92,246,0.12)" }}>🤖</div>
+                <h3 style={{ fontSize: "1.5rem", fontWeight: 800, marginBottom: "0.4rem" }}>Inteligencia artificial</h3>
+                <p style={{ fontSize: "0.9rem", color: textMuted, marginBottom: "1.25rem" }}>Te ahorra horas de trabajo manual.</p>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
+                  <li className="check-li"><span>Asistente IA en el panel: le decís "subí 10% las pizzas" y lo hace por vos.</span></li>
+                  <li className="check-li"><span>Carga inicial por Excel: 100 productos en 2 minutos.</span></li>
+                  <li className="check-li"><span>Analítica para tomar mejores decisiones de venta.</span></li>
+                  <li className="check-li"><span>SEO y Open Graph para que tu link se vea premium en redes.</span></li>
+                  <li className="check-li"><span>QR personalizable con tu logo en formato PNG o SVG.</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SLIDE 11 — POR QUÉ NUVIO: LO QUE NO TIENE LA COMPETENCIA */}
+        <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
@@ -724,8 +835,8 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 9 — STATS / IMPACTO */}
-        <section className="slide">
+        {/* SLIDE 12 — EL IMPACTO: RESULTADOS QUE VAS A VER */}
+        <section className="slide" style={{ background: bgAlt }}>
           <div className="glow-c" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%", textAlign: "center" }}>
             <div style={{ marginBottom: "3rem" }}>
@@ -750,46 +861,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 10 — EDITOR MASIVO */}
-        <section className="slide" style={{ background: bgAlt }}>
-          <div className="glow-bl" />
-          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
-            <div style={{ marginBottom: "2rem" }}>
-              <span className="section-eyebrow">Editor masivo</span>
-              <h2 className="section-title">
-                Subí precios por inflación en <span className="grad-text">1 clic</span>
-              </h2>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: "2.5rem", alignItems: "center" }} className="bulk-grid">
-              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                <p style={{ color: text, fontSize: "1.1rem", lineHeight: 1.6 }}>
-                  Olvidate de editar producto por producto. Seleccioná todo, aplicá un <strong style={{ color: accent }}>+15%</strong> con redondeo inteligente, y listo.
-                </p>
-                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  <li className="check-li"><span>Ajuste de precios con porcentaje positivo o negativo.</span></li>
-                  <li className="check-li"><span>Redondeo automático al $10, $50 o $100 más cercano.</span></li>
-                  <li className="check-li"><span>Activar, desactivar o mover de categoría en bloque.</span></li>
-                  <li className="check-li"><span>Importación masiva desde Excel: 100 productos en 2 minutos.</span></li>
-                </ul>
-                <div style={{ padding: "1rem 1.25rem", borderRadius: "0.75rem", background: isDark ? "rgba(99,102,241,0.08)" : "rgba(99,102,241,0.05)", border: `1px solid ${isDark ? "rgba(99,102,241,0.25)" : "rgba(99,102,241,0.15)"}` }}>
-                  <p style={{ fontSize: "0.9rem", color: accent, margin: 0 }}>
-                    ⚡ Lo que antes te llevaba <strong>una tarde</strong>, ahora son <strong>30 segundos</strong>.
-                  </p>
-                </div>
-              </div>
-              <div style={{ position: "relative" }}>
-                <div style={{ position: "absolute", inset: 0, background: "rgba(99,102,241,0.15)", filter: "blur(100px)", borderRadius: "50%" }} />
-                <img
-                  src="/dashboard-bulk.png"
-                  alt="Editor masivo"
-                  style={{ position: "relative", zIndex: 2, width: "100%", height: "auto", borderRadius: "1rem", boxShadow: isDark ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.15)", border: `1px solid ${cardBorder}` }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SLIDE 11 — CÓMO FUNCIONA */}
+        {/* SLIDE 13 — CÓMO FUNCIONA */}
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -839,7 +911,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 12 — PLANES */}
+        {/* SLIDE 14 — PLANES */}
         <section className="slide" style={{ background: bgAlt }}>
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
@@ -901,7 +973,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 13 — CIERRE */}
+        {/* SLIDE 15 — CIERRE */}
         <section className="slide">
           <div className="glow-tr" />
           <div className="glow-bl" />
