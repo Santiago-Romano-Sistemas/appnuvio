@@ -46,6 +46,8 @@ export async function createPreapproval({ businessId, businessName, plan, cycle,
     status: "pending",
   };
 
+  if (payerEmail) body.payer_email = payerEmail;
+
   const result = await preapproval.create({ body });
   return result;
 }
@@ -76,6 +78,8 @@ export async function createPreapprovalGeneric({ externalReference, reason, amou
     external_reference: externalReference,
     status: "pending",
   };
+
+  if (payerEmail) body.payer_email = payerEmail;
 
   return preapproval.create({ body });
 }
