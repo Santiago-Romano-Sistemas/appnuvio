@@ -46,10 +46,6 @@ export async function createPreapproval({ businessId, businessName, plan, cycle,
     status: "pending",
   };
 
-  const isProduction = process.env.NODE_ENV === "production";
-  const effectivePayerEmail = isProduction ? payerEmail : (process.env.MP_TEST_PAYER_EMAIL || payerEmail);
-  if (effectivePayerEmail) body.payer_email = effectivePayerEmail;
-
   const result = await preapproval.create({ body });
   return result;
 }
@@ -80,10 +76,6 @@ export async function createPreapprovalGeneric({ externalReference, reason, amou
     external_reference: externalReference,
     status: "pending",
   };
-
-  const isProduction = process.env.NODE_ENV === "production";
-  const effectivePayerEmail = isProduction ? payerEmail : (process.env.MP_TEST_PAYER_EMAIL || payerEmail);
-  if (effectivePayerEmail) body.payer_email = effectivePayerEmail;
 
   return preapproval.create({ body });
 }
