@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 
-const SLIDE_COUNT = 15;
+const SLIDE_COUNT = 12;
 
 type Theme = "dark" | "light";
 
@@ -40,7 +40,6 @@ export default function PropuestaPage() {
   // Paleta basada en el theme principal de Nuvio (indigo-600 + emerald-500 + slate)
   const isDark = theme === "dark";
   const bg = isDark ? "#0a0c14" : "#f8fafc";
-  const bgAlt = isDark ? "#0f1220" : "#ffffff";
   const cardBg = isDark ? "rgba(255,255,255,0.03)" : "#ffffff";
   const cardBorder = isDark ? "rgba(255,255,255,0.08)" : "#e2e8f0";
   const text = isDark ? "#f1f5f9" : "#0f172a";
@@ -86,11 +85,11 @@ export default function PropuestaPage() {
           padding: clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 5vw, 5rem);
           box-sizing: border-box;
           position: relative;
-          overflow-y: auto;
-          overflow-x: hidden;
+          overflow: hidden;
           display: flex;
           flex-direction: column;
           justify-content: center;
+          align-items: center;
         }
         .slide::-webkit-scrollbar { width: 0; }
 
@@ -98,8 +97,15 @@ export default function PropuestaPage() {
           .slide {
             padding: 1.5rem 1rem;
             justify-content: flex-start;
-            padding-top: 4rem;
-            padding-bottom: 6rem;
+            padding-top: 3.5rem;
+            padding-bottom: 5rem;
+          }
+          .slide-fill {
+            position: static !important;
+            inset: unset !important;
+            width: 100% !important;
+            justify-content: flex-start !important;
+            gap: 1.5rem !important;
           }
         }
 
@@ -204,6 +210,11 @@ export default function PropuestaPage() {
           50% { transform: translateY(-12px); }
         }
         .float { animation: float 5s ease-in-out infinite; }
+
+        @keyframes chipFloat {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-6px); }
+        }
 
         .grad-text {
           background: ${accentGradient};
@@ -466,29 +477,46 @@ export default function PropuestaPage() {
           <img src="/mockup-cel.png" alt="" className="hero-mockup-left" aria-hidden="true" />
           <img src="/mockup-laptop.png" alt="" className="hero-mockup-right" aria-hidden="true" />
 
-          <div style={{ position: "relative", zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", maxWidth: 1100, margin: "0 auto", width: "100%" }}>
-            <div className="badge-glow" style={{ marginBottom: "2rem" }}>
+          <div className="slide-fill" style={{ position: "absolute", inset: "clamp(2rem, 5vw, 4.5rem) clamp(1.25rem, 5vw, 5rem)", zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", textAlign: "center" }}>
+            <div className="badge-glow">
               <span className="pulse-dot" /> NUVIO STUDIO · 2026
             </div>
             <img
               src="/nuvio-hero.png"
               alt="Nuvio"
               className="float"
-              style={{ width: 140, height: 140, objectFit: "contain", marginBottom: "2rem", filter: isDark ? "drop-shadow(0 20px 60px rgba(99,102,241,0.4))" : "drop-shadow(0 20px 60px rgba(99,102,241,0.25))" }}
+              style={{ width: "clamp(90px, 12vw, 150px)", height: "clamp(90px, 12vw, 150px)", objectFit: "contain", filter: isDark ? "drop-shadow(0 20px 60px rgba(99,102,241,0.4))" : "drop-shadow(0 20px 60px rgba(99,102,241,0.25))" }}
             />
-            <h1 style={{ fontSize: "clamp(2.5rem, 6vw, 5.5rem)", fontWeight: 900, lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: "1.5rem" }}>
+            <h1 style={{ fontSize: "clamp(2.2rem, 6vw, 5.5rem)", fontWeight: 900, lineHeight: 1.05, letterSpacing: "-0.03em", margin: 0 }}>
               El menú digital<br />
               que <span className="grad-text">vende por vos</span>.
             </h1>
-            <p style={{ fontSize: "clamp(1rem, 1.5vw, 1.4rem)", color: textMuted, fontWeight: 300, maxWidth: 720, lineHeight: 1.5, paddingTop: "1.5rem", borderTop: `1px solid ${cardBorder}` }}>
-              Carta digital + carrito por WhatsApp + analítica.<br />
-              Listo en menos de 5 minutos.
+            <p style={{ fontSize: "clamp(0.9rem, 1.4vw, 1.3rem)", color: textMuted, fontWeight: 300, maxWidth: 820, lineHeight: 1.5, paddingTop: "1.25rem", borderTop: `1px solid ${cardBorder}`, margin: 0 }}>
+              Tu carta digital + tu panel de estadísticas + tu carrito de compras
             </p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "clamp(0.4rem, 0.8vw, 0.75rem)", justifyContent: "center", maxWidth: 900 }}>
+              {[
+                { e: "🍽️", t: "Restaurante" },
+                { e: "🥖", t: "Panadería" },
+                { e: "🥩", t: "Carnicería" },
+                { e: "🥬", t: "Verdulería" },
+                { e: "🧀", t: "Fiambrería" },
+                { e: "🍦", t: "Heladería" },
+                { e: "🍰", t: "Pastelería" },
+                { e: "🏪", t: "Almacén" },
+                { e: "🍷", t: "Vinoteca" },
+                { e: "🛍️", t: "Comercios" },
+              ].map((r, i) => (
+                <span key={r.t} style={{ padding: "clamp(0.45rem, 0.8vw, 0.65rem) clamp(0.8rem, 1.2vw, 1.25rem)", borderRadius: 999, background: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.9)", border: `1px solid ${isDark ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, fontSize: "clamp(0.72rem, 0.9vw, 0.92rem)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.4rem", backdropFilter: "blur(10px)", boxShadow: isDark ? "0 4px 16px rgba(0,0,0,0.3)" : "0 4px 16px rgba(0,0,0,0.08)", animation: "chipFloat 4s ease-in-out infinite", animationDelay: `${i * 0.28}s` }}>
+                  <span style={{ fontSize: "clamp(1rem, 1.1vw, 1.15rem)" }}>{r.e}</span> {r.t}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* SLIDE 2 — EL PROBLEMA */}
-        <section className="slide" style={{ background: bgAlt }}>
+        <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2.5rem" }}>
@@ -524,7 +552,7 @@ export default function PropuestaPage() {
               <span className="grad-text">link, un QR y un chip NFC</span>.
             </h2>
             <p style={{ fontSize: "clamp(1.1rem, 2vw, 1.6rem)", color: textMuted, maxWidth: 950, margin: "0 auto", lineHeight: 1.5, fontWeight: 400 }}>
-              Tus clientes piden por <strong style={{ color: text }}>WhatsApp con un toque</strong>.<br />
+              Tus clientes piden por la <strong style={{ color: text }}>carta/catálogo online</strong>.<br />
               Vos editás todo desde tu <strong style={{ color: text }}>celular, tablet o PC</strong>.
             </p>
             <div style={{ marginTop: "3rem", display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "center" }}>
@@ -542,19 +570,19 @@ export default function PropuestaPage() {
         </section>
 
         {/* SLIDE 4 — DIFERENCIAL CRÍTICO: EDITOR MASIVO vs. INFLACIÓN */}
-        <section className="slide" style={{ background: bgAlt }}>
+        <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2rem" }}>
               <span className="section-eyebrow">Diferencial crítico</span>
               <h2 className="section-title">
-                Subí precios por inflación en <span className="grad-text">1 click</span>
+                Actualiza tu carta/catálogo por inflación en <span className="grad-text">un click</span>
               </h2>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: "2.5rem", alignItems: "center" }} className="bulk-grid">
               <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 <p style={{ color: text, fontSize: "1.1rem", lineHeight: 1.6 }}>
-                  Editor Masivo vs. Inflación. Olvidate de editar producto por producto: seleccioná todo, aplicá un <strong style={{ color: accent }}>+15%</strong> con redondeo inteligente, y listo.
+                  Editor Masivo vs. Inflación. Olvidate de editar producto por producto: seleccioná todo, aplicá un <strong style={{ color: accent }}>+15%</strong> con redondeo inteligente, y listo en un click.
                 </p>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
                   <li className="check-li"><span>Ajuste de precios con porcentaje positivo o negativo.</span></li>
@@ -618,13 +646,13 @@ export default function PropuestaPage() {
         </section>
 
         {/* SLIDE 6 — MOZO VIRTUAL 24/7 (en el menú público) */}
-        <section className="slide" style={{ background: bgAlt }}>
+        <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2rem" }}>
               <span className="section-eyebrow">Mozo virtual</span>
               <h2 className="section-title">
-                Mesero Virtual <span className="grad-text">24/7</span>
+                Mesero virtual 24/7 <span className="grad-text">para tus clientes</span>
               </h2>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.2fr) minmax(0, 1fr)", gap: "2rem", alignItems: "center" }} className="ia-grid">
@@ -685,75 +713,8 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 8 — ANÁLISIS COMPARATIVO (BENCHMARK) */}
-        <section className="slide" style={{ background: bgAlt }}>
-          <div className="glow-bl" />
-          <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
-            <div style={{ marginBottom: "2.5rem" }}>
-              <span className="section-eyebrow">Análisis comparativo</span>
-              <h2 className="section-title">Benchmark de Mercado</h2>
-            </div>
-            <div className="bench-wrap" style={{ background: cardBg, border: `1px solid ${cardBorder}`, borderRadius: "1.25rem", backdropFilter: "blur(10px)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ borderBottom: `2px solid ${isDark ? "rgba(16,185,129,0.4)" : "rgba(16,185,129,0.3)"}` }}>
-                    <th style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.02em" }}>Característica</th>
-                    <th style={{ padding: "1.25rem 2rem", color: textMuted, fontWeight: 700, fontSize: "1rem" }}>Carta PDF / Física</th>
-                    <th style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 800, fontSize: "1rem" }}>Nuvio Studio</th>
-                  </tr>
-                </thead>
-                <tbody style={{ fontSize: "1rem" }}>
-                  {[
-                    { f: "Actualización de Precios", o: "Lenta / Costosa", n: "Instantánea (Bulk Edit)" },
-                    { f: "Tecnología de Acceso", o: "Sólo QR / Papel", n: "QR + NFC + Link" },
-                    { f: "Inteligencia Artificial", o: "No disponible", n: "Asistente Nativo" },
-                    { f: "Analítica de Clientes", o: "Inexistente", n: "Dashboard en Tiempo Real" },
-                  ].map((row, i, arr) => (
-                    <tr key={row.f} style={{ borderBottom: i === arr.length - 1 ? "none" : `1px solid ${cardBorder}` }}>
-                      <td style={{ padding: "1.25rem 2rem", color: text, fontWeight: 500 }}>{row.f}</td>
-                      <td style={{ padding: "1.25rem 2rem", color: textDim }}>{row.o}</td>
-                      <td style={{ padding: "1.25rem 2rem", color: accentGreen, fontWeight: 700 }}>{row.n}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* SLIDE 9 — FUNCIONA PARA TU RUBRO */}
+        {/* SLIDE 8 — DISEÑADO PARA VENDER MÁS */}
         <section className="slide">
-          <div className="glow-bl" />
-          <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
-            <div style={{ marginBottom: "2.5rem" }}>
-              <span className="section-eyebrow">Casos de uso</span>
-              <h2 className="section-title">Funciona para tu rubro</h2>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
-              {[
-                { e: "🍽️", t: "Bar / Restaurante / Pastelería", d: "Cartas dinámicas, promos del día, pedidos por WhatsApp." },
-                { e: "🥖", t: "Panadería", d: "Mostrá productos del día, encargos con anticipación." },
-                { e: "🥩", t: "Carnicería", d: "Cortes, precios por kilo y pedidos para retirar o delivery." },
-                { e: "🥬", t: "Verdulería", d: "Productos frescos del día con precios actualizables al toque." },
-                { e: "🧀", t: "Fiambrería", d: "Variedad de cortes, precios por 100g, pedidos rápidos." },
-                { e: "🍦", t: "Heladería", d: "Sabores, cuartos kilo y combos. Tu cliente arma su pedido." },
-                { e: "🍰", t: "Pastelería / Catering", d: "Encargos con anticipación, nota personalizada del cliente." },
-                { e: "🏪", t: "Almacén / Kiosco", d: "Catálogo entero por Excel y pedidos para envío a domicilio." },
-                { e: "🍷", t: "Vinoteca", d: "Etiquetas, añadas, maridajes. Convertí curaduría en venta." },
-                { e: "🛍️", t: "Comercios generales", d: "Cualquier rubro con catálogo: el sistema se adapta." },
-              ].map((c) => (
-                <div key={c.t} className="feature-card">
-                  <div style={{ fontSize: "2rem", marginBottom: "0.6rem" }}>{c.e}</div>
-                  <h3 style={{ fontSize: "1.05rem", fontWeight: 800, marginBottom: "0.4rem", lineHeight: 1.25 }}>{c.t}</h3>
-                  <p style={{ color: textMuted, fontSize: "0.85rem", lineHeight: 1.5 }}>{c.d}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* SLIDE 10 — DISEÑADO PARA VENDER MÁS (Ecosistema/Features) */}
-        <section className="slide" style={{ background: bgAlt }}>
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
@@ -804,7 +765,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 11 — POR QUÉ NUVIO: LO QUE NO TIENE LA COMPETENCIA */}
+        {/* SLIDE 9 — POR QUÉ NUVIO: LO QUE NO TIENE LA COMPETENCIA */}
         <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
@@ -835,33 +796,8 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 12 — EL IMPACTO: RESULTADOS QUE VAS A VER */}
-        <section className="slide" style={{ background: bgAlt }}>
-          <div className="glow-c" />
-          <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%", textAlign: "center" }}>
-            <div style={{ marginBottom: "3rem" }}>
-              <span className="section-eyebrow">El impacto</span>
-              <h2 className="section-title">Resultados que vas a ver</h2>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
-              {[
-                { v: "5 min", l: "para tener tu menú online" },
-                { v: "100+", l: "productos importados desde Excel en 2 minutos" },
-                { v: "3 toques", l: "del cliente al pedido por WhatsApp" },
-                { v: "0%", l: "de comisión por venta. Siempre." },
-              ].map((s) => (
-                <div key={s.l} className="stat-card" style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", minHeight: 200 }}>
-                  <p style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.5rem)", fontWeight: 900, lineHeight: 1, marginBottom: "1rem", margin: 0 }}>
-                    <span className="grad-text">{s.v}</span>
-                  </p>
-                  <p style={{ color: textMuted, fontSize: "0.9rem", lineHeight: 1.4, marginTop: "1rem" }}>{s.l}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* SLIDE 10 — CÓMO FUNCIONA */}
 
-        {/* SLIDE 13 — CÓMO FUNCIONA */}
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -895,7 +831,7 @@ export default function PropuestaPage() {
                 <div>
                   <h3 style={{ fontSize: "1.2rem", fontWeight: 800, marginBottom: "0.5rem" }}>¿No tenés tiempo? Lo cargamos por vos</h3>
                   <p style={{ color: textMuted, fontSize: "0.92rem", lineHeight: 1.55, marginBottom: "0.75rem" }}>
-                    Servicio opcional de carga inicial profesional. Vos solo nos pasás las fotos y los datos del negocio, nosotros nos encargamos del resto.
+                    Servicio opcional de carga inicial profesional. Vos solo nos pasás el menú/catálogo y los datos del negocio, nosotros nos encargamos del resto.
                   </p>
                   <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
                     <span style={{ padding: "0.5rem 0.9rem", borderRadius: 999, background: cardBg, border: `1px solid ${cardBorder}`, fontSize: "0.85rem", fontWeight: 600 }}>
@@ -911,8 +847,8 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 14 — PLANES */}
-        <section className="slide" style={{ background: bgAlt }}>
+        {/* SLIDE 11 — PLANES */}
+        <section className="slide">
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
             <div style={{ marginBottom: "2.5rem", textAlign: "center" }}>
               <span className="section-eyebrow">Planes</span>
@@ -973,7 +909,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 15 — CIERRE */}
+        {/* SLIDE 12 — CIERRE */}
         <section className="slide">
           <div className="glow-tr" />
           <div className="glow-bl" />

@@ -111,7 +111,8 @@ app.listen(PORT, () => {
 });
 
 // Cron: limpiar cuentas PENDING sin pagar después de 7 días (corre a las 3am)
-cron.schedule("0 3 * * *", async () => {
+// Deshabilitar con CRON_ENABLED=false en el .env
+if (process.env.CRON_ENABLED !== "false") cron.schedule("0 3 * * *", async () => {
   try {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 7);
@@ -123,6 +124,12 @@ cron.schedule("0 3 * * *", async () => {
 
     let deleted = 0;
     for (const biz of stale) {
+      // No borrar al user si tiene una LinkPage (producto válido en el ecosistema)
+      const hasLinkPage = await prisma.linkPage.findFirst({
+        where: { ownerId: biz.ownerId },
+        select: { id: true },
+      });
+
       await prisma.$transaction(async (tx) => {
         await tx.orderItem.deleteMany({ where: { order: { businessId: biz.id } } });
         await tx.order.deleteMany({ where: { businessId: biz.id } });
@@ -130,12 +137,14 @@ cron.schedule("0 3 * * *", async () => {
         await tx.section.deleteMany({ where: { businessId: biz.id } });
         await tx.category.deleteMany({ where: { businessId: biz.id } });
         await tx.business.delete({ where: { id: biz.id } });
-        await tx.user.delete({ where: { id: biz.ownerId } });
+        if (!hasLinkPage) {
+          await tx.user.delete({ where: { id: biz.ownerId } });
+        }
       });
       deleted++;
     }
 
-    if (deleted > 0) console.log(`[cron] ${deleted} cuentas PENDING eliminadas`);
+    if (deleted > 0) console.log(`[cron] ${deleted} businesses PENDING eliminados`);
   } catch (e) {
     console.error("[cron] Error limpiando cuentas:", e);
   }

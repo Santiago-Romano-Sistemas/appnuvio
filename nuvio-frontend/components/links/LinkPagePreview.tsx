@@ -26,22 +26,13 @@ type PreviewData = {
   blocks: Array<Pick<LinkBlock, "id" | "type" | "title" | "url" | "icon" | "config">>;
 };
 
-/**
- * Asegura que la URL sea absoluta (con protocolo). Si el user puso "youtube.com"
- * sin https://, el navegador lo trata como ruta relativa y termina en
- * /youtube.com del dominio actual. Normalizamos acá para evitarlo.
- */
 function ensureAbsoluteUrl(raw: string | null | undefined): string {
   if (!raw) return "#";
   const s = String(raw).trim();
   if (!s) return "#";
-  // mailto:, tel:, whatsapp:, etc. ya son absolutas
   if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
-  // protocol-relative "//foo" → https:
   if (s.startsWith("//")) return `https:${s}`;
-  // anchor o ruta "/algo" → lo dejamos (rarísimo pero posible para interno)
   if (s.startsWith("#") || s.startsWith("/")) return s;
-  // dominio desnudo o "www.foo.com/..." → prefijar https
   return `https://${s}`;
 }
 
@@ -54,7 +45,6 @@ function youTubeEmbedUrl(raw: string | null) {
 
 function spotifyEmbedUrl(raw: string | null) {
   if (!raw) return null;
-  // https://open.spotify.com/track/ID → https://open.spotify.com/embed/track/ID
   const m = raw.match(/open\.spotify\.com\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);
   if (!m) return null;
   return `https://open.spotify.com/embed/${m[1]}/${m[2]}`;
@@ -73,83 +63,135 @@ export function LinkPagePreview({
   const palette = PALETTES[paletteKey] || PALETTES.night;
   const accent = data.theme?.accent || palette.accent;
   const shape = BUTTON_SHAPES[data.theme?.buttonShape || "rounded"] || BUTTON_SHAPES.rounded;
+  const bannerUrl = data.theme?.bannerUrl;
 
   return (
-    <div className={`min-h-full w-full ${palette.bg} ${palette.text} flex flex-col items-center py-10 px-4 ${className}`}>
-      <div className="w-full max-w-md flex flex-col items-center">
-        {/* Avatar */}
-        <div className="relative mb-4">
-          {data.avatarUrl ? (
-            <img
-              src={data.avatarUrl}
-              alt={data.title}
-              className="w-24 h-24 rounded-full object-cover border-4"
-              style={{ borderColor: accent }}
-            />
-          ) : (
-            <div
-              className="w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold"
-              style={{ backgroundColor: accent, color: "#fff" }}
-            >
-              {(data.title || "?").charAt(0).toUpperCase()}
-            </div>
-          )}
+    <div className={`min-h-full w-full ${palette.bg} ${palette.text} flex flex-col ${className}`}>
+      {/* Keyframes para glow animado de links destacados */}
+      <style>{`
+        @keyframes featuredGlow {
+          0%,100% { box-shadow: 0 0 0 2px ${accent}bb, 0 0 10px ${accent}33; }
+          50% { box-shadow: 0 0 0 2px ${accent}, 0 0 28px ${accent}66; }
+        }
+        .featured-block { animation: featuredGlow 2.5s ease-in-out infinite; }
+      `}</style>
+
+      {/* Banner / portada */}
+      {bannerUrl && (
+        <div className="w-full h-36 shrink-0 relative overflow-hidden">
+          <img src={bannerUrl} alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-black/20" />
         </div>
+      )}
 
-        {/* Título y bio */}
-        <h1 className="text-xl font-bold text-center">{data.title || "Tu nombre"}</h1>
-        {data.bio && (
-          <p className={`mt-2 text-sm text-center leading-relaxed ${palette.sub}`}>{data.bio}</p>
-        )}
+      <div className={`flex flex-col items-center px-4 pb-10 flex-1 ${bannerUrl ? "pt-0" : "pt-10"}`}>
+        <div className="w-full max-w-md flex flex-col items-center">
+          {/* Avatar */}
+          <div className={`relative mb-4 ${bannerUrl ? "-mt-12 z-10" : ""}`}>
+            {data.avatarUrl ? (
+              <img
+                src={data.avatarUrl}
+                alt={data.title}
+                className="w-24 h-24 rounded-full object-cover border-4"
+                style={{ borderColor: accent }}
+              />
+            ) : (
+              <div
+                className="w-24 h-24 rounded-full flex items-center justify-center text-3xl font-bold"
+                style={{ backgroundColor: accent, color: "#fff" }}
+              >
+                {(data.title || "?").charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
 
-        {/* Bloques */}
-        <div className="mt-8 w-full space-y-3">
-          {data.blocks.length === 0 ? (
-            <div className={`text-center text-sm ${palette.sub} py-8`}>
-              Todavía no hay bloques. Agregá tu primer link.
-            </div>
-          ) : (
-            data.blocks.map((b) => {
-              if (b.type === "YOUTUBE") {
-                const embed = youTubeEmbedUrl(b.url);
-                return (
-                  <div key={b.id} className={`overflow-hidden border ${palette.card} ${shape}`}>
-                    {b.title && <div className="px-4 py-3 text-sm font-semibold">{b.title}</div>}
-                    {embed ? (
-                      <div className="aspect-video w-full">
+          {/* Título y bio */}
+          <h1 className="text-xl font-bold text-center">{data.title || "Tu nombre"}</h1>
+          {data.bio && (
+            <p className={`mt-2 text-sm text-center leading-relaxed ${palette.sub}`}>{data.bio}</p>
+          )}
+
+          {/* Bloques */}
+          <div className="mt-8 w-full space-y-3">
+            {data.blocks.length === 0 ? (
+              <div className={`text-center text-sm ${palette.sub} py-8`}>
+                Todavía no hay bloques. Agregá tu primer link.
+              </div>
+            ) : (
+              data.blocks.map((b) => {
+                const isFeatured = !!(b.config?.featured);
+
+                if (b.type === "YOUTUBE") {
+                  const embed = youTubeEmbedUrl(b.url);
+                  return (
+                    <div key={b.id} className={`overflow-hidden border ${palette.card} ${shape} ${isFeatured ? "featured-block" : ""}`}>
+                      {b.title && (
+                        <div className="px-4 py-3 text-sm font-semibold flex items-center gap-2">
+                          {isFeatured && <span className="text-amber-400">★</span>}
+                          {b.title}
+                        </div>
+                      )}
+                      {embed ? (
+                        <div className="aspect-video w-full">
+                          <iframe
+                            src={embed}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : (
+                        <div className={`px-4 py-6 text-xs ${palette.sub}`}>URL de YouTube inválida</div>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (b.type === "SPOTIFY") {
+                  const embed = spotifyEmbedUrl(b.url);
+                  return (
+                    <div key={b.id} className={`overflow-hidden border ${palette.card} ${shape} ${isFeatured ? "featured-block" : ""}`}>
+                      {b.title && (
+                        <div className="px-4 py-3 text-sm font-semibold flex items-center gap-2">
+                          {isFeatured && <span className="text-amber-400">★</span>}
+                          {b.title}
+                        </div>
+                      )}
+                      {embed ? (
                         <iframe
                           src={embed}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
+                          className="w-full"
+                          height={152}
+                          frameBorder="0"
+                          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                         />
+                      ) : (
+                        <div className={`px-4 py-6 text-xs ${palette.sub}`}>URL de Spotify inválida</div>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (b.type === "INSTAGRAM") {
+                  return (
+                    <a
+                      key={b.id}
+                      href={ensureAbsoluteUrl(b.url)}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => onBlockClick?.(b)}
+                      className={`block px-5 py-4 border transition-all hover:scale-[1.02] ${palette.card} ${shape} ${isFeatured ? "featured-block" : ""}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {isFeatured && <span className="text-amber-400 text-sm">★</span>}
+                        <span className="text-2xl">📸</span>
+                        <span className="text-sm font-semibold flex-1">{b.title}</span>
                       </div>
-                    ) : (
-                      <div className={`px-4 py-6 text-xs ${palette.sub}`}>URL de YouTube inválida</div>
-                    )}
-                  </div>
-                );
-              }
-              if (b.type === "SPOTIFY") {
-                const embed = spotifyEmbedUrl(b.url);
-                return (
-                  <div key={b.id} className={`overflow-hidden border ${palette.card} ${shape}`}>
-                    {b.title && <div className="px-4 py-3 text-sm font-semibold">{b.title}</div>}
-                    {embed ? (
-                      <iframe
-                        src={embed}
-                        className="w-full"
-                        height={152}
-                        frameBorder="0"
-                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                      />
-                    ) : (
-                      <div className={`px-4 py-6 text-xs ${palette.sub}`}>URL de Spotify inválida</div>
-                    )}
-                  </div>
-                );
-              }
-              if (b.type === "INSTAGRAM") {
+                    </a>
+                  );
+                }
+
+                // LINK default
                 return (
                   <a
                     key={b.id}
@@ -157,37 +199,22 @@ export function LinkPagePreview({
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => onBlockClick?.(b)}
-                    className={`block px-5 py-4 border transition-all hover:scale-[1.02] ${palette.card} ${shape}`}
+                    className={`block px-5 py-4 border text-center font-semibold transition-all hover:scale-[1.02] ${palette.card} ${shape} ${isFeatured ? "featured-block" : ""}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">📸</span>
-                      <span className="text-sm font-semibold flex-1">{b.title}</span>
-                    </div>
+                    <span className="inline-flex items-center gap-2">
+                      {isFeatured && <span className="text-amber-400">★</span>}
+                      {b.icon && <span className="text-lg leading-none">{b.icon}</span>}
+                      <span>{b.title}</span>
+                    </span>
                   </a>
                 );
-              }
-              // LINK default
-              return (
-                <a
-                  key={b.id}
-                  href={ensureAbsoluteUrl(b.url)}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => onBlockClick?.(b)}
-                  className={`block px-5 py-4 border text-center font-semibold transition-all hover:scale-[1.02] ${palette.card} ${shape}`}
-                >
-                  <span className="inline-flex items-center gap-2">
-                    {b.icon && <span className="text-lg leading-none">{b.icon}</span>}
-                    <span>{b.title}</span>
-                  </span>
-                </a>
-              );
-            })
-          )}
-        </div>
+              })
+            )}
+          </div>
 
-        <div className={`mt-10 text-xs ${palette.sub} opacity-70`}>
-          hecho con <span className="font-bold">Nuvio Links</span>
+          <div className={`mt-10 text-xs ${palette.sub} opacity-70`}>
+            hecho con <span className="font-bold">Nuvio Links</span>
+          </div>
         </div>
       </div>
     </div>

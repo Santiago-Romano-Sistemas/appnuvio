@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LinksPageShell } from "@/components/layout/LinksPageShell";
 import { LinkPagePreview } from "@/components/links/LinkPagePreview";
 import { notify } from "@/lib/notify";
+import { uploadImage } from "@/lib/upload";
 import {
   getMyLinkPage,
   upsertMyLinkPage,
@@ -28,12 +29,18 @@ export default function LinksDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Form state (slug/title/bio/avatar)
+  // Form state
   const [title, setTitle] = useState("");
   const [bio, setBio] = useState("");
   const [slug, setSlug] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [theme, setTheme] = useState<LinkPageTheme | null>(null);
+
+  // Upload states
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [bannerUploading, setBannerUploading] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
 
   // Block editor modal
   const [editorOpen, setEditorOpen] = useState(false);
@@ -50,7 +57,6 @@ export default function LinksDashboardPage() {
       try {
         const { linkPage } = await getMyLinkPage();
         if (!linkPage) {
-          // Todavía no creó su página — redirigir al onboarding
           router.replace("/links");
           return;
         }
@@ -67,6 +73,44 @@ export default function LinksDashboardPage() {
       }
     })();
   }, [hydrated, router]);
+
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setAvatarUrl(url);
+    } catch (err: any) {
+      notify.error(err?.message || "Error subiendo imagen");
+    } finally {
+      setAvatarUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleBannerUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBannerUploading(true);
+    try {
+      const url = await uploadImage(file);
+      const nextTheme = { ...(theme || {}), bannerUrl: url };
+      setTheme(nextTheme);
+      await upsertMyLinkPage({ title: page?.title || title, bio: page?.bio ?? bio, theme: nextTheme });
+    } catch (err: any) {
+      notify.error(err?.message || "Error subiendo banner");
+    } finally {
+      setBannerUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  function handleRemoveBanner() {
+    const nextTheme = { ...(theme || {}), bannerUrl: null };
+    setTheme(nextTheme);
+    upsertMyLinkPage({ title: page?.title || title, bio: page?.bio ?? bio, theme: nextTheme }).catch(() => {});
+  }
 
   async function handleSavePageInfo() {
     if (!title.trim()) { notify.error("El título es obligatorio"); return; }
@@ -91,11 +135,10 @@ export default function LinksDashboardPage() {
 
   async function handleSaveTheme(nextTheme: LinkPageTheme) {
     setTheme(nextTheme);
-    // auto-save silencioso para temas — no notificación
     try {
       const { linkPage } = await upsertMyLinkPage({
         title: page?.title || title,
-        bio: page?.bio || bio,
+        bio: page?.bio ?? bio,
         theme: nextTheme,
       });
       setPage(linkPage);
@@ -112,7 +155,7 @@ export default function LinksDashboardPage() {
     setEditorOpen(true);
   }
 
-  async function handleSaveBlock(data: { type: LinkBlockType; title: string; url?: string | null; icon?: string | null; isActive?: boolean }) {
+  async function handleSaveBlock(data: { type: LinkBlockType; title: string; url?: string | null; icon?: string | null; isActive?: boolean; config?: any }) {
     setEditorSaving(true);
     try {
       if (editingBlock?.id) {
@@ -158,8 +201,14 @@ export default function LinksDashboardPage() {
 
   if (!hydrated) return null;
 
+  const bannerUrl = theme?.bannerUrl;
+
   return (
     <LinksPageShell>
+      {/* hidden file inputs */}
+      <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+      <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerUpload} />
+
       {loading ? (
         <div className="animate-pulse space-y-4">
           <div className="h-8 w-64 rounded bg-slate-800" />
@@ -213,16 +262,81 @@ export default function LinksDashboardPage() {
                 />
               </div>
 
+              {/* Foto de perfil */}
               <div>
-                <label className="block text-xs text-slate-400 mb-1.5">Avatar (URL)</label>
-                <input
-                  type="url"
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white font-mono outline-none focus:border-violet-500"
-                />
-                <p className="mt-1 text-[11px] text-slate-500">Tip: podés subir una imagen desde tu dashboard de Menús y pegar el link.</p>
+                <label className="block text-xs text-slate-400 mb-1.5">Foto de perfil</label>
+                <div className="flex items-center gap-3">
+                  {/* Preview del avatar */}
+                  <div className="w-14 h-14 rounded-full shrink-0 overflow-hidden border-2 border-slate-700 bg-slate-800 flex items-center justify-center">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-xl">{(title || "?").charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={avatarUploading}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 px-3 py-2 text-sm font-medium text-slate-300 transition flex items-center justify-center gap-2"
+                    >
+                      {avatarUploading ? (
+                        <><span className="animate-spin">⏳</span> Subiendo…</>
+                      ) : (
+                        <><span>📷</span> Subir foto</>
+                      )}
+                    </button>
+                    <input
+                      type="url"
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                      placeholder="https://… (o subí una foto arriba)"
+                      className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-white font-mono outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Portada / Banner */}
+              <div>
+                <label className="block text-xs text-slate-400 mb-1.5">Portada / Banner</label>
+                {bannerUrl ? (
+                  <div className="relative rounded-xl overflow-hidden border border-slate-700 mb-2">
+                    <img src={bannerUrl} alt="Banner" className="w-full h-24 object-cover" />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center gap-2 opacity-0 hover:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={() => bannerInputRef.current?.click()}
+                        disabled={bannerUploading}
+                        className="rounded-lg bg-white/90 hover:bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition"
+                      >
+                        Cambiar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRemoveBanner}
+                        className="rounded-lg bg-red-600/90 hover:bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => bannerInputRef.current?.click()}
+                    disabled={bannerUploading}
+                    className="w-full rounded-xl border border-dashed border-slate-700 bg-slate-800/40 hover:bg-slate-800 disabled:opacity-50 px-3 py-4 text-sm text-slate-400 hover:text-slate-300 transition flex items-center justify-center gap-2"
+                  >
+                    {bannerUploading ? (
+                      <><span className="animate-spin">⏳</span> Subiendo…</>
+                    ) : (
+                      <><span>🖼️</span> Subir imagen de portada</>
+                    )}
+                  </button>
+                )}
+                <p className="mt-1 text-[11px] text-slate-500">Se muestra como encabezado en tu página. Recomendado: 1200×400 px.</p>
               </div>
 
               <button
@@ -296,7 +410,10 @@ export default function LinksDashboardPage() {
                         {b.type === "YOUTUBE" ? "🎬" : b.type === "SPOTIFY" ? "🎵" : b.type === "INSTAGRAM" ? "📸" : (b.icon || "🔗")}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-slate-100 truncate">{b.title}</div>
+                        <div className="flex items-center gap-1.5">
+                          {b.config?.featured && <span className="text-amber-400 text-xs">★</span>}
+                          <div className="text-sm font-medium text-slate-100 truncate">{b.title}</div>
+                        </div>
                         {b.url && <div className="text-[11px] text-slate-500 font-mono truncate">{b.url}</div>}
                       </div>
                       <button
@@ -327,7 +444,7 @@ export default function LinksDashboardPage() {
           {/* ── Preview ── */}
           <div className="hidden lg:block">
             <div className="sticky top-8">
-              <div className="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl h-[700px] flex">
+              <div className="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl h-175 flex">
                 <LinkPagePreview
                   data={{
                     title,
@@ -348,6 +465,7 @@ export default function LinksDashboardPage() {
       {editorOpen && (
         <BlockEditor
           initial={editingBlock}
+          plan={page?.plan}
           onClose={() => { setEditorOpen(false); setEditingBlock(null); }}
           onSave={handleSaveBlock}
           saving={editorSaving}

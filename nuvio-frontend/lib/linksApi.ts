@@ -58,6 +58,7 @@ export type LinkPageTheme = {
   bgStyle?: string;
   fontFamily?: string;
   buttonShape?: "pill" | "rounded" | "square";
+  bannerUrl?: string | null;
 };
 
 export type LinkPage = {

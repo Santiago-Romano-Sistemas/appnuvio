@@ -321,6 +321,18 @@ export async function adminCreateUser(input: {
   return data.user;
 }
 
+export async function adminCreateDemoUser(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<AdminUser> {
+  const data = await apiFetch<{ user: AdminUser }>("/api/admin/users/demo", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return data.user;
+}
+
 export async function adminSetUserStatus(
   userId: number,
   status: "ACTIVE" | "INACTIVE"

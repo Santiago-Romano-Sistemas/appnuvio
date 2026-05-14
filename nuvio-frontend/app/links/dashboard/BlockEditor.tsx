@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { LinkBlock, LinkBlockType } from "@/lib/linksApi";
+import type { LinkBlock, LinkBlockType, LinksPlan } from "@/lib/linksApi";
 
 const BLOCK_TYPE_LABEL: Record<LinkBlockType, { label: string; icon: string; placeholder: string; hint: string }> = {
   LINK:      { label: "Link", icon: "🔗", placeholder: "https://tusitio.com", hint: "Cualquier URL externa." },
@@ -15,17 +15,22 @@ export function BlockEditor({
   onClose,
   onSave,
   saving,
+  plan,
 }: {
   initial?: Partial<LinkBlock> | null;
   onClose: () => void;
-  onSave: (data: { type: LinkBlockType; title: string; url?: string | null; icon?: string | null; isActive?: boolean }) => void;
+  onSave: (data: { type: LinkBlockType; title: string; url?: string | null; icon?: string | null; isActive?: boolean; config?: any }) => void;
   saving: boolean;
+  plan?: LinksPlan;
 }) {
   const [type, setType] = useState<LinkBlockType>((initial?.type as LinkBlockType) || "LINK");
   const [title, setTitle] = useState(initial?.title || "");
   const [url, setUrl] = useState(initial?.url || "");
   const [icon, setIcon] = useState(initial?.icon || "");
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
+  const [featured, setFeatured] = useState(!!(initial?.config?.featured));
+
+  const canFeature = plan === "PRO" || plan === "BUSINESS";
 
   useEffect(() => {
     function onEsc(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
@@ -38,7 +43,8 @@ export function BlockEditor({
 
   function handleSubmit() {
     if (!title.trim()) return;
-    onSave({ type, title: title.trim(), url: url.trim() || null, icon: icon.trim() || null, isActive });
+    const config = { ...(initial?.config || {}), featured: canFeature ? featured : false };
+    onSave({ type, title: title.trim(), url: url.trim() || null, icon: icon.trim() || null, isActive, config });
   }
 
   return (
@@ -115,6 +121,33 @@ export function BlockEditor({
               />
             </div>
           )}
+
+          {/* Destacar — solo PRO / BUSINESS */}
+          <div className={`rounded-xl border px-4 py-3 ${canFeature ? "border-amber-500/30 bg-amber-950/20" : "border-slate-800 bg-slate-900/40"}`}>
+            <label className={`flex items-center gap-3 ${canFeature ? "cursor-pointer" : "cursor-not-allowed opacity-50"}`}>
+              <input
+                type="checkbox"
+                checked={featured}
+                disabled={!canFeature}
+                onChange={(e) => setFeatured(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-amber-400 focus:ring-amber-400"
+              />
+              <div className="flex-1">
+                <div className="flex items-center gap-1.5 text-sm font-medium text-slate-200">
+                  <span className="text-amber-400">★</span>
+                  Destacar este link
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {canFeature
+                    ? "Aparece con borde animado y resaltado en tu página"
+                    : "Disponible en plan PRO o BUSINESS"}
+                </p>
+              </div>
+              {!canFeature && (
+                <span className="text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400 px-2 py-0.5 uppercase tracking-wider">PRO</span>
+              )}
+            </label>
+          </div>
 
           {isEdit && (
             <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">

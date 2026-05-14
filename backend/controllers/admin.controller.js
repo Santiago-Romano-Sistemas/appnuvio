@@ -4,6 +4,28 @@ import { isValidBusinessType } from "../config/businessType.js";
 
 export async function listUsers(req, res) {
   try {
+    // Auto-eliminar demos expirados
+    const expiredDemos = await prisma.business.findMany({
+      where: { isDemo: true, planExpiresAt: { lt: new Date() } },
+      select: { id: true, ownerId: true },
+    });
+    for (const demo of expiredDemos) {
+      try {
+        await prisma.$transaction(async (tx) => {
+          await tx.orderItem.deleteMany({ where: { order: { businessId: demo.id } } });
+          await tx.order.deleteMany({ where: { businessId: demo.id } });
+          await tx.product.deleteMany({ where: { businessId: demo.id } });
+          await tx.section.deleteMany({ where: { businessId: demo.id } });
+          await tx.category.deleteMany({ where: { businessId: demo.id } });
+          await tx.business.delete({ where: { id: demo.id } });
+          await tx.linkPage.deleteMany({ where: { ownerId: demo.ownerId } });
+          await tx.user.delete({ where: { id: demo.ownerId } });
+        });
+      } catch (cleanupErr) {
+        console.error("cleanup demo:", demo.ownerId, cleanupErr);
+      }
+    }
+
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -431,5 +453,63 @@ export async function setUserBusinessType(req, res) {
   } catch (e) {
     console.error("setUserBusinessType:", e);
     return res.status(500).json({ message: "Error actualizando rubro" });
+  }
+}
+
+// POST /api/admin/users/demo
+export async function createDemoUser(req, res) {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "name, email, password son obligatorios" });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existing) return res.status(409).json({ message: "El email ya existe" });
+
+    const hashed = await bcrypt.hash(password, 10);
+
+    const user = await prisma.user.create({
+      data: {
+        name,
+        email: normalizedEmail,
+        password: hashed,
+        role: "CLIENT_OWNER",
+        status: "ACTIVE",
+      },
+      select: { id: true, name: true, email: true, role: true, status: true, createdAt: true },
+    });
+
+    const baseSlug = slugify(name || email.split("@")[0]);
+    const slug = `${baseSlug}-${user.id}`;
+
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 10);
+
+    await prisma.business.create({
+      data: {
+        name: `${name} (Demo)`,
+        slug,
+        ownerId: user.id,
+        whatsapp: null,
+        address: null,
+        isActive: true,
+        isDemo: true,
+        plan: "PREMIUM",
+        planExpiresAt: expiresAt,
+        subscriptionStatus: "ACTIVE",
+        setupFeePaid: true,
+      },
+    });
+
+    return res.status(201).json({ user });
+  } catch (e) {
+    console.error("createDemoUser:", e);
+    return res.status(500).json({ message: "Error creando cuenta demo" });
   }
 }

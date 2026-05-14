@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import {
   adminListUsers,
   adminCreateUser,
+  adminCreateDemoUser,
   adminSetUserStatus,
   adminSetUserPlan,
   adminSetUserLinksPlan,
@@ -76,6 +77,8 @@ export default function AdminPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
   const [role, setRole] = useState<"CLIENT_OWNER" | "SUPERADMIN">("CLIENT_OWNER");
   const [creating, setCreating] = useState(false);
 
@@ -159,10 +162,15 @@ export default function AdminPage() {
     if (!canCreate) return;
     try {
       setCreating(true);
-      await adminCreateUser({ name: name.trim(), email: email.trim(), password: password.trim(), role });
-      setName(""); setEmail(""); setPassword(""); setRole("CLIENT_OWNER");
+      if (isDemo) {
+        await adminCreateDemoUser({ name: name.trim(), email: email.trim(), password: password.trim() });
+        notify.success("Cuenta demo creada (PREMIUM · 10 días)");
+      } else {
+        await adminCreateUser({ name: name.trim(), email: email.trim(), password: password.trim(), role });
+        notify.success("Usuario creado");
+      }
+      setName(""); setEmail(""); setPassword(""); setRole("CLIENT_OWNER"); setIsDemo(false); setShowCreatePassword(false);
       setShowCreate(false);
-      notify.success("Usuario creado");
       await refresh();
     } catch (e: unknown) {
       notify.error((e as Error)?.message || "Error creando usuario.");
@@ -463,24 +471,65 @@ export default function AdminPage() {
               </div>
               <div>
                 <label className={labelCls}>Contraseña</label>
-                <input type="password" className={inputCls} placeholder="Mínimo 6 caracteres" value={password} onChange={e => setPassword(e.target.value)} />
+                <div className="relative">
+                  <input
+                    type={showCreatePassword ? "text" : "password"}
+                    className={inputCls + " pr-10"}
+                    placeholder="Mínimo 6 caracteres"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCreatePassword(v => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300 text-xs"
+                    tabIndex={-1}
+                  >
+                    {showCreatePassword ? "Ocultar" : "Ver"}
+                  </button>
+                </div>
                 {!passwordOk && password.trim() && <p className="text-xs text-red-400 mt-1">Mínimo 6 caracteres</p>}
               </div>
               <div>
                 <label className={labelCls}>Rol</label>
-                <select className={inputCls} value={role} onChange={e => setRole(e.target.value as "CLIENT_OWNER" | "SUPERADMIN")}>
+                <select
+                  className={inputCls}
+                  value={role}
+                  onChange={e => setRole(e.target.value as "CLIENT_OWNER" | "SUPERADMIN")}
+                  disabled={isDemo}
+                >
                   <option value="CLIENT_OWNER">Cliente</option>
                   <option value="SUPERADMIN">Superadmin</option>
                 </select>
               </div>
             </div>
+
+            {/* Toggle demo */}
+            <div className="mt-4 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsDemo(v => !v)}
+                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none ${isDemo ? "bg-amber-500" : isLight ? "bg-slate-300" : "bg-slate-700"}`}
+              >
+                <span className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${isDemo ? "translate-x-4" : "translate-x-0"}`} />
+              </button>
+              <span className={`text-sm ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+                Es cuenta demo
+              </span>
+              {isDemo && (
+                <span className="rounded-full border border-amber-700/50 bg-amber-950/30 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                  PREMIUM · 10 días · auto-elimina
+                </span>
+              )}
+            </div>
+
             <div className="mt-4 flex justify-end">
               <button
                 onClick={handleCreate}
                 disabled={creating || !canCreate}
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+                className={`rounded-xl disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white transition-colors ${isDemo ? "bg-amber-600 hover:bg-amber-500" : "bg-indigo-600 hover:bg-indigo-500"}`}
               >
-                {creating ? "Creando..." : "Crear usuario"}
+                {creating ? "Creando..." : isDemo ? "Crear demo" : "Crear usuario"}
               </button>
             </div>
           </div>
