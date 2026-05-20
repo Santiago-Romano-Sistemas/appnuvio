@@ -19,6 +19,10 @@ export default function PropuestaPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // En mobile no queremos que las flechas controlen el slider, 
+      // dejamos que el navegador haga el scroll nativo.
+      if (window.innerWidth <= 768) return;
+
       if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goNext(); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goPrev(); }
       else if (e.key === "Home") { e.preventDefault(); goTo(0); }
@@ -28,10 +32,18 @@ export default function PropuestaPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [goNext, goPrev, goTo]);
 
-  function onTouchStart(e: React.TouchEvent) { touchStartX.current = e.touches[0].clientX; touchEndX.current = null; }
-  function onTouchMove(e: React.TouchEvent) { touchEndX.current = e.touches[0].clientX; }
+  function onTouchStart(e: React.TouchEvent) { 
+    touchStartX.current = e.touches[0].clientX; 
+    touchEndX.current = null; 
+  }
+  function onTouchMove(e: React.TouchEvent) { 
+    touchEndX.current = e.touches[0].clientX; 
+  }
   function onTouchEnd() {
     if (touchStartX.current === null || touchEndX.current === null) return;
+    // Anulamos el swipe horizontal en mobile para no interferir con el scroll vertical
+    if (typeof window !== "undefined" && window.innerWidth <= 768) return;
+
     const delta = touchStartX.current - touchEndX.current;
     if (Math.abs(delta) > 50) { delta > 0 ? goNext() : goPrev(); }
     touchStartX.current = null; touchEndX.current = null;
@@ -93,13 +105,37 @@ export default function PropuestaPage() {
         }
         .slide::-webkit-scrollbar { width: 0; }
 
+        /* ======== ADAPTACIÓN MOBILE ======== */
         @media (max-width: 768px) {
-          .slide {
-            padding: 1.5rem 1rem;
-            justify-content: flex-start;
-            padding-top: 3.5rem;
-            padding-bottom: 5rem;
+          .propuesta-root {
+            position: relative !important;
+            height: auto !important;
+            overflow-x: hidden !important;
+            overflow-y: visible !important; /* Permite scroll nativo */
           }
+          
+          .grid-bg {
+            position: fixed !important; /* Fija el fondo mientras haces scroll */
+            height: 100vh !important;
+          }
+
+          .slider {
+            display: flex !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            height: auto !important;
+            transform: none !important; /* Anula el slider inline de React */
+          }
+
+          .slide {
+            width: 100% !important;
+            height: auto !important;
+            min-height: 100vh !important;
+            padding: 4rem 1.25rem !important;
+            justify-content: center !important;
+            overflow: visible !important;
+          }
+
           .slide-fill {
             position: static !important;
             inset: unset !important;
@@ -107,7 +143,18 @@ export default function PropuestaPage() {
             justify-content: flex-start !important;
             gap: 1.5rem !important;
           }
+
+          /* Ocultamos los indicadores de slider en mobile */
+          .progress, .slide-counter, .dots {
+            display: none !important;
+          }
+
+          /* Ocultamos flechas (2do y 3er boton), dejamos theme toggle (1ro) y PDF (4to) */
+          .ctrl:nth-child(2), .ctrl:nth-child(3) {
+            display: none !important;
+          }
         }
+        /* =================================== */
 
         .glow-tr {
           position: absolute; width: 700px; height: 700px;
@@ -344,9 +391,6 @@ export default function PropuestaPage() {
           width: 24px; border-radius: 999px;
           box-shadow: 0 0 12px rgba(99,102,241,0.5);
         }
-        @media (max-width: 640px) {
-          .dots { display: none; }
-        }
 
         .btn-primary {
           display: inline-flex; align-items: center; gap: 0.6rem;
@@ -398,20 +442,16 @@ export default function PropuestaPage() {
 
         @media print {
           @page { size: landscape; margin: 0; }
-
-          /* Forzar que TODOS los colores e imágenes se impriman tal cual */
           * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
             color-adjust: exact !important;
           }
-
           .propuesta-root { position: relative; height: auto; overflow: visible; background: #0a0c14 !important; color: #f1f5f9 !important; }
           .slider { display: block !important; transform: none !important; height: auto !important; width: 100% !important; }
           .slide { page-break-after: always; break-inside: avoid; height: 100vh !important; width: 100vw !important; background: #0a0c14 !important; color: #f1f5f9 !important; }
           .controls, .progress, .slide-counter, .dots, .no-print { display: none !important; }
 
-          /* Fallback: reemplazar texto con gradient (background-clip: text) por color sólido visible */
           .grad-text {
             background: none !important;
             -webkit-background-clip: initial !important;
@@ -419,16 +459,6 @@ export default function PropuestaPage() {
             color: #818cf8 !important;
             -webkit-text-fill-color: #818cf8 !important;
           }
-          .step-number {
-            background: none !important;
-            -webkit-background-clip: initial !important;
-            background-clip: initial !important;
-            color: #6366f1 !important;
-            -webkit-text-fill-color: #6366f1 !important;
-            opacity: 0.4 !important;
-          }
-
-          /* Forzar tema dark en PDF: las stat-card y feature-card siempre con fondo oscuro */
           .feature-card, .stat-card {
             background: rgba(255,255,255,0.04) !important;
             border-color: rgba(255,255,255,0.12) !important;
@@ -469,7 +499,6 @@ export default function PropuestaPage() {
       </div>
 
       <div className="slider" style={{ transform: `translateX(-${idx * 100}vw)` }}>
-
         {/* SLIDE 1 — PORTADA */}
         <section className="slide">
           <div className="glow-tr" />
@@ -608,7 +637,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 5 — INNOVACIÓN: IA APLICADA (ASISTENTE IA DEL PANEL) */}
+        {/* SLIDE 5 — INNOVACIÓN: IA APLICADA */}
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -645,7 +674,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 6 — MOZO VIRTUAL 24/7 (en el menú público) */}
+        {/* SLIDE 6 — MOZO VIRTUAL 24/7 */}
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -765,7 +794,7 @@ export default function PropuestaPage() {
           </div>
         </section>
 
-        {/* SLIDE 9 — POR QUÉ NUVIO: LO QUE NO TIENE LA COMPETENCIA */}
+        {/* SLIDE 9 — POR QUÉ NUVIO */}
         <section className="slide">
           <div className="glow-bl" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1200, margin: "0 auto", width: "100%" }}>
@@ -797,7 +826,6 @@ export default function PropuestaPage() {
         </section>
 
         {/* SLIDE 10 — CÓMO FUNCIONA */}
-
         <section className="slide">
           <div className="glow-tr" />
           <div style={{ position: "relative", zIndex: 10, maxWidth: 1300, margin: "0 auto", width: "100%" }}>
@@ -861,20 +889,17 @@ export default function PropuestaPage() {
                 {
                   name: "Básico", price: "$25.000", sub: "/mes",
                   features: ["Hasta 100 productos", "Carrito por WhatsApp", "QR personalizable", "1 categoría superior", "Soporte por WhatsApp"],
-                  cta: "Empezar",
-                  highlight: false,
+                  cta: "Empezar", highlight: false,
                 },
                 {
                   name: "Profesional", price: "$40.000", sub: "/mes",
                   features: ["Hasta 300 productos", "Editor masivo", "Variantes y promociones", "Asistente IA básico", "Soporte prioritario"],
-                  cta: "Más popular",
-                  highlight: true,
+                  cta: "Más popular", highlight: true,
                 },
                 {
                   name: "Premium", price: "$50.000", sub: "/mes",
                   features: ["Hasta 1000 productos", "Analítica completa", "Mozo Virtual con IA", "Importación Excel", "Chip NFC incluido"],
-                  cta: "Quiero el Premium",
-                  highlight: false,
+                  cta: "Quiero el Premium", highlight: false,
                 },
               ].map((p) => (
                 <div key={p.name} className={`feature-card ${p.highlight ? "highlight" : ""}`} style={{ position: "relative" }}>
