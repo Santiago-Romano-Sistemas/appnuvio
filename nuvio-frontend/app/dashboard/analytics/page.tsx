@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 import { notify } from "@/lib/notify";
 
 type StoredUser = { name: string; email: string };
@@ -45,12 +46,18 @@ type PremiumAnalytics = {
 type Period = "today" | "7d" | "30d" | "all";
 type ActiveTab = "visits" | "products" | "premium";
 
-const PERIODS: { key: Period; label: string }[] = [
-  { key: "today", label: "Hoy" },
-  { key: "7d", label: "7 días" },
-  { key: "30d", label: "30 días" },
-  { key: "all", label: "Todo" },
-];
+// PERIODS array is moved inside the component to support translations
+
+function InfoLine({ raw, emphClass }: { raw: string; emphClass: string }) {
+  const parts = raw.split(/\*\*(.*?)\*\*/g);
+  return (
+    <p>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? <span key={i} className={emphClass}>{part}</span> : part
+      )}
+    </p>
+  );
+}
 
 function TrendBadge({ current, previous, label }: { current: number; previous: number; label: string }) {
   const diff = current - previous;
@@ -69,7 +76,15 @@ function TrendBadge({ current, previous, label }: { current: number; previous: n
 export default function AnalyticsPage() {
   const router = useRouter();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const isLight = theme === "light";
+
+  const PERIODS: { key: Period; label: string }[] = [
+    { key: "today", label: t("analytics.period_today") },
+    { key: "7d", label: t("analytics.period_7d") },
+    { key: "30d", label: t("analytics.period_30d") },
+    { key: "all", label: t("analytics.period_all") },
+  ];
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [businessId, setBusinessId] = useState<number | null>(null);
@@ -250,8 +265,8 @@ export default function AnalyticsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Analytics"
-        subtitle="Estadísticas de visitas y engagement de tu menú"
+        title={t("analytics.title")}
+        subtitle={t("analytics.subtitle")}
         user={user}
         onLogout={handleLogout}
       />
@@ -260,7 +275,7 @@ export default function AnalyticsPage() {
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/dashboard" className={backLinkClass}>
-            🏠 Volver al Dashboard
+            {t("common.back_dashboard")}
           </Link>
 
           <div className="flex items-center gap-2">
@@ -288,7 +303,7 @@ export default function AnalyticsPage() {
               disabled={loading || premiumLoading}
               className={refreshBtnClass}
             >
-              {loading || premiumLoading ? "⟳ Cargando..." : "↻ Refrescar"}
+              {loading || premiumLoading ? t("common.refreshing") : t("common.refresh")}
             </button>
           </div>
         </div>
@@ -297,7 +312,7 @@ export default function AnalyticsPage() {
           <div className={`${isLight ? "rounded-2xl border border-slate-200 bg-white shadow-sm" : "rounded-2xl border border-slate-700/50 bg-slate-900/50"} p-16 text-center`}>
             <div className="text-5xl mb-4">{loading ? "⏳" : "📭"}</div>
             <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-              {loading ? "Cargando estadísticas..." : "No hay datos disponibles"}
+              {loading ? t("analytics.loading_stats") : t("analytics.no_data")}
             </p>
           </div>
         ) : (
@@ -309,17 +324,17 @@ export default function AnalyticsPage() {
                 isLight ? "border-slate-200 bg-white shadow-sm" : "border-slate-700/50 bg-slate-900"
               }`}>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-slate-500" : "text-slate-400"}`}>Visitas</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.kpi_visits")}</span>
                   <span className="text-2xl">👁️</span>
                 </div>
                 <div className={`text-3xl font-bold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
                   {periodViews.toLocaleString("es-AR")}
                 </div>
                 <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
-                  {period === "today" && "hoy"}
-                  {period === "7d" && "últimos 7 días"}
-                  {period === "30d" && "últimos 30 días"}
-                  {period === "all" && "desde el inicio"}
+                  {period === "today" && t("analytics.period_today_label")}
+                  {period === "7d" && t("analytics.period_7d_label")}
+                  {period === "30d" && t("analytics.period_30d_label")}
+                  {period === "all" && t("analytics.period_all_label")}
                 </div>
               </div>
 
@@ -330,14 +345,14 @@ export default function AnalyticsPage() {
                   : "border-emerald-900/40 bg-emerald-950/20"
               }`}>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-emerald-600/80" : "text-emerald-400/70"}`}>Clicks WA</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-emerald-600/80" : "text-emerald-400/70"}`}>{t("analytics.kpi_clicks")}</span>
                   <span className="text-2xl">💬</span>
                 </div>
                 <div className={`text-3xl font-bold ${isLight ? "text-emerald-600" : "text-emerald-400"}`}>
                   {periodClicks !== null ? periodClicks.toLocaleString("es-AR") : "—"}
                 </div>
                 <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
-                  {periodClicks === null ? "cambiá el período" : "pedidos iniciados"}
+                  {periodClicks === null ? t("analytics.change_period") : t("analytics.orders_started")}
                 </div>
               </div>
 
@@ -348,13 +363,13 @@ export default function AnalyticsPage() {
                   : "border-indigo-900/40 bg-indigo-950/20"
               }`}>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-indigo-600/80" : "text-indigo-400/70"}`}>Conversión</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-indigo-600/80" : "text-indigo-400/70"}`}>{t("analytics.kpi_conversion")}</span>
                   <span className="text-2xl">🎯</span>
                 </div>
                 <div className={`text-3xl font-bold ${isLight ? "text-indigo-600" : "text-indigo-400"}`}>
                   {conversionRate !== null ? `${conversionRate}%` : "—"}
                 </div>
-                <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>clicks ÷ visitas</div>
+                <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("analytics.clicks_div_visits")}</div>
               </div>
 
               {/* Top producto */}
@@ -364,14 +379,14 @@ export default function AnalyticsPage() {
                   : "border-yellow-900/30 bg-yellow-950/10"
               }`}>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-amber-600/80" : "text-yellow-400/70"}`}>Top producto</span>
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-amber-600/80" : "text-yellow-400/70"}`}>{t("analytics.kpi_top_product")}</span>
                   <span className="text-2xl">🏆</span>
                 </div>
                 <div className={`text-base font-bold leading-snug line-clamp-2 ${isLight ? "text-amber-700" : "text-yellow-400"}`}>
                   {topProducts[0]?.productName ?? "—"}
                 </div>
                 <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
-                  {topProducts[0] ? `${topProducts[0].clicks} clicks` : "sin datos aún"}
+                  {topProducts[0] ? `${topProducts[0].clicks} clicks` : t("analytics.no_data_yet")}
                 </div>
               </div>
             </div>
@@ -380,9 +395,9 @@ export default function AnalyticsPage() {
             <div className={tabsBorderClass}>
               {(
                 [
-                  ["visits", "📊", "Visitas"],
-                  ["products", "🍽️", "Productos"],
-                  ["premium", "⭐", "Premium"],
+                  ["visits", "📊", t("analytics.tab_visits")],
+                  ["products", "🍽️", t("analytics.tab_products")],
+                  ["premium", "⭐", t("analytics.tab_premium")],
                 ] as [ActiveTab, string, string][]
               ).map(([tab, emoji, label]) => (
                 <button
@@ -406,17 +421,17 @@ export default function AnalyticsPage() {
                 <div className={mainCardClass}>
                   <div className="flex items-center justify-between mb-6">
                     <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                      📈 Visitas por día
+                      📈 {t("analytics.visits_by_day")}
                     </h2>
                     <span className={`text-xs ${badgeClass}`}>
-                      {filteredDays.length} {filteredDays.length === 1 ? "día" : "días"}
+                      {filteredDays.length} {filteredDays.length === 1 ? t("analytics.day_singular") : t("analytics.day_plural")}
                     </span>
                   </div>
 
                   {filteredDays.length === 0 ? (
                     <div className="text-center py-12">
                       <div className="text-5xl mb-3">📭</div>
-                      <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>No hay datos para este período</p>
+                      <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.no_data_period")}</p>
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -447,9 +462,9 @@ export default function AnalyticsPage() {
                 {/* Mini summary */}
                 <div className="grid grid-cols-3 gap-4">
                   {[
-                    { emoji: "📅", value: summary.viewsToday, label: "Hoy", color: isLight ? "text-slate-800" : "text-slate-100" },
-                    { emoji: "📆", value: summary.viewsLast7Days, label: "Esta semana", color: isLight ? "text-indigo-600" : "text-indigo-400" },
-                    { emoji: "🗓️", value: summary.viewsLast30Days, label: "Este mes", color: isLight ? "text-purple-600" : "text-purple-400" },
+                    { emoji: "📅", value: summary.viewsToday, label: t("analytics.today"), color: isLight ? "text-slate-800" : "text-slate-100" },
+                    { emoji: "📆", value: summary.viewsLast7Days, label: t("analytics.this_week"), color: isLight ? "text-indigo-600" : "text-indigo-400" },
+                    { emoji: "🗓️", value: summary.viewsLast30Days, label: t("analytics.this_month"), color: isLight ? "text-purple-600" : "text-purple-400" },
                   ].map(({ emoji, value, label, color }) => (
                     <div key={label} className={miniCardClass}>
                       <div className="text-2xl mb-1.5">{emoji}</div>
@@ -466,7 +481,7 @@ export default function AnalyticsPage() {
               <div className={mainCardClass}>
                 <div className="flex items-center justify-between mb-6">
                   <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                    🔥 Productos más clickeados
+                    🔥 {t("analytics.top_clicked_products")}
                   </h2>
                   {topProducts.length > 0 && (
                     <span className={`text-xs ${badgeClass}`}>
@@ -478,7 +493,7 @@ export default function AnalyticsPage() {
                 {topProducts.length === 0 ? (
                   <div className="text-center py-12">
                     <div className="text-5xl mb-3">🍽️</div>
-                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Todavía no hay clicks en productos</p>
+                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.no_product_clicks")}</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -526,7 +541,7 @@ export default function AnalyticsPage() {
                 {premiumLoading && (
                   <div className="text-center py-16">
                     <div className="text-5xl mb-4">⏳</div>
-                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Cargando analytics premium...</p>
+                    <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.loading_premium")}</p>
                   </div>
                 )}
 
@@ -534,17 +549,16 @@ export default function AnalyticsPage() {
                   <div className={`rounded-2xl border p-10 text-center ${isLight ? "border-amber-200 bg-amber-50" : "border-yellow-800/40 bg-yellow-950/20"}`}>
                     <div className="text-6xl mb-4">🔒</div>
                     <h3 className={`text-xl font-bold mb-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                      Analytics avanzado — Plan Premium
+                      {t("analytics.premium_locked_title")}
                     </h3>
                     <p className={`text-sm mb-6 max-w-md mx-auto ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                      Accedé a estadísticas por hora, comparativas semanales y clicks por categoría.
-                      Disponible en el plan Premium.
+                      {t("analytics.premium_locked_desc")}
                     </p>
                     <Link
                       href="/dashboard/subscription"
                       className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-semibold px-6 py-3 transition-colors"
                     >
-                      ⭐ Ver planes
+                      ⭐ {t("analytics.see_plans")}
                     </Link>
                   </div>
                 )}
@@ -554,56 +568,56 @@ export default function AnalyticsPage() {
                     {/* Weekly trend */}
                     <div className={mainCardClass}>
                       <h2 className={`text-sm font-semibold mb-5 flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                        📅 Tendencia semanal
+                        📅 {t("analytics.weekly_trend")}
                       </h2>
                       <div className="grid grid-cols-2 gap-4">
                         {/* Views comparison */}
                         <div className={`rounded-xl p-4 ${isLight ? "bg-slate-50 border border-slate-200" : "bg-slate-800/60 border border-slate-700/40"}`}>
                           <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                            👁️ Visitas
+                            👁️ {t("analytics.kpi_visits")}
                           </p>
                           <div className="flex items-end justify-between gap-2">
                             <div>
                               <p className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
                                 {premiumData.weeklyTrend.thisWeekViews.toLocaleString("es-AR")}
                               </p>
-                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>esta semana</p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("analytics.this_week")}</p>
                             </div>
                             <div className="text-right">
                               <p className={`text-base font-medium ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                                 {premiumData.weeklyTrend.lastWeekViews.toLocaleString("es-AR")}
                               </p>
-                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>sem. pasada</p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("analytics.last_week")}</p>
                             </div>
                             <TrendBadge
                               current={premiumData.weeklyTrend.thisWeekViews}
                               previous={premiumData.weeklyTrend.lastWeekViews}
-                              label="cambio"
+                              label={t("analytics.change")}
                             />
                           </div>
                         </div>
                         {/* Clicks comparison */}
                         <div className={`rounded-xl p-4 ${isLight ? "bg-slate-50 border border-slate-200" : "bg-slate-800/60 border border-slate-700/40"}`}>
                           <p className={`text-xs font-semibold uppercase tracking-wider mb-3 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                            💬 Clicks WA
+                            💬 {t("analytics.kpi_clicks")}
                           </p>
                           <div className="flex items-end justify-between gap-2">
                             <div>
                               <p className={`text-2xl font-bold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
                                 {premiumData.weeklyTrend.thisWeekClicks.toLocaleString("es-AR")}
                               </p>
-                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>esta semana</p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("analytics.this_week")}</p>
                             </div>
                             <div className="text-right">
                               <p className={`text-base font-medium ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                                 {premiumData.weeklyTrend.lastWeekClicks.toLocaleString("es-AR")}
                               </p>
-                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>sem. pasada</p>
+                              <p className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("analytics.last_week")}</p>
                             </div>
                             <TrendBadge
                               current={premiumData.weeklyTrend.thisWeekClicks}
                               previous={premiumData.weeklyTrend.lastWeekClicks}
-                              label="cambio"
+                              label={t("analytics.change")}
                             />
                           </div>
                         </div>
@@ -614,14 +628,14 @@ export default function AnalyticsPage() {
                     <div className={mainCardClass}>
                       <div className="flex items-center justify-between mb-5">
                         <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                          🕐 Visitas por hora del día
+                          🕐 {t("analytics.hourly_visits")}
                         </h2>
-                        <span className={`text-xs ${badgeClass}`}>últimos 30 días</span>
+                        <span className={`text-xs ${badgeClass}`}>{t("analytics.last_30_days")}</span>
                       </div>
 
                       {premiumData.hourlyVisits.length === 0 ? (
                         <div className="text-center py-8">
-                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Sin datos aún</p>
+                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.no_data_yet")}</p>
                         </div>
                       ) : (() => {
                         const maxH = Math.max(...premiumData.hourlyVisits.map(h => h.count), 1);
@@ -668,14 +682,14 @@ export default function AnalyticsPage() {
                     <div className={mainCardClass}>
                       <div className="flex items-center justify-between mb-5">
                         <h2 className={`text-sm font-semibold flex items-center gap-2 ${isLight ? "text-slate-800" : "text-slate-100"}`}>
-                          🗂️ Clicks por categoría
+                          🗂️ {t("analytics.category_clicks")}
                         </h2>
-                        <span className={`text-xs ${badgeClass}`}>últimos 30 días</span>
+                        <span className={`text-xs ${badgeClass}`}>{t("analytics.last_30_days")}</span>
                       </div>
 
                       {premiumData.categoryClicks.length === 0 ? (
                         <div className="text-center py-8">
-                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>Sin datos aún</p>
+                          <p className={`text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("analytics.no_data_yet")}</p>
                         </div>
                       ) : (() => {
                         const maxC = premiumData.categoryClicks[0].clicks;
@@ -722,18 +736,9 @@ export default function AnalyticsPage() {
               <div className="flex items-start gap-3">
                 <span className="text-xl shrink-0 mt-0.5">💡</span>
                 <div className={`space-y-1 text-xs leading-relaxed ${isLight ? "text-slate-500" : "text-slate-500"}`}>
-                  <p>
-                    Las <span className={`font-medium ${isLight ? "text-slate-700" : "text-slate-400"}`}>visitas</span> se registran cada vez que
-                    alguien abre tu menú público.
-                  </p>
-                  <p>
-                    Los <span className={`font-medium ${isLight ? "text-slate-700" : "text-slate-400"}`}>clicks</span> se registran cuando alguien
-                    presiona "Pedir por WhatsApp".
-                  </p>
-                  <p>
-                    La <span className={`font-medium ${isLight ? "text-slate-700" : "text-slate-400"}`}>conversión</span> muestra qué porcentaje de
-                    visitantes inicia un pedido (disponible en períodos 7 días / todo).
-                  </p>
+                  <InfoLine raw={t("analytics.info_visits")} emphClass={isLight ? "font-medium text-slate-700" : "font-medium text-slate-400"} />
+                  <InfoLine raw={t("analytics.info_clicks")} emphClass={isLight ? "font-medium text-slate-700" : "font-medium text-slate-400"} />
+                  <InfoLine raw={t("analytics.info_conversion")} emphClass={isLight ? "font-medium text-slate-700" : "font-medium text-slate-400"} />
                 </div>
               </div>
             </div>

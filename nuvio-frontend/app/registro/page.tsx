@@ -7,6 +7,7 @@ import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { useTheme } from "@/context/ThemeContext";
 import { googleAuthRequest } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 const RECAPTCHA_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
@@ -47,6 +48,7 @@ function RegistroContent() {
   const { theme } = useTheme();
   const isLight = theme === "light";
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const { t, locale, setLocale } = useTranslation();
 
   const [step, setStep] = useState<1 | 2>(1);
   const [selectedPlan, setSelectedPlan] = useState(params.get("plan")?.toUpperCase() || "PROFESIONAL");
@@ -185,13 +187,21 @@ function RegistroContent() {
           <span className="font-bold text-lg">nuvio</span>
           <span className={`text-xs px-2 py-0.5 rounded-full ${isLight ? "bg-indigo-100 text-indigo-700" : "bg-indigo-900/40 text-indigo-300"}`}>studio</span>
         </Link>
-        <Link href="/login" className={`text-sm ${muted} hover:underline`}>¿Ya tenés cuenta? Iniciá sesión</Link>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setLocale(locale === "es" ? "en" : "es")}
+            className={`text-xs px-2.5 py-1 rounded-lg border font-medium transition ${isLight ? "border-slate-300 bg-white text-slate-600 hover:bg-slate-50" : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
+          >
+            {locale === "es" ? "EN" : "ES"}
+          </button>
+          <Link href="/login" className={`text-sm ${muted} hover:underline`}>{t("registro.already_account")}</Link>
+        </div>
       </header>
 
       <div className="max-w-5xl mx-auto px-4 py-10">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold">Creá tu cuenta</h1>
-          <p className={`mt-1 text-sm ${muted}`}>Elegí tu plan y empezá en minutos</p>
+          <h1 className="text-2xl font-bold">{t("registro.title")}</h1>
+          <p className={`mt-1 text-sm ${muted}`}>{t("registro.subtitle")}</p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8 items-start">
@@ -204,13 +214,13 @@ function RegistroContent() {
                 onClick={() => setCycle("monthly")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${cycle === "monthly" ? "bg-indigo-600 text-white shadow" : `${muted} hover:text-current`}`}
               >
-                Mensual
+                {t("registro.monthly")}
               </button>
               <button
                 onClick={() => setCycle("annual")}
                 className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${cycle === "annual" ? "bg-indigo-600 text-white shadow" : `${muted} hover:text-current`}`}
               >
-                Anual <span className="ml-1 text-xs text-emerald-400 font-semibold">3 meses gratis</span>
+                {t("registro.annual")} <span className="ml-1 text-xs text-emerald-400 font-semibold">{t("registro.months_free")}</span>
               </button>
             </div>
 
@@ -232,7 +242,7 @@ function RegistroContent() {
                     <div className="flex items-center gap-2">
                       <span className="font-semibold">{p.name}</span>
                       {p.recommended && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-600 text-white">Recomendado</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-600 text-white">{t("registro.recommended")}</span>
                       )}
                     </div>
                     <div className="text-right">
@@ -254,18 +264,17 @@ function RegistroContent() {
             {/* Armado del menú */}
             <div className={`rounded-2xl border p-4 ${card}`}>
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-semibold text-sm">🛟 Armado del menú por el equipo Nuvio</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded ${isLight ? "bg-amber-100 text-amber-700" : "bg-amber-900/30 text-amber-400"}`}>OPCIONAL</span>
+                <span className="font-semibold text-sm">🛟 {t("registro.menu_setup_title")}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded ${isLight ? "bg-amber-100 text-amber-700" : "bg-amber-900/30 text-amber-400"}`}>{t("registro.menu_setup_optional")}</span>
               </div>
               <p className={`text-xs ${muted} mb-3`}>
-                Cargamos productos, descripciones y categorías por vos. Listo en 48hs hábiles, pago único.
-                Vos solo nos pasás <strong>fotos y datos del negocio</strong>.
+                {t("registro.menu_setup_desc")}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
-                  { id: "none" as const, title: "No, gracias", price: "—", desc: "Lo cargo yo" },
-                  { id: "small" as const, title: "Hasta 100 productos", price: "+$40.000", desc: "Pago único" },
-                  { id: "large" as const, title: "Hasta 250 productos", price: "+$70.000", desc: "Pago único" },
+                  { id: "none" as const, title: t("registro.setup_no_thanks"), price: "—", desc: t("registro.setup_self") },
+                  { id: "small" as const, title: t("registro.setup_up_to_100"), price: "+$40.000", desc: t("registro.setup_one_time") },
+                  { id: "large" as const, title: t("registro.setup_up_to_250"), price: "+$70.000", desc: t("registro.setup_one_time") },
                 ].map((opt) => {
                   const active = setupTier === opt.id;
                   return (
@@ -318,7 +327,7 @@ function RegistroContent() {
 
           {/* ── Columna derecha: formulario ── */}
           <div className={`rounded-2xl border p-6 ${card}`}>
-            <h2 className="font-semibold text-lg mb-4">Tus datos</h2>
+            <h2 className="font-semibold text-lg mb-4">{t("registro.your_data")}</h2>
 
             {/* Google sign-up */}
             {GOOGLE_CLIENT_ID && (
@@ -367,46 +376,46 @@ function RegistroContent() {
 
             <form onSubmit={handleRegister} className="space-y-4">
               <div>
-                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>Tu nombre</label>
+                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>{t("registro.your_name")}</label>
                 <input
                   type="text"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  placeholder="Juan García"
+                  placeholder={t("registro.name_placeholder")}
                   className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none focus:ring-2 transition-all ${inputCls}`}
                 />
               </div>
 
               <div>
-                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>Nombre del negocio</label>
+                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>{t("registro.business_name")}</label>
                 <input
                   type="text"
                   value={businessName}
                   onChange={e => setBusinessName(e.target.value)}
-                  placeholder="La Pizzería de Juan"
+                  placeholder={t("registro.business_placeholder")}
                   className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none focus:ring-2 transition-all ${inputCls}`}
                 />
               </div>
 
               <div>
-                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>Email</label>
+                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>{t("common.email")}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="juan@email.com"
+                  placeholder={t("registro.email_placeholder")}
                   className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none focus:ring-2 transition-all ${inputCls}`}
                 />
               </div>
 
               <div>
-                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>Contraseña</label>
+                <label className={`block text-sm font-medium mb-1.5 ${muted}`}>{t("common.password")}</label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={t("registro.password_hint")}
                     className={`w-full rounded-xl border px-4 py-2.5 pr-11 text-sm outline-none focus:ring-2 transition-all ${inputCls}`}
                   />
                   <button
@@ -434,13 +443,11 @@ function RegistroContent() {
                 disabled={loading}
                 className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-3 text-sm font-semibold text-white transition-all"
               >
-                {loading ? "Procesando..." : `Continuar al pago →`}
+                {loading ? t("registro.processing") : t("registro.continue_payment")}
               </button>
 
               <p className={`text-xs text-center ${muted}`}>
-                Al continuar aceptás los{" "}
-                <Link href="/terminos" className="underline">Términos y Condiciones</Link>
-                {" "}de Nuvio Studio. El cobro es procesado de forma segura por Mercado Pago.
+                {t("registro.disclaimer")}
               </p>
             </form>
           </div>

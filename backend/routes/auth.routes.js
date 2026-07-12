@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { register, login, me, changePassword, forgotPassword, resetPassword, googleAuth } from "../controllers/auth.controller.js";
 import { authMiddleware, requireAuth } from "../middlewares/auth.middleware.js";
+import { t } from "../lib/i18n.js";
 
 const router = Router();
 
@@ -11,7 +12,9 @@ const loginLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Demasiados intentos. Esperá 15 minutos e intentá de nuevo." },
+  handler: (req, res) => {
+    res.status(429).json({ message: t("auth.rate_limit", { minutes: 15 }, req) });
+  },
 });
 
 // Rate limit en forgot-password — 5 req/15min por IP
@@ -20,7 +23,9 @@ const forgotPasswordLimiter = rateLimit({
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Demasiados intentos. Esperá 15 minutos e intentá de nuevo." },
+  handler: (req, res) => {
+    res.status(429).json({ message: t("auth.rate_limit", { minutes: 15 }, req) });
+  },
 });
 
 // BUG-03: rate limit en reset-password — 10 req/15min por IP
@@ -29,7 +34,9 @@ const resetPasswordLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Demasiados intentos. Esperá 15 minutos e intentá de nuevo." },
+  handler: (req, res) => {
+    res.status(429).json({ message: t("auth.rate_limit", { minutes: 15 }, req) });
+  },
 });
 
 const registerLimiter = rateLimit({
@@ -37,7 +44,9 @@ const registerLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Demasiados registros. Intentá más tarde." },
+  handler: (req, res) => {
+    res.status(429).json({ message: t("auth.rate_limit", { minutes: 60 }, req) });
+  },
 });
 
 router.post("/register", registerLimiter, register);

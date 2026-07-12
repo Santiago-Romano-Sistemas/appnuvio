@@ -5,6 +5,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { useTheme } from "@/context/ThemeContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { listOrders, updateOrderStatus, deleteOrder, type Order } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -32,17 +33,18 @@ function orderTotal(order: Order): number {
   }, 0);
 }
 
-const STATUS_LABEL: Record<Order["status"], string> = {
-  NEW: "Nuevo",
-  DONE: "Listo",
-  CANCELLED: "Cancelado",
-};
-
 // ── componente principal ───────────────────────────────────────────────────────
 
 export default function OrdersPage() {
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const { t } = useTranslation();
+
+  const STATUS_LABEL: Record<string, string> = {
+    NEW: t("orders.filter_new"),
+    DONE: t("orders.filter_ready"),
+    CANCELLED: t("orders.filter_cancelled"),
+  };
 
   const bg       = isLight ? "bg-gray-50 text-gray-900"           : "bg-slate-950 text-slate-100";
   const card     = isLight ? "bg-white border-gray-200 shadow-sm" : "bg-slate-800/60 border-slate-700/50";
@@ -115,16 +117,16 @@ export default function OrdersPage() {
           {/* Header */}
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-2xl font-bold">Historial de pedidos</h1>
+              <h1 className="text-2xl font-bold">{t("orders.title")}</h1>
               <p className={`text-sm mt-0.5 ${textSub}`}>
-                Pedidos recibidos desde el menú público
+                {t("orders.subtitle")}
               </p>
             </div>
             <button
               onClick={load}
               className={`h-9 px-4 rounded-xl border text-sm font-medium transition-colors ${btnBase}`}
             >
-              Actualizar
+              {t("orders.update_btn")}
             </button>
           </div>
 
@@ -143,7 +145,7 @@ export default function OrdersPage() {
                   onClick={() => setFilter(s)}
                   className={`h-8 px-3 rounded-lg border text-xs font-semibold transition-colors ${color}`}
                 >
-                  {s === "ALL" ? "Todos" : STATUS_LABEL[s]} ({counts[s]})
+                  {s === "ALL" ? t("orders.filter_all") : STATUS_LABEL[s]} ({counts[s]})
                 </button>
               );
             })}
@@ -151,17 +153,17 @@ export default function OrdersPage() {
 
           {/* Contenido */}
           {loading ? (
-            <div className={`py-20 text-center text-sm ${textSub}`}>Cargando pedidos...</div>
+            <div className={`py-20 text-center text-sm ${textSub}`}>{t("orders.loading")}</div>
           ) : error ? (
             <div className="py-10 text-center text-red-400 text-sm">{error}</div>
           ) : visible.length === 0 ? (
             <div className={`py-20 text-center ${textSub}`}>
               <div className="text-4xl mb-3">📋</div>
               <p className="text-sm font-medium">
-                {filter === "ALL" ? "Todavía no hay pedidos registrados" : `No hay pedidos con estado "${STATUS_LABEL[filter as Order["status"]]}"`}
+                {filter === "ALL" ? t("orders.no_orders") : t("orders.no_orders_status").replace("{status}", STATUS_LABEL[filter as Order["status"]] ?? filter)}
               </p>
               <p className="text-xs mt-1 opacity-60">
-                Los pedidos aparecen acá cuando un cliente confirma desde el menú público
+                {t("orders.hint")}
               </p>
             </div>
           ) : (

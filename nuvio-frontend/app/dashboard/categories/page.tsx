@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "@/context/LanguageContext";
 
 import { Card } from "@/components/ui/Card";
 import { PageShell } from "@/components/layout/PageShell";
@@ -39,6 +40,7 @@ export default function CategoriesPage() {
 
 function CategoriesPageInner() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [user, setUser] = useState<StoredUser | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -139,19 +141,19 @@ function CategoriesPageInner() {
       setLoading(true);
       if (newType === "super") {
         await createSuperCategory({ name, sortOrder });
-        notify.success("Categoría superior creada ✅");
+        notify.success(t("categories.top_created_success"));
       } else {
         await createCategory({
           name, sortOrder,
           imageUrl: newImageUrl.trim() || null,
           superCategoryId: newSuperCategoryId ? Number(newSuperCategoryId) : null,
         } as any);
-        notify.success("Categoría creada ✅");
+        notify.success(t("categories.created_success"));
       }
       setNewName(""); setNewSortOrder("1"); setNewImageUrl(""); setNewSuperCategoryId("");
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "Error creando categoría.");
+      notify.error(e?.message || t("categories.create_error"));
     } finally { setLoading(false); }
   }
 
@@ -191,7 +193,7 @@ function CategoriesPageInner() {
         superCategoryId: editCatSuperCategoryId ? Number(editCatSuperCategoryId) : null,
       } as any);
       setCategories(p => p.map(c => c.id === editingCatId ? updated : c));
-      notify.success("Categoría actualizada ✅");
+      notify.success(t("categories.updated_success"));
       setEditingCatId(null);
     } catch (e: any) { notify.error(e?.message || "Error actualizando."); }
     finally { setLoading(false); }
@@ -213,7 +215,7 @@ function CategoriesPageInner() {
       setLoading(true);
       const updated = await updateSuperCategory(editingSuperCatId, { name, sortOrder: Number(editSuperCatSortOrder) });
       setSuperCategories(p => p.map(sc => sc.id === editingSuperCatId ? updated : sc));
-      notify.success("Categoría superior actualizada ✅");
+      notify.success(t("categories.top_updated_success"));
       setEditingSuperCatId(null);
     } catch (e: any) { notify.error(e?.message || "Error actualizando."); }
     finally { setLoading(false); }
@@ -226,9 +228,9 @@ function CategoriesPageInner() {
         superCategoryId: superCategoryId ? Number(superCategoryId) : null,
       } as any);
       setCategories(p => p.map(c => c.id === cat.id ? updated : c));
-      notify.success("Categoría movida ✅");
+      notify.success(t("categories.moved_success"));
     } catch (e: any) {
-      notify.error(e?.message || "Error al mover la categoría");
+      notify.error(e?.message || t("categories.move_error"));
     } finally {
       setMovingCatId(null);
     }
@@ -298,7 +300,7 @@ function CategoriesPageInner() {
     try {
       await deleteCategory(cat.id);
       setCategories(p => p.filter(c => c.id !== cat.id));
-      notify.success("Categoría eliminada ✅");
+      notify.success(t("categories.deleted_success"));
     } catch (e: any) { notify.error(e?.message || "Error eliminando"); }
   }
 
@@ -317,7 +319,7 @@ function CategoriesPageInner() {
       await deleteSuperCategory(sc.id);
       setSuperCategories(p => p.filter(s => s.id !== sc.id));
       setCategories(p => p.map(c => c.superCategoryId === sc.id ? { ...c, superCategoryId: null } : c));
-      notify.success("Categoría superior eliminada ✅");
+      notify.success(t("categories.top_deleted_success"));
     } catch (e: any) { notify.error(e?.message || "Error eliminando"); }
   }
 
@@ -331,8 +333,8 @@ function CategoriesPageInner() {
   return (
     <PageShell>
       <PageHeader
-        title="Categorías"
-        subtitle="Organizá tu menú con categorías superiores, categorías y subcategorías."
+        title={t("categories.title")}
+        subtitle={t("categories.subtitle")}
         user={user}
         onLogout={handleLogout}
       />
@@ -341,7 +343,7 @@ function CategoriesPageInner() {
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 transition-all">
-            🏠 Dashboard
+            {t("common.back_dashboard")}
           </Link>
           <button onClick={refresh} disabled={loading} className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60">
             {loading ? "Cargando..." : "↺ Refrescar"}
@@ -358,7 +360,7 @@ function CategoriesPageInner() {
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            🏷️ Categorías
+            {t("categories.tab_categories")}
           </button>
           <button
             onClick={() => setActiveTab("sabores")}
@@ -368,7 +370,7 @@ function CategoriesPageInner() {
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            🍦 Sabores {businessType !== "HELADERIA" && <span className="text-[10px] opacity-60">(opc)</span>}
+            {t("categories.tab_flavors")} {businessType !== "HELADERIA" && <span className="text-[10px] opacity-60">(opc)</span>}
           </button>
         </div>
 
@@ -379,10 +381,10 @@ function CategoriesPageInner() {
         {/* Stats */}
         <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
           {[
-            { label: "Cat. superiores", value: superCategories.length, color: "text-indigo-400" },
-            { label: "Categorías activas", value: activeCats.length, color: "text-emerald-400" },
-            { label: "Categorías inactivas", value: inactiveCats.length, color: "text-amber-400" },
-            { label: "Total productos", value: Object.values(catProductCount).reduce((a,b)=>a+b,0), color: "text-slate-300" },
+            { label: t("categories.stat_top"), value: superCategories.length, color: "text-indigo-400" },
+            { label: t("categories.stat_active"), value: activeCats.length, color: "text-emerald-400" },
+            { label: t("categories.stat_inactive"), value: inactiveCats.length, color: "text-amber-400" },
+            { label: t("categories.stat_products"), value: Object.values(catProductCount).reduce((a,b)=>a+b,0), color: "text-slate-300" },
           ].map(s => (
             <Card key={s.label}>
               <div className="text-xs text-slate-400">{s.label}</div>
@@ -394,7 +396,7 @@ function CategoriesPageInner() {
         {/* View tabs */}
         <div className="flex gap-2">
           <button onClick={() => setView("create")} className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${view === "create" ? "bg-indigo-600 text-white" : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"}`}>
-            + Nueva categoría
+            {t("categories.new_btn")}
           </button>
           <button onClick={() => setView("list")} className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${view === "list" ? "bg-indigo-600 text-white" : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"}`}>
             📋 Ver lista ({superCategories.length + categories.length})
@@ -404,13 +406,13 @@ function CategoriesPageInner() {
         {/* ── CREATE FORM ── */}
         {view === "create" && (
           <Card>
-            <h3 className="text-sm font-semibold text-slate-200 mb-4">Nueva categoría</h3>
+            <h3 className="text-sm font-semibold text-slate-200 mb-4">{t("categories.new_title")}</h3>
 
             {/* Tipo */}
             <div className="grid grid-cols-2 gap-3 mb-5">
               {([
-                { value: "normal" as const, icon: "🏷️", title: "Categoría normal", desc: "Contiene productos y subcategorías. Se puede agrupar bajo una categoría superior." },
-                { value: "super" as const, icon: "📂", title: "Categoría superior", desc: "Agrupa varias categorías bajo un mismo bloque (ej: Desayuno, Almuerzo, Cena)." },
+                { value: "normal" as const, icon: "🏷️", title: t("categories.type_normal"), desc: t("categories.type_normal_desc") },
+                { value: "super" as const, icon: "📂", title: t("categories.type_top"), desc: t("categories.type_top_desc") },
               ] as const).map(opt => (
                 <button
                   key={opt.value}
@@ -426,12 +428,12 @@ function CategoriesPageInner() {
 
             <div className="grid gap-4 md:grid-cols-12">
               <div className="md:col-span-7">
-                <label className="block text-xs text-slate-400 mb-1">Nombre *</label>
+                <label className="block text-xs text-slate-400 mb-1">{t("categories.name_label")}</label>
                 <input
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && onCreate()}
-                  placeholder={newType === "super" ? "Ej: Almuerzo, Desayuno..." : "Ej: Pizzas, Bebidas..."}
+                  placeholder={newType === "super" ? t("categories.name_placeholder_top") : t("categories.name_placeholder_normal")}
                   className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
                 />
               </div>
@@ -447,13 +449,13 @@ function CategoriesPageInner() {
 
               {newType === "normal" && activeSuperCats.length > 0 && (
                 <div className="md:col-span-12">
-                  <label className="block text-xs text-slate-400 mb-1">Asignar a categoría superior (opcional)</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("categories.parent_label")}</label>
                   <select
                     value={newSuperCategoryId}
                     onChange={e => setNewSuperCategoryId(e.target.value)}
                     className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
                   >
-                    <option value="">— Sin categoría superior —</option>
+                    <option value="">{t("categories.no_parent")}</option>
                     {activeSuperCats.map(sc => (
                       <option key={sc.id} value={sc.id}>{sc.name}</option>
                     ))}
@@ -464,10 +466,10 @@ function CategoriesPageInner() {
               {newType === "normal" && (
                 <div className="md:col-span-12">
                   <ImagePicker
-                    label="Imagen de categoría (opcional)"
+                    label={t("categories.image_label")}
                     value={newImageUrl}
                     onChange={setNewImageUrl}
-                    hint="Recomendado: 400×400px, cuadrado, menos de 1MB."
+                    hint={t("categories.image_hint")}
                   />
                 </div>
               )}
@@ -478,7 +480,7 @@ function CategoriesPageInner() {
                   disabled={loading || !newName.trim()}
                   className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
                 >
-                  {loading ? "Creando..." : newType === "super" ? "📂 Crear categoría superior" : "🏷️ Crear categoría"}
+                  {loading ? t("categories.creating") : newType === "super" ? t("categories.create_top_btn") : t("categories.create_btn")}
                 </button>
               </div>
             </div>
@@ -492,7 +494,7 @@ function CategoriesPageInner() {
             {superCategories.length > 0 && (
               <div>
                 <h2 className="text-sm font-bold text-indigo-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <span>📂</span> Categorías superiores
+                  {t("categories.top_section")}
                 </h2>
                 <SortableList
                   items={[...activeSuperCats, ...inactiveSuperCats]}
@@ -513,7 +515,7 @@ function CategoriesPageInner() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-semibold text-slate-100 text-sm">{sc.name}</span>
                               <span className={`text-xs px-2 py-0.5 rounded-full border ${sc.isActive ? "border-indigo-800 bg-indigo-950/40 text-indigo-300" : "border-slate-700 bg-slate-900 text-slate-400"}`}>
-                                {sc.isActive ? "Activa" : "Inactiva"}
+                                {sc.isActive ? t("categories.badge_active") : t("categories.badge_inactive")}
                               </span>
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5">
@@ -537,17 +539,17 @@ function CategoriesPageInner() {
                               </div>
                             </div>
                             <div className="flex gap-2">
-                              <button onClick={saveSuperCatEdit} disabled={loading} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">Guardar</button>
-                              <button onClick={() => setEditingSuperCatId(null)} className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">Cancelar</button>
+                              <button onClick={saveSuperCatEdit} disabled={loading} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">{t("common.save")}</button>
+                              <button onClick={() => setEditingSuperCatId(null)} className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">{t("common.cancel")}</button>
                             </div>
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-2 px-4 pb-4 border-t border-slate-800/40 pt-3">
-                            <button onClick={() => startSuperCatEdit(sc)} className="h-8 px-3 rounded-xl border border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 transition-all">✏️ Editar</button>
+                            <button onClick={() => startSuperCatEdit(sc)} className="h-8 px-3 rounded-xl border border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 transition-all">{t("common.edit")}</button>
                             <button onClick={() => toggleSuperCat(sc)} className={`h-8 px-3 rounded-xl border text-xs transition-all ${sc.isActive ? "border-amber-800/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60" : "border-emerald-800/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"}`}>
-                              {sc.isActive ? "⏸ Desactivar" : "▶ Activar"}
+                              {sc.isActive ? t("common.deactivate") : t("common.activate")}
                             </button>
-                            <button onClick={() => onDeleteSuperCat(sc)} className="h-8 px-3 rounded-xl border border-red-800/60 bg-red-950/30 text-xs text-red-300 hover:bg-red-950/60 transition-all ml-auto">🗑️ Eliminar</button>
+                            <button onClick={() => onDeleteSuperCat(sc)} className="h-8 px-3 rounded-xl border border-red-800/60 bg-red-950/30 text-xs text-red-300 hover:bg-red-950/60 transition-all ml-auto">{t("common.delete")}</button>
                           </div>
                         )}
                       </div>
@@ -560,11 +562,11 @@ function CategoriesPageInner() {
             {/* Categorías normales */}
             <div>
               <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <span>🏷️</span> Categorías ({categories.length})
+                {t("categories.section_title", { count: categories.length })}
               </h2>
 
               {categories.length === 0 ? (
-                <Card><p className="text-sm text-slate-400">No hay categorías creadas.</p></Card>
+                <Card><p className="text-sm text-slate-400">{t("categories.none")}</p></Card>
               ) : (
                 <SortableList
                   items={[...activeCats, ...inactiveCats]}
@@ -590,7 +592,7 @@ function CategoriesPageInner() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-semibold text-slate-100 text-sm">{cat.name}</span>
                               <span className={`text-xs px-2 py-0.5 rounded-full border ${cat.isActive ? "border-emerald-800 bg-emerald-950/40 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-400"}`}>
-                                {cat.isActive ? "Activa" : "Inactiva"}
+                                {cat.isActive ? t("categories.badge_active") : t("categories.badge_inactive")}
                               </span>
                               {superCat && (
                                 <span className="text-xs px-2 py-0.5 rounded-full border border-indigo-800/50 bg-indigo-900/20 text-indigo-400">
@@ -622,7 +624,7 @@ function CategoriesPageInner() {
                                 <label className="block text-xs text-slate-400 mb-1">Categoría superior</label>
                                 <select value={editCatSuperCategoryId} onChange={e => setEditCatSuperCategoryId(e.target.value)}
                                   className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500">
-                                  <option value="">— Sin categoría superior —</option>
+                                  <option value="">{t("categories.no_parent")}</option>
                                   {activeSuperCats.map(sc => <option key={sc.id} value={sc.id}>{sc.name}</option>)}
                                 </select>
                               </div>
@@ -631,14 +633,14 @@ function CategoriesPageInner() {
                               </div>
                             </div>
                             <div className="flex gap-2">
-                              <button onClick={saveCatEdit} disabled={loading} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">Guardar</button>
-                              <button onClick={() => setEditingCatId(null)} className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">Cancelar</button>
+                              <button onClick={saveCatEdit} disabled={loading} className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">{t("common.save")}</button>
+                              <button onClick={() => setEditingCatId(null)} className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">{t("common.cancel")}</button>
                             </div>
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-2 px-4 pb-4 border-t border-slate-800/40 pt-3">
-                            <button onClick={() => startCatEdit(cat)} className="h-8 px-3 rounded-xl border border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 transition-all">✏️ Editar</button>
-                            <button onClick={() => { setSelectedCategory(cat); setSectionsModalOpen(true); }} className="h-8 px-3 rounded-xl border border-blue-800/60 bg-blue-950/30 text-xs text-blue-300 hover:bg-blue-950/60 transition-all">🗂️ Subcategorías</button>
+                            <button onClick={() => startCatEdit(cat)} className="h-8 px-3 rounded-xl border border-slate-700 bg-slate-900/60 text-xs text-slate-200 hover:bg-slate-800 transition-all">{t("common.edit")}</button>
+                            <button onClick={() => { setSelectedCategory(cat); setSectionsModalOpen(true); }} className="h-8 px-3 rounded-xl border border-blue-800/60 bg-blue-950/30 text-xs text-blue-300 hover:bg-blue-950/60 transition-all">{t("categories.subcategories_btn")}</button>
                             {superCategories.length > 0 && (
                               movingCatId === cat.id ? (
                                 <select
@@ -648,21 +650,21 @@ function CategoriesPageInner() {
                                   onBlur={() => setMovingCatId(null)}
                                   className="h-8 rounded-xl bg-slate-800 border border-indigo-600 px-2 text-xs text-white outline-none"
                                 >
-                                  <option value="">— Sin categoría superior —</option>
+                                  <option value="">{t("categories.no_parent")}</option>
                                   {superCategories.map(sc => (
                                     <option key={sc.id} value={sc.id}>{sc.name}</option>
                                   ))}
                                 </select>
                               ) : (
                                 <button onClick={() => setMovingCatId(cat.id)} className="h-8 px-3 rounded-xl border border-indigo-800/60 bg-indigo-950/30 text-xs text-indigo-300 hover:bg-indigo-950/60 transition-all">
-                                  📂 Mover a...
+                                  {t("categories.move_btn")}
                                 </button>
                               )
                             )}
                             <button onClick={() => toggleCat(cat)} className={`h-8 px-3 rounded-xl border text-xs transition-all ${cat.isActive ? "border-amber-800/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60" : "border-emerald-800/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"}`}>
-                              {cat.isActive ? "⏸ Desactivar" : "▶ Activar"}
+                              {cat.isActive ? t("common.deactivate") : t("common.activate")}
                             </button>
-                            <button onClick={() => onDeleteCat(cat)} className="h-8 px-3 rounded-xl border border-red-800/60 bg-red-950/30 text-xs text-red-300 hover:bg-red-950/60 transition-all ml-auto">🗑️ Eliminar</button>
+                            <button onClick={() => onDeleteCat(cat)} className="h-8 px-3 rounded-xl border border-red-800/60 bg-red-950/30 text-xs text-red-300 hover:bg-red-950/60 transition-all ml-auto">{t("common.delete")}</button>
                           </div>
                         )}
                       </div>

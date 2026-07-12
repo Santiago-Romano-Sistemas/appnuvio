@@ -2,10 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useTranslation } from "@/context/LanguageContext";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
 
 export default function ForgotPasswordPage() {
+  const { t, locale, setLocale } = useTranslation();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -60,6 +62,18 @@ export default function ForgotPasswordPage() {
         }`} />
       </div>
 
+      {/* Language toggle */}
+      <button
+        onClick={() => setLocale(locale === "es" ? "en" : "es")}
+        className={`absolute top-5 left-5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 ${
+          dark
+            ? "border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white"
+            : "border-slate-300 bg-white/80 text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        {locale === "es" ? "EN" : "ES"}
+      </button>
+
       {/* Toggle dark/light */}
       <button
         onClick={() => setDark(!dark)}
@@ -95,10 +109,10 @@ export default function ForgotPasswordPage() {
           </div>
           <div>
             <p className={`font-bold tracking-tight leading-none ${dark ? "text-white" : "text-slate-900"}`}>
-              Nuvio Studio
+              {t("login.brand")}
             </p>
             <p className={`text-xs mt-0.5 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Panel de administración
+              {t("login.admin_panel")}
             </p>
           </div>
         </div>
@@ -114,10 +128,10 @@ export default function ForgotPasswordPage() {
               </div>
             </div>
             <h1 className={`text-xl font-bold tracking-tight text-center mb-2 ${dark ? "text-white" : "text-slate-900"}`}>
-              Revisá tu correo
+              {t("forgot.success_title")}
             </h1>
             <p className={`text-sm text-center mb-6 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Si el email está registrado, recibirás un correo en breve con las instrucciones para restablecer tu contraseña.
+              {t("forgot.success_msg")}
             </p>
             <Link
               href="/login"
@@ -127,7 +141,7 @@ export default function ForgotPasswordPage() {
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
-              ← Volver al inicio de sesión
+              {t("forgot.back_login")}
             </Link>
           </div>
         ) : (
@@ -135,10 +149,10 @@ export default function ForgotPasswordPage() {
             {/* Heading */}
             <div className="mb-6">
               <h1 className={`text-2xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
-                Recuperar contraseña
+                {t("forgot.title")}
               </h1>
               <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-                Ingresá tu email y te enviaremos un enlace para restablecer tu contraseña.
+                {t("forgot.subtitle")}
               </p>
             </div>
 
@@ -147,7 +161,7 @@ export default function ForgotPasswordPage() {
               {/* Email */}
               <div>
                 <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
-                  Email
+                  {t("forgot.email_label")}
                 </label>
                 <input
                   type="email"
@@ -155,7 +169,7 @@ export default function ForgotPasswordPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@email.com"
+                  placeholder={t("forgot.email_placeholder")}
                   className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all duration-150 ${
                     dark
                       ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
@@ -186,9 +200,9 @@ export default function ForgotPasswordPage() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
-                    Enviando...
+                    {t("forgot.sending")}
                   </span>
-                ) : "Enviar enlace de recuperación"}
+                ) : t("forgot.submit")}
               </button>
 
             </form>
@@ -201,7 +215,7 @@ export default function ForgotPasswordPage() {
                   dark ? "text-slate-500 hover:text-slate-300" : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                ← Volver al inicio de sesión
+                {t("forgot.back_login")}
               </Link>
             </div>
           </>

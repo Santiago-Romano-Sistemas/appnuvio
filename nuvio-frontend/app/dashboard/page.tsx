@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -31,15 +32,15 @@ import { notify } from "@/lib/notify";
 import { ShareMenuCard } from "@/components/share/ShareMenuCard";
 import { QrMenuCard } from "@/components/share/QrMenuCard";
 
-const ADMIN_ACTIONS = [
-  { label: "Productos",       icon: "📦", href: "/dashboard/products" },
-  { label: "Categorías",      icon: "🏷️", href: "/dashboard/categories" },
-  { label: "Editor Masivo",   icon: "📝", href: "/dashboard/products/bulk" },
-  { label: "Analítica",       icon: "📊", href: "/dashboard/analytics" },
-  { label: "QR",              icon: "📱", href: "/dashboard/qr" },
-  { label: "Configurar Menú", icon: "🎨", href: "/dashboard/settings/menu" },
-  { label: "Mi Cuenta",       icon: "⚙️", href: "/dashboard/settings" },
-  { label: "Suscripción",     icon: "💳", href: "/dashboard/subscription" },
+const ADMIN_ACTION_DEFS = [
+  { key: "dashboard.action_products",      icon: "📦", href: "/dashboard/products" },
+  { key: "dashboard.action_categories",    icon: "🏷️", href: "/dashboard/categories" },
+  { key: "dashboard.action_bulk",          icon: "📝", href: "/dashboard/products/bulk" },
+  { key: "dashboard.action_analytics",     icon: "📊", href: "/dashboard/analytics" },
+  { key: "dashboard.action_qr",            icon: "📱", href: "/dashboard/qr" },
+  { key: "dashboard.action_menu_settings", icon: "🎨", href: "/dashboard/settings/menu" },
+  { key: "dashboard.action_account",       icon: "⚙️", href: "/dashboard/settings" },
+  { key: "dashboard.action_subscription",  icon: "💳", href: "/dashboard/subscription" },
 ] as const;
 
 interface StoredUser {
@@ -88,6 +89,7 @@ function ShareAndQrSection({
 export default function DashboardPage() {
   const router = useRouter();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const isLight = theme === "light";
 
   const [hydrated, setHydrated] = useState(false);
@@ -222,9 +224,9 @@ export default function DashboardPage() {
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      notify.success("Copiado ✅");
+      notify.success(t("common.copied"));
     } catch {
-      notify.error("No se pudo copiar.");
+      notify.error(t("common.copy_failed"));
     }
   }
 
@@ -234,8 +236,8 @@ export default function DashboardPage() {
     const name = editName.trim();
     const slug = editSlug.trim();
 
-    if (!name) return notify.error("El nombre no puede estar vacío.");
-    if (!slug) return notify.error("El slug no puede estar vacío.");
+    if (!name) return notify.error(t("menu_settings.name_empty_error"));
+    if (!slug) return notify.error(t("menu_settings.slug_empty_error"));
 
     try {
       setSaving(true);
@@ -251,7 +253,7 @@ export default function DashboardPage() {
 
       await updateMyBusiness(payload);
 
-      notify.success("Negocio actualizado ✅");
+      notify.success(t("dashboard.business_updated"));
       setEditMode(false);
       await loadAll();
     } catch (e: any) {
@@ -267,7 +269,7 @@ export default function DashboardPage() {
   if (!hydrated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
-        <p className="text-sm text-slate-300">Cargando…</p>
+        <p className="text-sm text-slate-300">{t("dashboard.loading")}</p>
       </div>
     );
   }
@@ -276,9 +278,9 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100">
         <div className="space-y-3 text-center">
-          <p className="text-sm text-slate-300">Redirigiendo al login…</p>
+          <p className="text-sm text-slate-300">{t("dashboard.redirecting")}</p>
           <Link href="/login" className="text-indigo-400 underline hover:text-indigo-300">
-            Ir al login
+            {t("dashboard.go_login")}
           </Link>
         </div>
       </div>
@@ -293,8 +295,8 @@ export default function DashboardPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Dashboard"
-        subtitle="Panel de control del negocio"
+        title={t("dashboard.title")}
+        subtitle={t("dashboard.subtitle")}
         user={{ name: user.name, email: user.email }}
         onLogout={handleLogout}
       />
@@ -302,7 +304,7 @@ export default function DashboardPage() {
       <main className="space-y-6">
         {loading && (
           <Card>
-            <p className="text-sm text-slate-300">Cargando...</p>
+            <p className="text-sm text-slate-300">{t("common.loading")}</p>
           </Card>
         )}
 
@@ -322,9 +324,9 @@ export default function DashboardPage() {
               ⏳
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-amber-300">Suscripción pendiente de activación</p>
+              <p className="text-sm font-semibold text-amber-300">{t("dashboard.pending_activation_title")}</p>
               <p className="text-xs text-amber-400/70 mt-0.5">
-                Tu pago está siendo procesado por Mercado Pago. Si ya pagaste y tu cuenta no se activó, hacé click aquí.
+                {t("dashboard.pending_activation_msg")}
               </p>
             </div>
             <svg className="w-4 h-4 text-amber-400 shrink-0 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -336,13 +338,13 @@ export default function DashboardPage() {
         {/* ── Panel de administración — PRIMERO y más prominente ── */}
         <div>
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            Panel de administración
+            {t("dashboard.admin_panel")}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {ADMIN_ACTIONS.map(({ label, icon, href }) => (
+            {ADMIN_ACTION_DEFS.map(({ key, icon, href }) => (
               <Link
                 key={href}
-                href={href}
+                href={href as string}
                 className={`group flex flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-7 transition-all text-center ${
                   isLight
                     ? "border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 shadow-sm hover:shadow-md hover:shadow-indigo-100"
@@ -355,7 +357,7 @@ export default function DashboardPage() {
                     ? "text-slate-500 group-hover:text-indigo-700"
                     : "text-slate-400 group-hover:text-white"
                 }`}>
-                  {label}
+                  {t(key)}
                 </span>
               </Link>
             ))}
@@ -375,11 +377,11 @@ export default function DashboardPage() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-base font-bold text-white truncate">
-                      {business?.name ?? "(sin negocio)"}
+                      {business?.name ?? t("dashboard.no_business")}
                     </h2>
                     <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full border font-medium ${activeBadge}`}>
                       <span className="inline-block h-1.5 w-1.5 rounded-full bg-current" />
-                      {business?.isActive ?? true ? "Activo" : "Inactivo"}
+                      {business?.isActive ?? true ? t("dashboard.status_active") : t("dashboard.status_inactive")}
                     </span>
                   </div>
 
@@ -414,7 +416,7 @@ export default function DashboardPage() {
                       onClick={() => copy(publicUrl)}
                       className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition-colors inline-flex items-center gap-1.5"
                     >
-                      📋 Copiar link
+                      {t("dashboard.copy_link")}
                     </button>
                     <a
                       href={publicUrl}
@@ -422,7 +424,7 @@ export default function DashboardPage() {
                       rel="noreferrer"
                       className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 transition-colors inline-flex items-center gap-1.5"
                     >
-                      👁 Ver menú
+                      {t("dashboard.view_menu")}
                     </a>
                   </>
                 )}
@@ -432,7 +434,7 @@ export default function DashboardPage() {
                   disabled={saving}
                   className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-300 disabled:opacity-60 transition-colors inline-flex items-center gap-1.5"
                 >
-                  ✏️ {editMode ? "Cerrar edición" : "Editar negocio"}
+                  {editMode ? t("dashboard.close_edit") : t("dashboard.edit_business")}
                 </button>
 
                 <button
@@ -440,7 +442,7 @@ export default function DashboardPage() {
                   disabled={loading || saving}
                   className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-2 text-sm text-slate-500 hover:text-slate-300 disabled:opacity-60 transition-colors inline-flex items-center gap-1.5"
                 >
-                  🔄 Refrescar
+                  {t("common.refresh")}
                 </button>
               </div>
             </div>
@@ -448,7 +450,7 @@ export default function DashboardPage() {
             {editMode && (
               <div className="grid gap-3 md:grid-cols-12 pt-1 border-t border-slate-800">
                 <div className="md:col-span-4">
-                  <label className="block text-xs text-slate-400 mb-1">Nombre</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("dashboard.business_name_label")}</label>
                   <input
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
@@ -457,7 +459,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="md:col-span-4">
-                  <label className="block text-xs text-slate-400 mb-1">Slug</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("dashboard.slug_label")}</label>
                   <input
                     value={editSlug}
                     onChange={(e) => setEditSlug(e.target.value)}
@@ -466,17 +468,17 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="md:col-span-4">
-                  <label className="block text-xs text-slate-400 mb-1">WhatsApp (opcional)</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("dashboard.whatsapp_label")}</label>
                   <input
                     value={editWhatsapp}
                     onChange={(e) => setEditWhatsapp(e.target.value)}
-                    placeholder="Ej: 54911..."
+                    placeholder={t("dashboard.whatsapp_placeholder")}
                     className="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div className="md:col-span-8">
-                  <label className="block text-xs text-slate-400 mb-1">Dirección (opcional)</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("dashboard.address_label")}</label>
                   <input
                     value={editAddress}
                     onChange={(e) => setEditAddress(e.target.value)}
@@ -485,7 +487,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="md:col-span-12">
-                  <label className="block text-xs text-slate-400 mb-1">Rubro</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("dashboard.business_type_label")}</label>
                   <select
                     value={editBusinessType}
                     onChange={(e) => setEditBusinessType(e.target.value as BusinessType)}
@@ -495,7 +497,7 @@ export default function DashboardPage() {
                       <option key={t} value={t}>{BUSINESS_TYPE_EMOJI[t]} {BUSINESS_TYPE_LABELS[t]}</option>
                     ))}
                   </select>
-                  <p className="mt-1 text-xs text-slate-500">Cambia las etiquetas sugeridas y cómo responde el asistente virtual. No afecta los productos existentes.</p>
+                  <p className="mt-1 text-xs text-slate-500">{t("dashboard.business_type_hint")}</p>
                 </div>
 
                 <div className="md:col-span-4 flex items-end gap-2">
@@ -511,7 +513,7 @@ export default function DashboardPage() {
                     disabled={saving}
                     className="ml-auto rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white"
                   >
-                    {saving ? "Guardando..." : "Guardar"}
+                    {saving ? t("common.saving") : t("common.save")}
                   </button>
                 </div>
               </div>
@@ -528,8 +530,8 @@ export default function DashboardPage() {
               📊
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-100">Estado del menú</h2>
-              <p className="text-sm text-slate-500">Resumen de contenido publicado</p>
+              <h2 className="text-base font-semibold text-slate-100">{t("dashboard.menu_status")}</h2>
+              <p className="text-sm text-slate-500">{t("dashboard.menu_summary")}</p>
             </div>
           </div>
           {(() => {
@@ -547,11 +549,11 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
                   <div className="text-4xl font-bold text-white mb-1">{totalCategories}</div>
-                  <div className="text-sm text-slate-400">🏷️ Categorías</div>
+                  <div className="text-sm text-slate-400">🏷️ {t("dashboard.stat_categories")}</div>
                 </div>
                 <div className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-4 py-5 text-center">
                   <div className="text-4xl font-bold text-white mb-1">{menu?.ungroupedProducts?.length ?? 0}</div>
-                  <div className="text-sm text-slate-400">📦 Sin categoría</div>
+                  <div className="text-sm text-slate-400">📦 {t("dashboard.stat_no_category")}</div>
                 </div>
               </div>
             );
@@ -569,20 +571,14 @@ export default function DashboardPage() {
                 <span className="text-2xl">⚠️</span>
               </div>
               <h2 className="text-white text-lg font-bold uppercase tracking-wide">
-                Pago Pendiente
+                {t("dashboard.payment_pending_title")}
               </h2>
             </div>
 
             {/* Cuerpo blanco */}
             <div className="bg-white px-6 py-5 text-center">
               <p className="text-slate-700 text-sm leading-relaxed">
-                Disponés de{" "}
-                <strong className="text-red-600 text-base">
-                  {paymentDaysLeft} día{paymentDaysLeft !== 1 ? "s" : ""}
-                </strong>{" "}
-                para regularizar tu pago pendiente y continuar operando.
-                <br />
-                Una vez finalizado este plazo, tu cuenta se deshabilitará automáticamente.
+                {t("dashboard.payment_pending_msg", { days: `${paymentDaysLeft} día${paymentDaysLeft !== 1 ? "s" : ""}` })}
               </p>
             </div>
 
@@ -592,7 +588,7 @@ export default function DashboardPage() {
                 onClick={() => setShowPaymentAlert(false)}
                 className="rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-6 py-2.5 text-sm font-semibold text-slate-700 transition-colors"
               >
-                Entendido
+                {t("dashboard.understood")}
               </button>
             </div>
           </div>

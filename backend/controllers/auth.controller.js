@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { Resend } from "resend";
 import { sendWelcomeEmail } from "../services/email.service.js";
 import prisma from "../prismaClient.js";
+import { t } from "../lib/i18n.js";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -151,11 +152,11 @@ export async function login(req, res) {
 
     const normalizedEmail = email.toLowerCase().trim();
     const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-    if (!user) return res.status(401).json({ message: "Credenciales inválidas" });
+    if (!user) return res.status(401).json({ message: t("auth.invalid_credentials", undefined, req) });
 
     // ✅ si está dado de baja, no lo dejás loguear
     if (user.status !== "ACTIVE") {
-      return res.status(403).json({ message: "Usuario inactivo" });
+      return res.status(403).json({ message: t("auth.user_inactive", undefined, req) });
     }
 
     if (!user.password) {
@@ -163,7 +164,7 @@ export async function login(req, res) {
     }
 
     const ok = await bcrypt.compare(password, user.password);
-    if (!ok) return res.status(401).json({ message: "Credenciales inválidas" });
+    if (!ok) return res.status(401).json({ message: t("auth.invalid_credentials", undefined, req) });
 
     const token = generateToken(user);
 
@@ -216,7 +217,7 @@ export async function me(req, res) {
 export async function forgotPassword(req, res) {
   try {
     const { email } = req.body;
-    if (!email) return res.status(400).json({ message: "El email es obligatorio." });
+    if (!email) return res.status(400).json({ message: t("auth.email_required", undefined, req) });
 
     const user = await prisma.user.findFirst({
       where: { email: { equals: email.toLowerCase(), mode: "insensitive" } },
@@ -224,7 +225,7 @@ export async function forgotPassword(req, res) {
 
     // No revelar si el usuario existe
     if (!user) {
-      return res.json({ message: "Si el email existe, recibirás un correo con instrucciones." });
+      return res.json({ message: t("auth.forgot_sent", undefined, req) });
     }
 
     // Eliminar tokens previos de este usuario
@@ -315,7 +316,7 @@ export async function forgotPassword(req, res) {
       `.trim(),
     });
 
-    return res.json({ message: "Si el email existe, recibirás un correo con instrucciones." });
+    return res.json({ message: t("auth.forgot_sent", undefined, req) });
   } catch (error) {
     console.error("Error en forgotPassword:", error);
     return res.status(500).json({ message: "Error al procesar la solicitud." });
@@ -341,7 +342,7 @@ export async function resetPassword(req, res) {
     });
 
     if (!record || record.expiresAt < new Date()) {
-      return res.status(400).json({ message: "El enlace expiró o no es válido." });
+      return res.status(400).json({ message: t("auth.reset_invalid", undefined, req) });
     }
 
     const hashed = await bcrypt.hash(password, 10);
@@ -353,7 +354,7 @@ export async function resetPassword(req, res) {
 
     await prisma.passwordResetToken.delete({ where: { token } });
 
-    return res.json({ message: "Contraseña actualizada correctamente." });
+    return res.json({ message: t("auth.reset_success", undefined, req) });
   } catch (error) {
     console.error("Error en resetPassword:", error);
     return res.status(500).json({ message: "Error al restablecer la contraseña." });
@@ -478,7 +479,7 @@ export async function googleAuth(req, res) {
     }
 
     if (user.status !== "ACTIVE") {
-      return res.status(403).json({ message: "Usuario inactivo" });
+      return res.status(403).json({ message: t("auth.user_inactive", undefined, req) });
     }
 
     const token = generateToken(user);
@@ -507,6 +508,6 @@ export async function googleAuth(req, res) {
     });
   } catch (error) {
     console.error("googleAuth error:", error);
-    return res.status(500).json({ message: "Error al autenticar con Google" });
+    return res.status(500).json({ message: t("auth.google_error", undefined, req) });
   }
 }

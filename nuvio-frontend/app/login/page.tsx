@@ -6,12 +6,14 @@ import { useRouter } from "next/navigation";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { loginRequest, googleAuthRequest, getMyBusiness } from "../../lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 const RECAPTCHA_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
 function LoginContent() {
   const router = useRouter();
+  const { t, locale, setLocale } = useTranslation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,7 +27,7 @@ function LoginContent() {
 
   async function afterLogin(data: { token: string; user: { role: string; status?: string }; isNewUser?: boolean }) {
     if (data.user.status === "INACTIVE") {
-      throw new Error("Tu usuario está inactivo. Pedile al admin que lo active.");
+      throw new Error(t("login.error_inactive"));
     }
 
     if (data.user.role === "SUPERADMIN") {
@@ -63,7 +65,7 @@ function LoginContent() {
       const data = await loginRequest(email, password, recaptchaToken);
       await afterLogin(data);
     } catch (err: any) {
-      setError(err?.message || "Error al iniciar sesión");
+      setError(err?.message || t("login.error_generic"));
     } finally {
       setLoading(false);
     }
@@ -77,12 +79,12 @@ function LoginContent() {
         const data = await googleAuthRequest(access_token, "accessToken");
         await afterLogin(data);
       } catch (err: any) {
-        setError(err?.message || "Error al iniciar sesión con Google");
+        setError(err?.message || t("login.error_google"));
       } finally {
         setGoogleLoading(false);
       }
     },
-    onError: () => setError("No se pudo iniciar sesión con Google"),
+    onError: () => setError(t("login.error_google")),
   });
 
   return (
@@ -102,6 +104,18 @@ function LoginContent() {
           dark ? "bg-indigo-500/10" : "bg-indigo-200/30"
         }`} />
       </div>
+
+      {/* Language toggle */}
+      <button
+        onClick={() => setLocale(locale === "es" ? "en" : "es")}
+        className={`absolute top-5 left-5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 ${
+          dark
+            ? "border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white"
+            : "border-slate-300 bg-white/80 text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        {locale === "es" ? "EN" : "ES"}
+      </button>
 
       {/* Toggle dark/light */}
       <button
@@ -138,10 +152,10 @@ function LoginContent() {
           </div>
           <div>
             <p className={`font-bold tracking-tight leading-none ${dark ? "text-white" : "text-slate-900"}`}>
-              Nuvio Studio
+              {t("login.brand")}
             </p>
             <p className={`text-xs mt-0.5 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Panel de administración
+              {t("login.admin_panel")}
             </p>
           </div>
         </div>
@@ -149,10 +163,10 @@ function LoginContent() {
         {/* Heading */}
         <div className="mb-6">
           <h1 className={`text-2xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
-            Bienvenido de vuelta
+            {t("login.welcome")}
           </h1>
           <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-            Iniciá sesión para administrar tu negocio
+            {t("login.subtitle")}
           </p>
         </div>
 
@@ -161,13 +175,13 @@ function LoginContent() {
           dark ? "border-indigo-500/30 bg-indigo-500/10" : "border-indigo-300/60 bg-indigo-50"
         }`}>
           <p className={`text-xs ${dark ? "text-indigo-300" : "text-indigo-700"}`}>
-            ¿No tenés cuenta? Creá la tuya en minutos.
+            {t("login.no_account")}
           </p>
           <Link
             href="/registro"
             className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
           >
-            Registrarme →
+            {t("login.register_cta")}
           </Link>
         </div>
 
@@ -197,11 +211,11 @@ function LoginContent() {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
               )}
-              {googleLoading ? "Conectando..." : "Continuar con Google"}
+              {googleLoading ? t("login.connecting") : t("login.google")}
             </button>
             <div className={`flex items-center gap-3 mt-4 ${dark ? "text-slate-600" : "text-slate-300"}`}>
               <div className="flex-1 h-px bg-current opacity-40" />
-              <span className={`text-xs ${dark ? "text-slate-500" : "text-slate-400"}`}>o iniciá sesión con email</span>
+              <span className={`text-xs ${dark ? "text-slate-500" : "text-slate-400"}`}>{t("login.or_email")}</span>
               <div className="flex-1 h-px bg-current opacity-40" />
             </div>
           </div>
@@ -212,7 +226,7 @@ function LoginContent() {
           {/* Email */}
           <div>
             <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
-              Email
+              {t("common.email")}
             </label>
             <input
               type="email"
@@ -220,7 +234,7 @@ function LoginContent() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@email.com"
+              placeholder={t("login.email_placeholder")}
               className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all duration-150 ${
                 dark
                   ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
@@ -232,7 +246,7 @@ function LoginContent() {
           {/* Contraseña */}
           <div>
             <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
-              Contraseña
+              {t("common.password")}
             </label>
             <div className="relative">
               <input
@@ -241,7 +255,7 @@ function LoginContent() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={t("login.password_placeholder")}
                 className={`w-full rounded-xl border px-4 py-2.5 pr-11 text-sm outline-none transition-all duration-150 ${
                   dark
                     ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
@@ -288,7 +302,7 @@ function LoginContent() {
                 dark ? "text-slate-500 hover:text-slate-300" : "text-slate-400 hover:text-slate-600"
               }`}
             >
-              ¿Olvidaste tu contraseña?
+              {t("login.forgot_password")}
             </Link>
           </div>
 
@@ -304,9 +318,9 @@ function LoginContent() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Ingresando...
+                {t("login.signing_in")}
               </span>
-            ) : "Iniciar sesión"}
+            ) : t("login.submit")}
           </button>
 
         </form>

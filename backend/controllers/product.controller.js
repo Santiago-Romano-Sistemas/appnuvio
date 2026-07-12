@@ -3,6 +3,7 @@ import prisma from "../prismaClient.js";
 import { Prisma } from "@prisma/client";
 import xlsx from "xlsx";
 import { validateExcelSafety } from "../middlewares/excelValidator.js";
+import { t } from "../lib/i18n.js";
 
 
 async function assertCanAccessBusiness(req, businessId) {
@@ -177,7 +178,7 @@ export async function createProduct(req, res) {
       if (e.message === "SECTION_NOT_IN_BUSINESS") return res.status(400).json({ message: "La sección no pertenece a este negocio" });
     }
     console.error("createProduct:", e);
-    return res.status(500).json({ message: "Error creando producto" });
+    return res.status(500).json({ message: t("product.create_error", undefined, req) });
   }
 }
 
@@ -240,7 +241,7 @@ export async function updateProduct(req, res) {
       where: { id },
       select: { id: true, businessId: true },
     });
-    if (!existing) return res.status(404).json({ message: "Producto no encontrado" });
+    if (!existing) return res.status(404).json({ message: t("product.not_found", undefined, req) });
 
     await assertCanAccessBusiness(req, existing.businessId);
 
@@ -356,7 +357,7 @@ export async function updateProduct(req, res) {
       if (e.message === "SECTION_NOT_IN_BUSINESS") return res.status(400).json({ message: "La sección no pertenece a este negocio" });
     }
     console.error("updateProduct:", e);
-    return res.status(500).json({ message: "Error actualizando producto" });
+    return res.status(500).json({ message: t("product.update_error", undefined, req) });
   }
 }
 
@@ -378,7 +379,7 @@ export const deleteProduct = async (req, res) => {
     if (!product) {
       return res
         .status(404)
-        .json({ message: "Producto no encontrado o no te pertenece" });
+        .json({ message: t("product.not_found", undefined, req) });
     }
 
     await assertCanAccessBusiness(req, product.business.id);
@@ -402,7 +403,7 @@ export const deleteProduct = async (req, res) => {
     return res.status(204).send();
   } catch (error) {
     console.error("Error eliminando producto:", error);
-    return res.status(500).json({ message: "Error eliminando producto" });
+    return res.status(500).json({ message: t("product.delete_error", undefined, req) });
   }
 };
 

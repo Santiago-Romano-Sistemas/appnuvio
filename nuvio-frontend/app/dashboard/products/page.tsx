@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/context/LanguageContext";
 
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -51,6 +52,7 @@ type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export default function ProductsPage() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [plan, setPlan] = useState<PlanType>("BASICO");
@@ -361,11 +363,11 @@ export default function ProductsPage() {
       setNewFlavorCategories([]);
       setNewVariantGroupIds([]);
 
-      notify.success("Producto creado ✅");
+      notify.success(t("products.created_success"));
       await refresh();
     } catch (e: any) {
       console.error(e);
-      const msg = e?.message || "No se pudo crear el producto.";
+      const msg = e?.message || t("products.create_error");
       setError(msg);
       notify.error(msg);
     } finally {
@@ -513,7 +515,7 @@ export default function ProductsPage() {
         )
       );
 
-      notify.success(next === "ACTIVE" ? "Producto activado ✅" : "Producto desactivado ✅");
+      notify.success(next === "ACTIVE" ? t("products.activated") : t("products.deactivated"));
       await refresh();
     } catch (e: any) {
       const msg = e?.message || "No se pudo cambiar el estado.";
@@ -544,7 +546,7 @@ export default function ProductsPage() {
 
       setProducts((prev) => prev.filter((x) => x.id !== p.id));
 
-      notify.success("Producto eliminado ✅");
+      notify.success(t("products.deleted"));
     } catch (e: any) {
       const msg = e?.message || "No se pudo eliminar.";
       setError(msg);
@@ -573,10 +575,10 @@ export default function ProductsPage() {
 
     try {
       await Promise.all(changed.map((p) => updateProduct(p.id, { sortOrder: p.sortOrder } as any)));
-      notify.success("Orden actualizado ✅");
+      notify.success(t("products.order_updated"));
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "No se pudo guardar el orden");
+      notify.error(e?.message || t("products.order_error"));
       await refresh();
     }
   }
@@ -598,7 +600,7 @@ export default function ProductsPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (e: any) {
-      notify.error(e?.message || "No se pudo exportar");
+      notify.error(e?.message || t("products.export_error"));
     }
   }
 
@@ -607,8 +609,8 @@ export default function ProductsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Productos"
-        subtitle="Creá, editá, activá/desactivá, reordená y eliminá productos."
+        title={t("products.title")}
+        subtitle={t("products.subtitle")}
         user={{ name: user.name, email: user.email }}
         onLogout={handleLogout}
       />
@@ -619,12 +621,12 @@ export default function ProductsPage() {
           {/* Fila 1: botones de acción */}
           <div className="flex items-center gap-2 flex-wrap">
             <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
-              🏠 <span className="hidden sm:inline">Volver al </span>Dashboard
+              🏠 <span className="hidden sm:inline">{t("common.back_dashboard")}</span>
             </Link>
 
             <Link href="/dashboard/products/import">
               <button className="px-3 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700">
-                📥 <span className="hidden sm:inline">Importar </span>Excel
+                {t("products.import_excel")}
               </button>
             </Link>
 
@@ -632,7 +634,7 @@ export default function ProductsPage() {
               onClick={handleExportExcel}
               className="px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
             >
-              📤 <span className="hidden sm:inline">Exportar </span>Excel
+              {t("products.export_excel")}
             </button>
           </div>
 
@@ -641,7 +643,7 @@ export default function ProductsPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar producto..."
+              placeholder={t("products.search_placeholder")}
               className="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             />
             <select
@@ -649,9 +651,9 @@ export default function ProductsPage() {
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               className="shrink-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
             >
-              <option value="ALL">Todos</option>
-              <option value="ACTIVE">Activos</option>
-              <option value="INACTIVE">Inactivos</option>
+              <option value="ALL">{t("products.filter_all")}</option>
+              <option value="ACTIVE">{t("products.filter_active")}</option>
+              <option value="INACTIVE">{t("products.filter_inactive")}</option>
             </select>
           </div>
         </div>
@@ -665,15 +667,15 @@ export default function ProductsPage() {
         {/* stats */}
         <div className="grid gap-4 grid-cols-3">
           <Card>
-            <div className="text-xs text-slate-400">Total</div>
+            <div className="text-xs text-slate-400">{t("products.stat_total")}</div>
             <div className="text-2xl font-semibold text-slate-100">{products.length}</div>
           </Card>
           <Card>
-            <div className="text-xs text-slate-400">Activos</div>
+            <div className="text-xs text-slate-400">{t("products.stat_active")}</div>
             <div className="text-2xl font-semibold text-slate-100">{activeCount}</div>
           </Card>
           <Card>
-            <div className="text-xs text-slate-400">Inactivos</div>
+            <div className="text-xs text-slate-400">{t("products.stat_inactive")}</div>
             <div className="text-2xl font-semibold text-slate-100">{inactiveCount}</div>
           </Card>
         </div>
@@ -688,7 +690,7 @@ export default function ProductsPage() {
                 : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            + Nuevo producto
+            {t("products.tab_new")}
           </button>
           <button
             onClick={() => setView("variants")}
@@ -698,7 +700,7 @@ export default function ProductsPage() {
                 : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            🔀 Variantes
+            {t("products.tab_variants")}
           </button>
           <button
             onClick={() => setView("list")}
@@ -708,7 +710,7 @@ export default function ProductsPage() {
                 : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
             }`}
           >
-            📋 Ver lista ({activeCount + inactiveCount})
+            {t("products.tab_list", { count: activeCount + inactiveCount })}
           </button>
         </div>
 
@@ -725,7 +727,7 @@ export default function ProductsPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm text-slate-300 mb-1">Precio de venta</label>
+              <label className="block text-sm text-slate-300 mb-1">{t("products.price_label")}</label>
               <input
                 type="number"
                 min="0"
@@ -737,7 +739,7 @@ export default function ProductsPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm text-slate-300 mb-1">Costo</label>
+              <label className="block text-sm text-slate-300 mb-1">{t("products.cost_label")}</label>
               <input
                 type="number"
                 min="0"
@@ -759,7 +761,7 @@ export default function ProductsPage() {
               return (
                 <div className="md:col-span-12">
                   <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
-                    <span className="text-slate-400">Ganancia:</span>
+                    <span className="text-slate-400">{t("products.profit_label")}</span>
                     <span className={`font-mono font-semibold ${color}`}>
                       ${profit.toFixed(2)} ({pct.toFixed(1)}%)
                     </span>
@@ -769,13 +771,13 @@ export default function ProductsPage() {
             })()}
 
             <div className="md:col-span-3">
-              <label className="block text-sm text-slate-300 mb-1">Categoría</label>
+              <label className="block text-sm text-slate-300 mb-1">{t("products.category_label")}</label>
               <select
                 value={newCategoryId}
                 onChange={(e) => setNewCategoryId(e.target.value)}
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
               >
-                <option value="">(sin categoría)</option>
+                <option value="">{t("products.no_category")}</option>
                 {categories
                   .filter((c) => c.isActive !== false)
                   .map((c) => (
@@ -789,14 +791,14 @@ export default function ProductsPage() {
             {/* ✨ NUEVO: Dropdown de secciones */}
             {newCategoryId && newCategoryId !== "" && (
               <div className="md:col-span-3">
-                <label className="block text-sm text-slate-300 mb-1">Subcategoría</label>
+                <label className="block text-sm text-slate-300 mb-1">{t("products.subcategory_label")}</label>
                 <select
                   value={newSectionId}
                   onChange={(e) => setNewSectionId(e.target.value)}
                   disabled={loadingSections}
                   className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-50"
                 >
-                  <option value="">(sin sección)</option>
+                  <option value="">{t("products.no_section")}</option>
                   {newSections.map((s) => (
                     <option key={s.id} value={String(s.id)}>
                       {s.name}
@@ -829,7 +831,7 @@ export default function ProductsPage() {
             <div className="md:col-span-12">
               {PLAN_LIMITS[plan].hasImages ? (
                 <ImagePicker
-                  label="Imagen del producto (opcional)"
+                  label={t("products.image_label")}
                   value={newImageUrl}
                   onChange={setNewImageUrl}
                   hint="Recomendado: 400×400px, formato cuadrado, menos de 1MB (JPG o PNG)."
@@ -852,7 +854,7 @@ export default function ProductsPage() {
                     onChange={(e) => setNewIsFeatured(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm text-slate-300">⭐ Producto destacado</span>
+                  <span className="text-sm text-slate-300">{t("products.featured")}</span>
                 </label>
                 )}
 
@@ -863,7 +865,7 @@ export default function ProductsPage() {
                     onChange={(e) => setNewIsAvailable(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm text-slate-300">✅ Disponible</span>
+                  <span className="text-sm text-slate-300">{t("products.available")}</span>
                 </label>
 
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -873,7 +875,7 @@ export default function ProductsPage() {
                     onChange={(e) => setNewIsOnSale(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm text-slate-300">🔥 En oferta</span>
+                  <span className="text-sm text-slate-300">{t("products.on_sale")}</span>
                 </label>
               </div>
             </div>
@@ -881,13 +883,13 @@ export default function ProductsPage() {
             {/* Unidad de venta + sabores (solo el cuadro completo si aplica) */}
             <div className="md:col-span-12 rounded-xl border border-slate-700/60 bg-slate-900/40 p-4 space-y-4">
               <div>
-                <label className="block text-sm text-slate-300 mb-2">¿Cómo se vende?</label>
+                <label className="block text-sm text-slate-300 mb-2">{t("products.sale_unit_label")}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { value: "UNIT",   label: "Por unidad",  hint: "1, 2, 3…" },
-                    { value: "KG",     label: "Por kilo",    hint: "$/kg" },
-                    { value: "G100",   label: "Por 100g",    hint: "$/100g" },
-                    { value: "DOCENA", label: "Por docena",  hint: "$/doc" },
+                    { value: "UNIT",   label: t("products.sale_unit_unit"),  hint: "1, 2, 3…" },
+                    { value: "KG",     label: t("products.sale_unit_kilo"),    hint: "$/kg" },
+                    { value: "G100",   label: t("products.sale_unit_100g"),    hint: "$/100g" },
+                    { value: "DOCENA", label: t("products.sale_unit_dozen"),  hint: "$/doc" },
                   ].map(({ value, label, hint }) => {
                     const active = newSaleUnit === value;
                     return (
@@ -906,7 +908,7 @@ export default function ProductsPage() {
                   })}
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Define cómo elige la cantidad el cliente y cómo se muestra el precio en el menú.
+                  {t("products.sale_unit_hint")}
                 </p>
               </div>
 
@@ -918,13 +920,13 @@ export default function ProductsPage() {
                     onChange={(e) => setNewAllowFlavors(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                   />
-                  <span className="text-sm text-slate-300">🍦 Permitir selección de sabores (heladería)</span>
+                  <span className="text-sm text-slate-300">{t("products.flavors_label")}</span>
                 </label>
 
                 {newAllowFlavors && (
                   <div className="mt-3 grid sm:grid-cols-2 gap-3 pl-6">
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">¿Cuántos sabores puede elegir?</label>
+                      <label className="block text-xs text-slate-400 mb-1">{t("products.flavor_count_label")}</label>
                       <input
                         type="number"
                         min={1}
@@ -962,7 +964,7 @@ export default function ProductsPage() {
             {/* Grupos de variantes */}
             {variantGroupsList.length > 0 && (
               <div className="md:col-span-12">
-                <label className="block text-sm text-slate-300 mb-2">Grupos de variantes</label>
+                <label className="block text-sm text-slate-300 mb-2">{t("products.variant_groups")}</label>
                 <div className="flex flex-wrap gap-2">
                   {variantGroupsList.map((g) => {
                     const on = newVariantGroupIds.includes(g.id);
@@ -974,7 +976,7 @@ export default function ProductsPage() {
                         className={`rounded-xl border px-3 py-2 text-sm text-left transition ${on ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"}`}
                       >
                         <div className="font-medium">{g.name}</div>
-                        <div className="text-[11px] text-slate-500">{g.required ? "Obligatorio" : "Opcional"} · {g.options.length} opciones</div>
+                        <div className="text-[11px] text-slate-500">{g.required ? t("products.required") : "Opcional"} · {g.options.length} opciones</div>
                       </button>
                     );
                   })}
@@ -984,12 +986,12 @@ export default function ProductsPage() {
 
             {/* ✨ MÓDULO 6: Modalidad de entrega */}
             <div className="md:col-span-12">
-              <label className="block text-sm text-slate-300 mb-2">Modalidad de entrega</label>
+              <label className="block text-sm text-slate-300 mb-2">{t("products.delivery_modes")}</label>
               <div className="flex flex-wrap gap-4">
                 {[
-                  { value: "DELIVERY", label: "🚗 Envío a domicilio" },
-                  { value: "PICKUP", label: "🏃 Retiro en el local" },
-                  { value: "DINE_IN", label: "🍽️ Consumir en el local" },
+                  { value: "DELIVERY", label: t("products.delivery_home") },
+                  { value: "PICKUP", label: t("products.delivery_pickup") },
+                  { value: "DINE_IN", label: t("products.delivery_dinein") },
                 ].map(({ value, label }) => (
                   <label key={value} className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1005,13 +1007,13 @@ export default function ProductsPage() {
                   </label>
                 ))}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Sin selección = disponible en todas las modalidades.</p>
+              <p className="mt-1 text-xs text-slate-500">{t("products.delivery_all_hint")}</p>
             </div>
 
             {/* Etiquetas */}
             <div className="md:col-span-12 space-y-3">
               <div>
-                <label className="block text-sm text-slate-300 mb-2">Características del producto</label>
+                <label className="block text-sm text-slate-300 mb-2">{t("products.characteristics")}</label>
                 <div className="flex flex-wrap gap-4">
                   {PRODUCT_LABELS.map(({ value, label }) => (
                     <label key={value} className="flex items-center gap-2 cursor-pointer">
@@ -1030,7 +1032,7 @@ export default function ProductsPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-slate-300 mb-2">Etiquetas personalizadas</label>
+                <label className="block text-sm text-slate-300 mb-2">{t("products.tags_label")}</label>
                 <TagInput
                   value={newCustomLabels}
                   onChange={setNewCustomLabels}
@@ -1038,7 +1040,7 @@ export default function ProductsPage() {
                     ...DEFAULT_CUSTOM_LABEL_SUGGESTIONS,
                     ...existingLabels.filter((l) => !PRODUCT_LABELS.some((s) => s.value === l)),
                   ].filter((l) => !newCustomLabels.includes(l))}
-                  placeholder="Ej: Sin gluten, Para compartir, Especial del día..."
+                  placeholder={t("products.tags_placeholder")}
                 />
               </div>
             </div>
@@ -1049,7 +1051,7 @@ export default function ProductsPage() {
                 disabled={loading || !newName.trim()}
                 className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white"
               >
-                {loading ? "Procesando..." : "Crear producto"}
+                {loading ? t("products.creating") : t("products.create_btn")}
               </button>
 
               <button
@@ -1070,12 +1072,12 @@ export default function ProductsPage() {
         {view === "list" && <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-100">Activos ({activeList.length})</h2>
-              <p className="text-xs text-slate-400">Arrastrá "≡" para reordenar.</p>
+              <h2 className="text-sm font-semibold text-slate-100">{t("products.active_section", { count: activeList.length })}</h2>
+              <p className="text-xs text-slate-400">{t("products.reorder_hint")}</p>
             </div>
 
             {activeList.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">No hay productos activos.</p>
+              <p className="mt-3 text-sm text-slate-400">{t("products.no_active")}</p>
             ) : (
               <SortableList
                 dragGroup="products-active"
@@ -1089,7 +1091,7 @@ export default function ProductsPage() {
                     product={p}
                     categoryLabel={
                       p.categoryId == null
-                        ? "(sin categoría)"
+                        ? t("products.no_category")
                         : categoryNameById.get(p.categoryId) ?? `#${p.categoryId}`
                     }
                     editing={editingId === p.id}
@@ -1107,12 +1109,12 @@ export default function ProductsPage() {
 
           <Card>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-100">Inactivos ({inactiveList.length})</h2>
-              <p className="text-xs text-slate-400">Arrastrá "≡" para reordenar.</p>
+              <h2 className="text-sm font-semibold text-slate-100">{t("products.inactive_section", { count: inactiveList.length })}</h2>
+              <p className="text-xs text-slate-400">{t("products.reorder_hint")}</p>
             </div>
 
             {inactiveList.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">No hay productos inactivos.</p>
+              <p className="mt-3 text-sm text-slate-400">{t("products.no_inactive")}</p>
             ) : (
               <SortableList
                 dragGroup="products-inactive"
@@ -1126,7 +1128,7 @@ export default function ProductsPage() {
                     product={p}
                     categoryLabel={
                       p.categoryId == null
-                        ? "(sin categoría)"
+                        ? t("products.no_category")
                         : categoryNameById.get(p.categoryId) ?? `#${p.categoryId}`
                     }
                     editing={editingId === p.id}
@@ -1153,7 +1155,7 @@ export default function ProductsPage() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
               <div>
-                <h2 className="text-sm font-semibold text-slate-100">Editar Producto</h2>
+                <h2 className="text-sm font-semibold text-slate-100">{t("products.edit_title")}</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {products.find(p => p.id === editingId)?.name ?? `ID ${editingId}`}
                 </p>
@@ -1175,14 +1177,14 @@ export default function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Precio de venta</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("products.price_label")}</label>
                   <input type="number" min="0" step="any"
                     value={editPrice} onChange={(e) => setEditPrice(e.target.value)}
                     className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Costo</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("products.cost_label")}</label>
                   <input type="number" min="0" step="any"
                     value={editCost} onChange={(e) => setEditCost(e.target.value)} placeholder="Opcional"
                     className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
@@ -1198,7 +1200,7 @@ export default function ProductsPage() {
                 const pct = (profit / c) * 100;
                 return (
                   <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs">
-                    <span className="text-slate-400">Ganancia:</span>
+                    <span className="text-slate-400">{t("products.profit_label")}</span>
                     <span className={`font-mono font-semibold ${profit >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                       ${profit.toFixed(2)} ({pct.toFixed(1)}%)
                     </span>
@@ -1208,10 +1210,10 @@ export default function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Categoría</label>
+                  <label className="block text-xs text-slate-400 mb-1">{t("products.category_label")}</label>
                   <select value={editCategoryId} onChange={(e) => setEditCategoryId(e.target.value)}
                     className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500">
-                    <option value="">(sin categoría)</option>
+                    <option value="">{t("products.no_category")}</option>
                     {categories.filter(c => c.isActive !== false).map(c => (
                       <option key={c.id} value={String(c.id)}>{c.name}</option>
                     ))}
@@ -1219,10 +1221,10 @@ export default function ProductsPage() {
                 </div>
                 {editCategoryId && (
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1">Subcategoría</label>
+                    <label className="block text-xs text-slate-400 mb-1">{t("products.subcategory_label")}</label>
                     <select value={editSectionId} onChange={(e) => setEditSectionId(e.target.value)} disabled={loadingSections}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 disabled:opacity-50">
-                      <option value="">(sin sección)</option>
+                      <option value="">{t("products.no_section")}</option>
                       {editSections.map(s => <option key={s.id} value={String(s.id)}>{s.name}</option>)}
                     </select>
                   </div>
@@ -1269,24 +1271,24 @@ export default function ProductsPage() {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={editIsAvailable} onChange={(e) => setEditIsAvailable(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
-                  <span className="text-sm text-slate-300">✅ Disponible</span>
+                  <span className="text-sm text-slate-300">{t("products.available")}</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={editIsOnSale} onChange={(e) => setEditIsOnSale(e.target.checked)}
                     className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500" />
-                  <span className="text-sm text-slate-300">🔥 En oferta</span>
+                  <span className="text-sm text-slate-300">{t("products.on_sale")}</span>
                 </label>
               </div>
 
               <div className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4 space-y-4">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-2">¿Cómo se vende?</label>
+                  <label className="block text-xs text-slate-400 mb-2">{t("products.sale_unit_label")}</label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
-                      { value: "UNIT",   label: "Por unidad",  hint: "1, 2, 3…" },
-                      { value: "KG",     label: "Por kilo",    hint: "$/kg" },
-                      { value: "G100",   label: "Por 100g",    hint: "$/100g" },
-                      { value: "DOCENA", label: "Por docena",  hint: "$/doc" },
+                      { value: "UNIT",   label: t("products.sale_unit_unit"),  hint: "1, 2, 3…" },
+                      { value: "KG",     label: t("products.sale_unit_kilo"),    hint: "$/kg" },
+                      { value: "G100",   label: t("products.sale_unit_100g"),    hint: "$/100g" },
+                      { value: "DOCENA", label: t("products.sale_unit_dozen"),  hint: "$/doc" },
                     ].map(({ value, label, hint }) => {
                       const active = editSaleUnit === value;
                       return (
@@ -1314,12 +1316,12 @@ export default function ProductsPage() {
                       onChange={(e) => setEditAllowFlavors(e.target.checked)}
                       className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500"
                     />
-                    <span className="text-sm text-slate-300">🍦 Permitir selección de sabores</span>
+                    <span className="text-sm text-slate-300">{t("products.flavors_label")}</span>
                   </label>
                   {editAllowFlavors && (
                     <div className="mt-3 grid sm:grid-cols-2 gap-3 pl-6">
                       <div>
-                        <label className="block text-xs text-slate-400 mb-1">¿Cuántos sabores puede elegir?</label>
+                        <label className="block text-xs text-slate-400 mb-1">{t("products.flavor_count_label")}</label>
                         <input
                           type="number"
                           min={1}
@@ -1357,7 +1359,7 @@ export default function ProductsPage() {
               {/* Grupos de variantes */}
               {variantGroupsList.length > 0 && (
                 <div>
-                  <label className="block text-xs text-slate-400 mb-2">Grupos de variantes</label>
+                  <label className="block text-xs text-slate-400 mb-2">{t("products.variant_groups")}</label>
                   <div className="flex flex-wrap gap-2">
                     {variantGroupsList.map((g) => {
                       const on = editVariantGroupIds.includes(g.id);
@@ -1369,7 +1371,7 @@ export default function ProductsPage() {
                           className={`rounded-xl border px-3 py-2 text-sm text-left transition ${on ? "border-indigo-500 bg-indigo-950/30 text-white" : "border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-600"}`}
                         >
                           <div className="font-medium">{g.name}</div>
-                          <div className="text-[11px] text-slate-500">{g.required ? "Obligatorio" : "Opcional"} · {g.options.length} opciones</div>
+                          <div className="text-[11px] text-slate-500">{g.required ? t("products.required") : "Opcional"} · {g.options.length} opciones</div>
                         </button>
                       );
                     })}
@@ -1378,9 +1380,13 @@ export default function ProductsPage() {
               )}
 
               <div>
-                <label className="block text-xs text-slate-400 mb-2">Modalidad de entrega</label>
+                <label className="block text-xs text-slate-400 mb-2">{t("products.delivery_modes")}</label>
                 <div className="flex flex-wrap gap-4">
-                  {DELIVERY_MODES.map(({ value, label }) => (
+                  {[
+                    { value: "DELIVERY", label: t("products.delivery_home") },
+                    { value: "PICKUP",   label: t("products.delivery_pickup") },
+                    { value: "DINE_IN",  label: t("products.delivery_dinein") },
+                  ].map(({ value, label }) => (
                     <label key={value} className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={editDeliveryModes.includes(value)}
                         onChange={(e) => {
@@ -1392,7 +1398,7 @@ export default function ProductsPage() {
                     </label>
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
+                <p className="mt-1 text-xs text-slate-500">{t("products.delivery_all_hint")}</p>
               </div>
 
               <div className="space-y-3">
@@ -1421,7 +1427,7 @@ export default function ProductsPage() {
                       ...DEFAULT_CUSTOM_LABEL_SUGGESTIONS,
                       ...existingLabels.filter((l) => !PRODUCT_LABELS.some((s) => s.value === l)),
                     ].filter((l) => !editCustomLabels.includes(l))}
-                    placeholder="Ej: Sin gluten, Para compartir, Especial del día..."
+                    placeholder={t("products.tags_placeholder")}
                   />
                 </div>
               </div>
@@ -1434,11 +1440,11 @@ export default function ProductsPage() {
               <div className="flex gap-2">
                 <button onClick={cancelEdit}
                   className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800">
-                  Cancelar
+                  {t("common.cancel")}
                 </button>
                 <button onClick={() => saveEdit(editingId!)} disabled={loading}
                   className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">
-                  {loading ? "Guardando..." : "Guardar"}
+                  {loading ? t("common.saving") : t("common.save")}
                 </button>
               </div>
             </div>
@@ -1459,11 +1465,6 @@ const DEFAULT_CUSTOM_LABEL_SUGGESTIONS = [
   "infantil",
 ];
 
-const DELIVERY_MODES = [
-  { value: "DELIVERY", label: "🚗 Envío a domicilio" },
-  { value: "PICKUP",   label: "🏃 Retiro en el local" },
-  { value: "DINE_IN",  label: "🍽️ Consumir en el local" },
-] as const;
 
 function ProductRow({
   product: p,

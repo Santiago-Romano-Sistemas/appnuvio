@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/context/LanguageContext";
 
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -30,15 +31,8 @@ type StoredUser = { name: string; email: string; role?: string };
 type TimeRange   = { from: string; to: string };
 type DaySchedule = { open: boolean; ranges: TimeRange[] };
 
-const DAYS = [
-  { key: "monday",    label: "Lunes" },
-  { key: "tuesday",   label: "Martes" },
-  { key: "wednesday", label: "Miércoles" },
-  { key: "thursday",  label: "Jueves" },
-  { key: "friday",    label: "Viernes" },
-  { key: "saturday",  label: "Sábado" },
-  { key: "sunday",    label: "Domingo" },
-];
+const DAYS_KEYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+type DayKey = typeof DAYS_KEYS[number];
 
 const TIME_OPTIONS: string[] = [];
 for (let h = 0; h < 24; h++) {
@@ -66,46 +60,57 @@ function parseOldHourStr(s: string): DaySchedule {
 
 function parseHoursFromApi(raw: any): Record<string, DaySchedule> {
   const result: Record<string, DaySchedule> = {};
-  for (const day of DAYS) {
-    const v = raw?.[day.key];
+  for (const key of DAYS_KEYS) {
+    const v = raw?.[key];
     if (v == null) {
-      result[day.key] = defaultSched();
+      result[key] = defaultSched();
     } else if (typeof v === "string") {
-      result[day.key] = parseOldHourStr(v);
+      result[key] = parseOldHourStr(v);
     } else if (typeof v === "object" && "open" in v && "ranges" in v) {
-      result[day.key] = v as DaySchedule;
+      result[key] = v as DaySchedule;
     } else {
-      result[day.key] = defaultSched();
+      result[key] = defaultSched();
     }
   }
   return result;
 }
 
-// ── Anchor nav items ──────────────────────────────────────────────────────────
-const ANCHORS = [
-  { id: "rubro",        label: "Rubro" },
-  { id: "info",         label: "Información" },
-  { id: "redes",        label: "Redes" },
-  { id: "transferencia",label: "Transferencia" },
-  { id: "ubicacion",    label: "Ubicación" },
-  { id: "horarios",     label: "Horarios" },
-  { id: "apariencia",   label: "Apariencia" },
-  { id: "carrito",      label: "Carrito" },
-];
-
-const CART_ORDER_MODES = [
-  { id: "takeaway", icon: "🏃", label: "Retiro"     },
-  { id: "delivery", icon: "🚗", label: "Delivery"   },
-  { id: "dinein",   icon: "🍽️", label: "En el local" },
-  { id: "custom",   icon: "✍️", label: "Otro"       },
-] as const;
-type CartOrderModeId = (typeof CART_ORDER_MODES)[number]["id"];
+type CartOrderModeId = "takeaway" | "delivery" | "dinein" | "custom";
 const DEFAULT_CART_MODES: CartOrderModeId[] = ["takeaway", "delivery", "dinein", "custom"];
 
 export default function MenuSettingsPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const isLight = theme === "light";
+
+  const DAYS = [
+    { key: "monday",    label: t("common.days.monday") },
+    { key: "tuesday",   label: t("common.days.tuesday") },
+    { key: "wednesday", label: t("common.days.wednesday") },
+    { key: "thursday",  label: t("common.days.thursday") },
+    { key: "friday",    label: t("common.days.friday") },
+    { key: "saturday",  label: t("common.days.saturday") },
+    { key: "sunday",    label: t("common.days.sunday") },
+  ];
+
+  const ANCHORS = [
+    { id: "rubro",         label: t("menu_settings.anchor_rubro") },
+    { id: "info",          label: t("menu_settings.anchor_info") },
+    { id: "redes",         label: t("menu_settings.anchor_redes") },
+    { id: "transferencia", label: t("menu_settings.anchor_transferencia") },
+    { id: "ubicacion",     label: t("menu_settings.anchor_ubicacion") },
+    { id: "horarios",      label: t("menu_settings.anchor_horarios") },
+    { id: "apariencia",    label: t("menu_settings.anchor_apariencia") },
+    { id: "carrito",       label: t("menu_settings.anchor_carrito") },
+  ];
+
+  const CART_ORDER_MODES: { id: CartOrderModeId; icon: string; label: string }[] = [
+    { id: "takeaway", icon: "🏃", label: t("menu_settings.cart_mode_takeaway") },
+    { id: "delivery", icon: "🚗", label: t("menu_settings.cart_mode_delivery") },
+    { id: "dinein",   icon: "🍽️", label: t("menu_settings.cart_mode_dinein") },
+    { id: "custom",   icon: "✍️", label: t("menu_settings.cart_mode_custom") },
+  ];
 
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
@@ -131,7 +136,7 @@ export default function MenuSettingsPage() {
   const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
   const [hours, setHours] = useState<Record<string, DaySchedule>>(() => {
     const init: Record<string, DaySchedule> = {};
-    for (const day of DAYS) init[day.key] = defaultSched();
+    for (const key of DAYS_KEYS) init[key] = defaultSched();
     return init;
   });
   const [primaryColor, setPrimaryColor] = useState("#6366f1");
@@ -229,7 +234,7 @@ export default function MenuSettingsPage() {
           setMenuConfigRest(rest);
         }
       } catch (e: any) {
-        notify.error(e?.message || "No se pudo cargar la configuración");
+        notify.error(e?.message || t("menu_settings.load_error"));
       } finally {
         setLoading(false);
       }
@@ -268,8 +273,8 @@ export default function MenuSettingsPage() {
   async function onSave() {
     const cleanName = name.trim();
     const cleanSlug = slugify(slug);
-    if (!cleanName) return notify.error("El nombre no puede estar vacío.");
-    if (!cleanSlug) return notify.error("El slug no puede estar vacío.");
+    if (!cleanName) return notify.error(t("menu_settings.name_empty_error"));
+    if (!cleanSlug) return notify.error(t("menu_settings.slug_empty_error"));
 
     try {
       setSaving(true);
@@ -310,9 +315,9 @@ export default function MenuSettingsPage() {
       localStorage.setItem("nuvio_business_name", cleanName);
       localStorage.setItem("nuvio_business_slug", updated.slug);
       localStorage.setItem("nuvio_business_logo", logo.trim());
-      notify.success("Guardado ✅");
+      notify.success(t("menu_settings.saved"));
     } catch (e: any) {
-      notify.error(e?.message || "Error guardando");
+      notify.error(e?.message || t("menu_settings.save_error"));
     } finally {
       setSaving(false);
     }
@@ -332,7 +337,7 @@ export default function MenuSettingsPage() {
 
   if (!hydrated) return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950">
-      <p className="text-sm text-slate-300">Cargando…</p>
+      <p className="text-sm text-slate-300">{t("common.loading")}</p>
     </div>
   );
   if (!user) return null;
@@ -340,8 +345,8 @@ export default function MenuSettingsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Configuración del Menú"
-        subtitle="Información y apariencia de tu menú digital"
+        title={t("menu_settings.title")}
+        subtitle={t("menu_settings.subtitle")}
         user={user}
         onLogout={handleLogout}
       />
@@ -353,13 +358,13 @@ export default function MenuSettingsPage() {
             ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
             : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
           }>
-            🏠 Volver al Dashboard
+            {t("common.back_dashboard")}
           </Link>
           <Link href="/dashboard/settings" className={isLight
             ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
             : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
           }>
-            ⚙️ Ir a Mi Cuenta
+            {t("menu_settings.back_settings")}
           </Link>
         </div>
 
@@ -385,24 +390,24 @@ export default function MenuSettingsPage() {
         </div>
 
         {loading ? (
-          <Card><p className="text-sm text-slate-300">Cargando...</p></Card>
+          <Card><p className="text-sm text-slate-300">{t("common.loading")}</p></Card>
         ) : (
           <>
             {/* Rubro del negocio */}
             <div id="rubro" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Rubro del negocio</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.business_type_title")}</h2>
                 <p className="text-xs text-slate-500 mb-4">
-                  Define qué etiquetas sugerimos en productos y cómo responde el asistente a tus clientes. Cambiarlo no borra ni mueve productos.
+                  {t("menu_settings.business_type_hint")}
                 </p>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {ALL_BUSINESS_TYPES.map((t) => {
-                    const active = businessType === t;
+                  {ALL_BUSINESS_TYPES.map((btype) => {
+                    const active = businessType === btype;
                     return (
                       <button
-                        key={t}
+                        key={btype}
                         type="button"
-                        onClick={() => setBusinessType(t)}
+                        onClick={() => setBusinessType(btype)}
                         className={`rounded-xl border px-3 py-3 text-left transition-all ${
                           active
                             ? "border-indigo-500 bg-indigo-950/40 ring-2 ring-indigo-500/20"
@@ -410,9 +415,9 @@ export default function MenuSettingsPage() {
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="text-lg">{BUSINESS_TYPE_EMOJI[t]}</span>
+                          <span className="text-lg">{BUSINESS_TYPE_EMOJI[btype]}</span>
                           <span className={`text-sm font-medium ${active ? "text-indigo-200" : "text-slate-200"}`}>
-                            {BUSINESS_TYPE_LABELS[t]}
+                            {BUSINESS_TYPE_LABELS[btype]}
                           </span>
                         </div>
                       </button>
@@ -425,27 +430,27 @@ export default function MenuSettingsPage() {
             {/* Información del negocio */}
             <div id="info" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-4">Información del Negocio</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-4">{t("menu_settings.info_title")}</h2>
                 <div className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="block text-sm text-slate-300 mb-1">Nombre del negocio *</label>
+                      <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.business_name_label")}</label>
                       <input
                         className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Ej: Sabores y Aromas"
+                        placeholder={t("menu_settings.business_name_placeholder")}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm text-slate-300 mb-1">Slug público *</label>
+                      <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.slug_label")}</label>
                       <div className="flex items-center gap-2">
                         <span className="text-sm text-slate-400">/m/</span>
                         <input
                           className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                           value={slug}
                           onChange={(e) => setSlug(e.target.value)}
-                          placeholder="ej: sabores-y-aromas"
+                          placeholder={t("menu_settings.slug_placeholder")}
                         />
                       </div>
                       {publicUrl ? (
@@ -461,17 +466,17 @@ export default function MenuSettingsPage() {
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="block text-sm text-slate-300 mb-1">WhatsApp</label>
+                      <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.whatsapp_label")}</label>
                       <input
                         className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                         value={whatsapp}
                         onChange={(e) => setWhatsapp(e.target.value)}
                         placeholder="5491112345678"
                       />
-                      <p className="mt-1 text-xs text-slate-500">Formato internacional (Argentina: 549 + código + número).</p>
+                      <p className="mt-1 text-xs text-slate-500">{t("menu_settings.whatsapp_hint")}</p>
                     </div>
                     <div>
-                      <label className="block text-sm text-slate-300 mb-1">Dirección</label>
+                      <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.address_label")}</label>
                       <input
                         className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                         value={address}
@@ -482,21 +487,21 @@ export default function MenuSettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">Descripción</label>
+                    <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.description_label")}</label>
                     <textarea
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Contanos sobre tu negocio..."
+                      placeholder={t("menu_settings.description_placeholder")}
                       rows={3}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                     />
                   </div>
 
                   <ImagePicker
-                    label="Logo del negocio"
+                    label={t("menu_settings.logo_label")}
                     value={logo}
                     onChange={setLogo}
-                    hint="Subí tu logo (recomendado: fondo transparente, formato PNG)"
+                    hint={t("menu_settings.logo_hint")}
                   />
                 </div>
               </Card>
@@ -505,9 +510,9 @@ export default function MenuSettingsPage() {
             {/* Redes sociales */}
             <div id="redes" className="scroll-mt-16">
               <Card>
-                <h2 className={`text-sm font-semibold mb-1 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Redes Sociales y Contacto</h2>
+                <h2 className={`text-sm font-semibold mb-1 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("menu_settings.social_title")}</h2>
                 <p className={`text-xs mb-5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
-                  Completá solo los que uses. Aparecerán como botones en tu menú digital.
+                  {t("menu_settings.social_hint")}
                 </p>
                 {(() => {
                   const cardCls = isLight
@@ -577,7 +582,7 @@ export default function MenuSettingsPage() {
                           </svg>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className={labelCls}>Email de contacto</div>
+                          <div className={labelCls}>{t("menu_settings.contact_email_label")}</div>
                           <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} placeholder="pedidos@tulocal.com" className={inputCls} />
                         </div>
                       </div>
@@ -590,7 +595,7 @@ export default function MenuSettingsPage() {
                           </svg>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className={labelCls}>Sitio web</div>
+                          <div className={labelCls}>{t("menu_settings.website_label")}</div>
                           <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://tuweb.com" className={inputCls} />
                         </div>
                       </div>
@@ -603,24 +608,24 @@ export default function MenuSettingsPage() {
             {/* Datos de transferencia */}
             <div id="transferencia" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Datos de Transferencia</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.transfer_title")}</h2>
                 <p className="text-xs text-slate-400 mb-4">
-                  Si los completás, se mostrarán al pie del menú para que tus clientes puedan transferirte.
+                  {t("menu_settings.transfer_hint")}
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">CBU</label>
+                    <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.cbu_label")}</label>
                     <input
                       type="text"
                       value={cbu}
                       onChange={(e) => setCbu(e.target.value)}
-                      placeholder="22 dígitos"
+                      placeholder={t("menu_settings.cbu_placeholder")}
                       maxLength={22}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white font-mono outline-none focus:border-indigo-500"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">Alias</label>
+                    <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.alias_label")}</label>
                     <input
                       type="text"
                       value={alias}
@@ -637,7 +642,7 @@ export default function MenuSettingsPage() {
             {/* Mapa */}
             <div id="ubicacion" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Mapa (Ubicación)</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.map_title")}</h2>
                 <div className="text-xs text-slate-400 mb-4 space-y-1">
                   <p>
                     Desde una PC, entrá a{" "}
@@ -672,9 +677,9 @@ export default function MenuSettingsPage() {
             {/* Horarios */}
             <div id="horarios" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Horarios de Atención</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.hours_title")}</h2>
                 <p className="text-xs text-slate-400 mb-4">
-                  Tildá los días que atendés y configurá el horario. Podés agregar un segundo turno para horario cortado.
+                  {t("menu_settings.hours_hint")}
                 </p>
                 <div className="space-y-2">
                   {DAYS.map((day) => {
@@ -696,28 +701,28 @@ export default function MenuSettingsPage() {
                             )}
                           </button>
                           <span className={`text-sm font-medium w-24 ${sched.open ? "text-white" : "text-slate-400"}`}>{day.label}</span>
-                          {!sched.open && <span className="text-xs text-slate-500 italic">Cerrado</span>}
+                          {!sched.open && <span className="text-xs text-slate-500 italic">{t("menu_settings.closed")}</span>}
                         </div>
                         {sched.open && (
                           <div className="mt-3 space-y-2 pl-8">
                             {sched.ranges.map((range, idx) => (
                               <div key={idx} className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs text-slate-500 w-14">{sched.ranges.length > 1 ? `Turno ${idx + 1}` : ""}</span>
+                                <span className="text-xs text-slate-500 w-14">{sched.ranges.length > 1 ? t("menu_settings.shift").replace("{n}", String(idx + 1)) : ""}</span>
                                 <select value={range.from} onChange={(e) => updateRange(day.key, idx, "from", e.target.value)} className="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-sm text-white outline-none focus:border-indigo-500 cursor-pointer">
                                   {TIME_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
                                 </select>
-                                <span className="text-slate-400 text-xs">a</span>
+                                <span className="text-slate-400 text-xs">{t("menu_settings.time_to")}</span>
                                 <select value={range.to} onChange={(e) => updateRange(day.key, idx, "to", e.target.value)} className="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-sm text-white outline-none focus:border-indigo-500 cursor-pointer">
                                   {TIME_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
                                 </select>
                                 {idx > 0 && (
-                                  <button type="button" onClick={() => removeRange(day.key, idx)} className="ml-1 text-slate-500 hover:text-red-400 transition-colors text-lg leading-none" title="Quitar turno">×</button>
+                                  <button type="button" onClick={() => removeRange(day.key, idx)} className="ml-1 text-slate-500 hover:text-red-400 transition-colors text-lg leading-none" title={t("menu_settings.remove_shift")}>×</button>
                                 )}
                               </div>
                             ))}
                             {sched.ranges.length < 2 && (
                               <button type="button" onClick={() => addRange(day.key)} className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors mt-1">
-                                + Agregar turno cortado
+                                {t("menu_settings.add_shift")}
                               </button>
                             )}
                           </div>
@@ -732,12 +737,12 @@ export default function MenuSettingsPage() {
             {/* Apariencia */}
             <div id="apariencia" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-4">Apariencia del Menú</h2>
+                <h2 className="text-sm font-semibold text-slate-100 mb-4">{t("menu_settings.appearance_title")}</h2>
                 <div className="grid gap-4 md:grid-cols-3">
                   {[
-                    { label: "Color principal", value: primaryColor, setter: setPrimaryColor },
-                    { label: "Color tarjetas", value: cardColor, setter: setCardColor },
-                    { label: "Color secundario (botones)", value: secondaryColor, setter: setSecondaryColor },
+                    { label: t("menu_settings.color_primary"), value: primaryColor, setter: setPrimaryColor },
+                    { label: t("menu_settings.color_card"), value: cardColor, setter: setCardColor },
+                    { label: t("menu_settings.color_secondary"), value: secondaryColor, setter: setSecondaryColor },
                   ].map(({ label, value, setter }) => (
                     <div key={label}>
                       <label className="block text-sm text-slate-300 mb-1">{label}</label>
@@ -750,43 +755,43 @@ export default function MenuSettingsPage() {
                 </div>
 
                 <div className="mt-4">
-                  <label className="block text-sm text-slate-300 mb-1">Tema predeterminado</label>
+                  <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.theme_label")}</label>
                   <select
                     value={menuTheme}
                     onChange={(e) => setMenuTheme(e.target.value as "dark" | "light" | "warm" | "custom")}
                     className="w-full max-w-xs rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                   >
-                    <option value="dark">Oscuro 🌙</option>
-                    <option value="light">Claro ☀️</option>
-                    <option value="warm">Cálido ☕</option>
-                    <option value="custom">Personalizado 🎨</option>
+                    <option value="dark">{t("menu_settings.theme_dark")}</option>
+                    <option value="light">{t("menu_settings.theme_light")}</option>
+                    <option value="warm">{t("menu_settings.theme_warm")}</option>
+                    <option value="custom">{t("menu_settings.theme_custom")}</option>
                   </select>
-                  <p className="mt-1 text-xs text-slate-400">Al elegir "Personalizado" se aplican los colores configurados arriba como tema por defecto.</p>
+                  <p className="mt-1 text-xs text-slate-400">{t("menu_settings.theme_custom_hint")}</p>
                 </div>
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">Imágenes de productos</label>
+                    <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.product_images_label")}</label>
                     <select
                       value={productImageMode}
                       onChange={(e) => setProductImageMode(e.target.value as "auto" | "all" | "none")}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                     >
-                      <option value="auto">Solo si hay foto subida</option>
-                      <option value="all">Siempre mostrar espacio de foto</option>
-                      <option value="none">Sin fotos (solo texto)</option>
+                      <option value="auto">{t("menu_settings.images_auto")}</option>
+                      <option value="all">{t("menu_settings.images_all")}</option>
+                      <option value="none">{t("menu_settings.images_none")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm text-slate-300 mb-1">Imágenes de categorías</label>
+                    <label className="block text-sm text-slate-300 mb-1">{t("menu_settings.category_images_label")}</label>
                     <select
                       value={categoryImageMode}
                       onChange={(e) => setCategoryImageMode(e.target.value as "auto" | "all" | "none")}
                       className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                     >
-                      <option value="auto">Solo si hay foto subida</option>
-                      <option value="all">Siempre mostrar espacio de foto</option>
-                      <option value="none">Sin fotos (solo texto)</option>
+                      <option value="auto">{t("menu_settings.images_auto")}</option>
+                      <option value="all">{t("menu_settings.images_all")}</option>
+                      <option value="none">{t("menu_settings.images_none")}</option>
                     </select>
                   </div>
                 </div>
@@ -796,8 +801,8 @@ export default function MenuSettingsPage() {
             {/* Carrito */}
             <div id="carrito" className="scroll-mt-16">
               <Card>
-                <h2 className="text-sm font-semibold text-slate-100 mb-1">Opciones del Carrito</h2>
-                <p className="text-xs text-slate-400 mb-4">Elegí qué modalidades de entrega ve tu cliente al armar el pedido.</p>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.cart_title")}</h2>
+                <p className="text-xs text-slate-400 mb-4">{t("menu_settings.cart_hint")}</p>
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   {CART_ORDER_MODES.map(({ id, icon, label }) => {
@@ -823,7 +828,7 @@ export default function MenuSettingsPage() {
                             } else {
                               const next = cartOrderModes.filter((m) => m !== id);
                               if (next.length === 0) {
-                                notify.error("Tenés que dejar al menos una modalidad habilitada.");
+                                notify.error(t("menu_settings.min_one_mode"));
                                 return;
                               }
                               setCartOrderModes(next);
@@ -837,7 +842,7 @@ export default function MenuSettingsPage() {
                     );
                   })}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">"Otro" permite que el cliente describa su propia modalidad (útil si ofrecés algo distinto a lo habitual).</p>
+                <p className="mt-2 text-xs text-slate-500">{t("menu_settings.cart_other_hint")}</p>
 
                 <div className="mt-5 pt-4 border-t border-slate-800">
                   <label className="flex items-start gap-3 cursor-pointer">
@@ -848,8 +853,8 @@ export default function MenuSettingsPage() {
                       className="w-4 h-4 mt-0.5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
                     />
                     <div>
-                      <span className="text-sm text-slate-200 font-medium">Pedir fecha y hora del pedido</span>
-                      <p className="text-xs text-slate-400 mt-0.5">Muestra un selector de fecha/hora en el carrito para que el cliente indique cuándo quiere recibir el pedido.</p>
+                      <span className="text-sm text-slate-200 font-medium">{t("menu_settings.order_date_label")}</span>
+                      <p className="text-xs text-slate-400 mt-0.5">{t("menu_settings.order_date_hint")}</p>
                     </div>
                   </label>
                 </div>
@@ -863,8 +868,8 @@ export default function MenuSettingsPage() {
                       className="w-4 h-4 mt-0.5 rounded border-slate-600 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
                     />
                     <div>
-                      <span className="text-sm text-slate-200 font-medium">Habilitar carrito</span>
-                      <p className="text-xs text-slate-400 mt-0.5">Si lo desactivás, el menú funciona como catálogo: se pueden ver los productos pero no agregarlos al carrito ni enviar pedidos.</p>
+                      <span className="text-sm text-slate-200 font-medium">{t("menu_settings.cart_enabled_label")}</span>
+                      <p className="text-xs text-slate-400 mt-0.5">{t("menu_settings.cart_enabled_hint")}</p>
                     </div>
                   </label>
                 </div>
@@ -878,7 +883,7 @@ export default function MenuSettingsPage() {
                 disabled={saving}
                 className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-8 py-2.5 text-sm font-medium text-white"
               >
-                {saving ? "Guardando..." : "Guardar cambios"}
+                {saving ? t("common.saving") : t("menu_settings.save_changes")}
               </button>
             </div>
           </>

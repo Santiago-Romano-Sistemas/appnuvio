@@ -8,6 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
+import { useTranslation } from "@/context/LanguageContext";
 
 import {
   getSubscription,
@@ -88,12 +89,14 @@ const PLANS = [
 
 /* ─── Status helpers ────────────────────────────────────────── */
 
-const STATUS_MAP: Record<string, { label: string; color: string; dot: string }> = {
-  ACTIVE:    { label: "Activa",    color: "text-emerald-400 bg-emerald-950/50 border-emerald-800",  dot: "bg-emerald-400" },
-  PENDING:   { label: "Pendiente de pago", color: "text-amber-400 bg-amber-950/50 border-amber-800",  dot: "bg-amber-400" },
-  PAUSED:    { label: "Pausada",   color: "text-slate-300 bg-slate-800/60 border-slate-600",  dot: "bg-slate-400" },
-  CANCELLED: { label: "Cancelada", color: "text-red-400 bg-red-950/50 border-red-800",  dot: "bg-red-400" },
-};
+function getStatusMap(t: (key: string) => string): Record<string, { label: string; color: string; dot: string }> {
+  return {
+    ACTIVE:    { label: t("subscription.status_active"),    color: "text-emerald-400 bg-emerald-950/50 border-emerald-800",  dot: "bg-emerald-400" },
+    PENDING:   { label: t("subscription.status_pending"),   color: "text-amber-400 bg-amber-950/50 border-amber-800",  dot: "bg-amber-400" },
+    PAUSED:    { label: t("subscription.status_paused"),    color: "text-slate-300 bg-slate-800/60 border-slate-600",  dot: "bg-slate-400" },
+    CANCELLED: { label: t("subscription.status_cancelled"), color: "text-red-400 bg-red-950/50 border-red-800",  dot: "bg-red-400" },
+  };
+}
 
 function formatDate(iso: string | null) {
   if (!iso) return "—";
@@ -106,7 +109,7 @@ function formatMoney(n: number) {
 
 /* ─── Barra de uso ─────────────────────────────────────────── */
 
-function UsageBar({ used, limit, plan }: { used: number; limit: number; plan: string }) {
+function UsageBar({ used, limit, plan, t }: { used: number; limit: number; plan: string; t: (key: string) => string }) {
   const pct = Math.min(100, Math.round((used / limit) * 100));
   const isWarning = pct >= 80;
   const isCritical = pct >= 95;
@@ -119,7 +122,7 @@ function UsageBar({ used, limit, plan }: { used: number; limit: number; plan: st
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-slate-200">Productos publicados</span>
+        <span className="text-sm font-medium text-slate-200">{t("subscription.products_published")}</span>
         <span className={`text-sm font-semibold tabular-nums ${isCritical ? "text-red-400" : isWarning ? "text-amber-400" : "text-slate-300"}`}>
           {used} / {limit}
         </span>
@@ -133,8 +136,8 @@ function UsageBar({ used, limit, plan }: { used: number; limit: number; plan: st
       {isWarning && (
         <p className={`mt-1.5 text-xs ${isCritical ? "text-red-400" : "text-amber-400"}`}>
           {isCritical
-            ? "⚠️ Límite casi alcanzado. Considerá actualizar tu plan."
-            : `Usaste el ${pct}% de tu capacidad.`}
+            ? t("subscription.limit_warning")
+            : t("subscription.capacity_pct").replace("{pct}", String(pct))}
         </p>
       )}
     </div>
@@ -147,10 +150,12 @@ function CancelModal({
   onConfirm,
   onClose,
   loading,
+  t,
 }: {
   onConfirm: () => void;
   onClose: () => void;
   loading: boolean;
+  t: (key: string) => string;
 }) {
   const [typed, setTyped] = useState("");
   const CONFIRM_WORD = "CANCELAR";
@@ -163,29 +168,30 @@ function CancelModal({
             <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-xl">
               ⚠️
             </div>
-            <h2 className="text-base font-bold text-red-300">Cancelar suscripción</h2>
+            <h2 className="text-base font-bold text-red-300">{t("subscription.cancel_title")}</h2>
           </div>
-          <p className="text-xs text-red-400/80">Esta acción no se puede deshacer fácilmente.</p>
+          <p className="text-xs text-red-400/80">{t("subscription.cancel_warning")}</p>
         </div>
 
         <div className="px-6 py-5 space-y-4">
           <p className="text-sm text-slate-300 leading-relaxed">
-            Al cancelar, <strong className="text-white">seguís teniendo acceso hasta el final del período ya pagado</strong>.
-            Después de eso, tu menú dejará de estar activo.
+            {t("subscription.cancel_msg")}
           </p>
 
           <div className="rounded-xl bg-slate-800/60 border border-slate-700/60 px-4 py-3 space-y-1">
-            <p className="text-xs text-slate-400">Lo que perdés al cancelar:</p>
+            <p className="text-xs text-slate-400">{t("subscription.cancel_loses")}</p>
             <ul className="text-xs text-slate-500 space-y-0.5 list-disc list-inside">
-              <li>Tu menú digital deja de estar público</li>
-              <li>Perdés acceso a todas las funciones</li>
-              <li>Tus datos se conservan por 30 días</li>
+              <li>{t("subscription.cancel_lose_1")}</li>
+              <li>{t("subscription.cancel_lose_2")}</li>
+              <li>{t("subscription.cancel_lose_3")}</li>
             </ul>
           </div>
 
           <div>
             <label className="block text-xs text-slate-400 mb-1.5">
-              Escribí <span className="font-mono font-bold text-red-400">{CONFIRM_WORD}</span> para confirmar
+              {t("subscription.cancel_confirm_label").replace("{word}", CONFIRM_WORD).split(CONFIRM_WORD)[0]}
+              <span className="font-mono font-bold text-red-400">{CONFIRM_WORD}</span>
+              {t("subscription.cancel_confirm_label").replace("{word}", CONFIRM_WORD).split(CONFIRM_WORD)[1]}
             </label>
             <input
               type="text"
@@ -202,14 +208,14 @@ function CancelModal({
             onClick={onClose}
             className="flex-1 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 transition"
           >
-            Volver
+            {t("subscription.cancel_back")}
           </button>
           <button
             onClick={onConfirm}
             disabled={typed !== CONFIRM_WORD || loading}
             className="flex-1 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2.5 text-sm font-semibold text-white transition"
           >
-            {loading ? "Cancelando..." : "Confirmar cancelación"}
+            {loading ? t("subscription.cancelling") : t("subscription.cancel_submit")}
           </button>
         </div>
       </div>
@@ -220,6 +226,7 @@ function CancelModal({
 /* ─── Datos fiscales (para facturación electrónica) ─────────── */
 
 function FiscalInfoCard() {
+  const { t } = useTranslation();
   const [data, setData] = useState<FiscalInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -298,7 +305,7 @@ function FiscalInfoCard() {
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-base">📄</div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-100">Datos fiscales</h3>
+            <h3 className="text-sm font-semibold text-slate-100">{t("subscription.billing_title")}</h3>
             <p className="text-xs text-slate-500">Para emitir tu Factura C electrónica AFIP</p>
           </div>
         </div>
@@ -456,6 +463,7 @@ type StoredUser = { name: string; email: string; role?: string };
 
 export default function SubscriptionPage() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
@@ -550,6 +558,8 @@ export default function SubscriptionPage() {
   );
   if (!user) return null;
 
+  const STATUS_MAP = getStatusMap(t);
+
   const currentPlanKey = sub?.plan ?? "BASICO";
   const currentPlanDef = PLANS.find((p) => p.key === currentPlanKey) ?? PLANS[0];
   const statusInfo = STATUS_MAP[sub?.status ?? "PENDING"] ?? STATUS_MAP.PENDING;
@@ -569,7 +579,7 @@ export default function SubscriptionPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Suscripción"
+        title={t("subscription.title")}
         subtitle="Gestioná tu plan, facturación y límites"
         user={user}
         onLogout={handleLogout}
@@ -583,7 +593,7 @@ export default function SubscriptionPage() {
             href="/dashboard"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
           >
-            ← Volver al Dashboard
+            {t("common.back_dashboard")}
           </Link>
           <Link
             href="/dashboard/invoices"
@@ -707,7 +717,7 @@ export default function SubscriptionPage() {
                   <p className="text-xs text-slate-500">Capacidad actual de tu plan</p>
                 </div>
               </div>
-              <UsageBar used={productCount} limit={productLimit} plan={currentPlanKey} />
+              <UsageBar used={productCount} limit={productLimit} plan={currentPlanKey} t={t} />
 
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-slate-800/40 border border-slate-700/40 px-4 py-3 text-center">
@@ -932,6 +942,7 @@ export default function SubscriptionPage() {
           onConfirm={handleCancel}
           onClose={() => setShowCancelModal(false)}
           loading={cancelling}
+          t={t}
         />
       )}
     </PageShell>

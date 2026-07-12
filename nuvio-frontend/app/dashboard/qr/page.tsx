@@ -8,16 +8,17 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 import QRCode from "qrcode";
 
 type StoredUser = { name: string; email: string };
 type QRSize = "small" | "medium" | "large" | "xlarge";
 
-const QR_SIZES = {
-  small:  { px: 256,  label: "Pequeño (256px)"      },
-  medium: { px: 512,  label: "Mediano (512px)"       },
-  large:  { px: 768,  label: "Grande (768px)"        },
-  xlarge: { px: 1024, label: "Extra Grande (1024px)" },
+const QR_SIZE_PX = {
+  small:  256,
+  medium: 512,
+  large:  768,
+  xlarge: 1024,
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -86,7 +87,15 @@ async function composeWithLogo(
 export default function QRPage() {
   const router = useRouter();
   const { theme } = useTheme();
+  const { t } = useTranslation();
   const isLight = theme === "light";
+
+  const QR_SIZES = {
+    small:  { px: QR_SIZE_PX.small,  label: t("qr.size_small")  },
+    medium: { px: QR_SIZE_PX.medium, label: t("qr.size_medium") },
+    large:  { px: QR_SIZE_PX.large,  label: t("qr.size_large")  },
+    xlarge: { px: QR_SIZE_PX.xlarge, label: t("qr.size_xlarge") },
+  };
 
   const [user, setUser]                 = useState<StoredUser | null>(null);
   const [slug, setSlug]                 = useState("");
@@ -158,7 +167,7 @@ export default function QRPage() {
     a.href = finalQrUrl;
     a.download = `qr-${slug}-${QR_SIZES[size].px}px.png`;
     a.click();
-    notify.success("QR descargado ✅");
+    notify.success(t("qr.downloaded_png"));
   };
 
   const handleDownloadSVG = async () => {
@@ -173,14 +182,14 @@ export default function QRPage() {
       const a = document.createElement("a");
       a.href = url; a.download = `qr-${slug}.svg`; a.click();
       URL.revokeObjectURL(url);
-      notify.success("SVG descargado ✅");
-    } catch { notify.error("Error descargando SVG"); }
+      notify.success(t("qr.downloaded_svg"));
+    } catch { notify.error(t("qr.svg_error")); }
   };
 
   const handlePrint = () => {
     if (!finalQrUrl) return;
     const w = window.open("", "_blank");
-    if (!w) { notify.error("No se pudo abrir ventana de impresión"); return; }
+    if (!w) { notify.error(t("qr.print_error")); return; }
 
     const publicUrl = `${window.location.origin}/m/${slug}`;
     // Compute text colors based on card background (= color)
@@ -235,14 +244,13 @@ export default function QRPage() {
 <body>
   <div class="card">
     <div class="biz-name">${businessName}</div>
-    <div class="scan-label">Escaneá el código QR</div>
+    <div class="scan-label">${t("qr.scan_label")}</div>
     <div class="qr-wrap"><img src="${finalQrUrl}" alt="QR" /></div>
     <div class="divider"></div>
     <div class="info">
-      Ingresá a nuestro Menú Digital<br/>
-      visitando<br/>
+      ${t("qr.scan_instructions").replace("\n", "<br/>")}<br/>
       <span class="url">${publicUrl}</span><br/>
-      o escaneando el código desde tu celular
+      ${t("qr.scan_or")}
     </div>
   </div>
   <script>window.onload = () => setTimeout(() => window.print(), 500);</script>
@@ -253,8 +261,8 @@ export default function QRPage() {
 
   const handleCopyLink = async () => {
     const url = `${window.location.origin}/m/${slug}`;
-    try { await navigator.clipboard.writeText(url); notify.success("Link copiado ✅"); }
-    catch { notify.error("No se pudo copiar el link"); }
+    try { await navigator.clipboard.writeText(url); notify.success(t("qr.copy_link_success")); }
+    catch { notify.error(t("qr.copy_link_error")); }
   };
 
   if (!user || !slug) return null;
@@ -304,8 +312,8 @@ export default function QRPage() {
   return (
     <PageShell>
       <PageHeader
-        title="QR del Menú"
-        subtitle="Generá, personalizá y descargá el código QR de tu menú digital"
+        title={t("qr.title")}
+        subtitle={t("qr.subtitle")}
         user={user}
         onLogout={handleLogout}
       />
@@ -313,7 +321,7 @@ export default function QRPage() {
       <main className="space-y-8">
         <div className={sectionBorderClass}>
           <Link href="/dashboard" className={backLinkClass}>
-            🏠 Volver al Dashboard
+            {t("common.back_dashboard")}
           </Link>
         </div>
 
@@ -322,11 +330,11 @@ export default function QRPage() {
           {/* ── Izquierda: Personalización + Info ── */}
           <div className="space-y-6">
             <Card>
-              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Personalización</h2>
+              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("qr.customization")}</h2>
               <div className="space-y-4">
 
                 <div>
-                  <label className={labelClass}>Tamaño de exportación</label>
+                  <label className={labelClass}>{t("qr.export_size")}</label>
                   <select
                     value={size}
                     onChange={(e) => setSize(e.target.value as QRSize)}
@@ -339,7 +347,7 @@ export default function QRPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Color del QR</label>
+                  <label className={labelClass}>{t("qr.color_label")}</label>
                   <div className="flex items-center gap-3">
                     <input type="color" value={color} onChange={(e) => setColor(e.target.value)}
                       className={inputClass} />
@@ -349,7 +357,7 @@ export default function QRPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Color de fondo</label>
+                  <label className={labelClass}>{t("qr.bg_label")}</label>
                   <div className="flex items-center gap-3">
                     <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
                       className={inputClass} />
@@ -359,14 +367,14 @@ export default function QRPage() {
                 </div>
 
                 <div>
-                  <label className={labelClass}>Presets rápidos</label>
+                  <label className={labelClass}>{t("qr.presets")}</label>
                   <div className="flex flex-wrap gap-2">
                     {[
-                      { label: "Clásico", c: "#000000", bg: "#FFFFFF" },
-                      { label: "Índigo",  c: "#4F46E5", bg: "#FFFFFF" },
-                      { label: "Verde",   c: "#059669", bg: "#FFFFFF" },
-                      { label: "Ámbar",   c: "#92400E", bg: "#FFFBEB" },
-                      { label: "Marino",  c: "#0F2D52", bg: "#FFFFFF" },
+                      { label: t("qr.preset_classic"), c: "#000000", bg: "#FFFFFF" },
+                      { label: t("qr.preset_indigo"),  c: "#4F46E5", bg: "#FFFFFF" },
+                      { label: t("qr.preset_green"),   c: "#059669", bg: "#FFFFFF" },
+                      { label: t("qr.preset_amber"),   c: "#92400E", bg: "#FFFBEB" },
+                      { label: t("qr.preset_navy"),    c: "#0F2D52", bg: "#FFFFFF" },
                     ].map(({ label, c, bg }) => (
                       <button key={label} onClick={() => { setColor(c); setBgColor(bg); }}
                         className={presetBtnClass}>
@@ -379,18 +387,18 @@ export default function QRPage() {
             </Card>
 
             <Card>
-              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Información</h2>
+              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("qr.info_title")}</h2>
               <div className="space-y-2 text-sm">
                 <div>
-                  <span className={infoLabelClass}>Negocio:</span>{" "}
+                  <span className={infoLabelClass}>{t("qr.business_label")}</span>{" "}
                   <span className={infoValueClass}>{businessName}</span>
                 </div>
                 <div>
-                  <span className={infoLabelClass}>Slug:</span>{" "}
+                  <span className={infoLabelClass}>{t("qr.slug_label")}</span>{" "}
                   <span className={`font-mono ${isLight ? "text-slate-800" : "text-slate-100"}`}>/m/{slug}</span>
                 </div>
                 <div>
-                  <span className={infoLabelClass}>URL completa:</span>
+                  <span className={infoLabelClass}>{t("qr.full_url_label")}</span>
                   <div className={infoMonoClass}>
                     {publicUrl}
                   </div>
@@ -402,7 +410,7 @@ export default function QRPage() {
           {/* ── Derecha: Vista previa de tarjeta + Acciones ── */}
           <div className="space-y-6">
             <Card>
-              <h2 className={`text-sm font-semibold mb-5 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Vista previa de impresión</h2>
+              <h2 className={`text-sm font-semibold mb-5 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("qr.print_preview")}</h2>
 
               {/* Tarjeta estilo competencia */}
               <div className="flex justify-center">
@@ -417,7 +425,7 @@ export default function QRPage() {
                     {businessName}
                   </p>
                   <p style={{ fontSize: 10, letterSpacing: "0.22em", color: cardSubColor, textTransform: "uppercase", marginBottom: 20 }}>
-                    Escaneá el código QR
+                    {t("qr.scan_label")}
                   </p>
 
                   {/* QR con logo Nuvio */}
@@ -429,7 +437,7 @@ export default function QRPage() {
                       <img src={finalQrUrl} alt="QR" style={{ width: 232, height: 232, display: "block" }} />
                     ) : (
                       <div style={{ width: 232, height: 232, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ fontSize: 12, opacity: 0.3, color: cardTextColor }}>Generando...</span>
+                        <span style={{ fontSize: 12, opacity: 0.3, color: cardTextColor }}>{t("qr.generating")}</span>
                       </div>
                     )}
                   </div>
@@ -439,52 +447,51 @@ export default function QRPage() {
 
                   {/* Texto con la URL */}
                   <p style={{ fontSize: 12, color: cardSubColor, lineHeight: 1.75 }}>
-                    Ingresá a nuestro Menú Digital<br />
-                    visitando
+                    {t("qr.scan_instructions").split("\n").map((line, i) => <span key={i}>{line}<br /></span>)}
                   </p>
                   <p style={{ fontSize: 11, fontWeight: 800, margin: "5px 0 4px", wordBreak: "break-all", color: cardTextColor }}>
                     {publicUrl}
                   </p>
                   <p style={{ fontSize: 11, color: cardSubColor }}>
-                    o escaneando el código desde tu celular
+                    {t("qr.scan_or")}
                   </p>
                 </div>
               </div>
 
               <p className={exportSizeClass}>
-                Exportación: {QR_SIZES[size].px}×{QR_SIZES[size].px}px
+                {t("qr.export_size_label")} {QR_SIZES[size].px}×{QR_SIZES[size].px}px
               </p>
             </Card>
 
             <Card>
-              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>Acciones</h2>
+              <h2 className={`text-sm font-semibold mb-4 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("qr.actions_title")}</h2>
               <div className="space-y-2">
                 <button onClick={handleDownloadPNG} disabled={!finalQrUrl}
                   className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2.5 text-sm font-medium text-white transition-colors">
-                  📥 Descargar PNG
+                  {t("qr.download_png")}
                 </button>
                 <button onClick={handleDownloadSVG} disabled={!rawQrUrl}
                   className={actionBtnSecondaryClass}>
-                  📥 Descargar SVG
+                  {t("qr.download_svg")}
                 </button>
                 <button onClick={handlePrint} disabled={!finalQrUrl}
                   className={actionBtnSecondaryClass}>
-                  🖨️ Imprimir QR
+                  {t("qr.print")}
                 </button>
                 <button onClick={handleCopyLink}
                   className={actionBtnSecondaryClass}>
-                  🔗 Copiar link del menú
+                  {t("qr.copy_link")}
                 </button>
               </div>
             </Card>
 
             <Card>
-              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>💡 Tips</h2>
+              <h2 className={`text-sm font-semibold mb-3 ${isLight ? "text-slate-800" : "text-slate-100"}`}>{t("qr.tips_title")}</h2>
               <ul className={tipsClass}>
-                <li>• El logo Nuvio se incrusta automáticamente en el centro del QR</li>
-                <li>• El QR clásico negro/blanco tiene mejor compatibilidad de escaneo</li>
-                <li>• El SVG es ideal para impresiones grandes sin pérdida de calidad</li>
-                <li>• Probá el QR con varios celulares antes de imprimir en cantidad</li>
+                <li>{t("qr.tip_1")}</li>
+                <li>{t("qr.tip_2")}</li>
+                <li>{t("qr.tip_3")}</li>
+                <li>{t("qr.tip_4")}</li>
               </ul>
             </Card>
           </div>

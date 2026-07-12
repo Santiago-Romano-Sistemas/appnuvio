@@ -3,6 +3,7 @@
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslation } from "@/context/LanguageContext";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
 
@@ -10,6 +11,7 @@ function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  const { t, locale, setLocale } = useTranslation();
 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -25,12 +27,12 @@ function ResetPasswordForm() {
     setError(null);
 
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("reset.no_match"));
       return;
     }
 
     if (password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres.");
+      setError(t("reset.min_6_error"));
       return;
     }
 
@@ -80,6 +82,18 @@ function ResetPasswordForm() {
         }`} />
       </div>
 
+      {/* Language toggle */}
+      <button
+        onClick={() => setLocale(locale === "es" ? "en" : "es")}
+        className={`absolute top-5 left-5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 ${
+          dark
+            ? "border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white"
+            : "border-slate-300 bg-white/80 text-slate-500 hover:text-slate-800"
+        }`}
+      >
+        {locale === "es" ? "EN" : "ES"}
+      </button>
+
       {/* Toggle dark/light */}
       <button
         onClick={() => setDark(!dark)}
@@ -115,10 +129,10 @@ function ResetPasswordForm() {
           </div>
           <div>
             <p className={`font-bold tracking-tight leading-none ${dark ? "text-white" : "text-slate-900"}`}>
-              Nuvio Studio
+              {t("login.brand")}
             </p>
             <p className={`text-xs mt-0.5 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Panel de administración
+              {t("login.admin_panel")}
             </p>
           </div>
         </div>
@@ -134,16 +148,16 @@ function ResetPasswordForm() {
               </div>
             </div>
             <h1 className={`text-xl font-bold tracking-tight text-center mb-2 ${dark ? "text-white" : "text-slate-900"}`}>
-              Enlace inválido
+              {t("reset.invalid_link_title")}
             </h1>
             <p className={`text-sm text-center mb-6 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Este enlace no es válido o ya fue utilizado. Solicitá uno nuevo desde la página de recuperación.
+              {t("reset.invalid_link_msg")}
             </p>
             <Link
               href="/forgot-password"
               className="flex items-center justify-center w-full rounded-xl bg-linear-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-200"
             >
-              Solicitar nuevo enlace
+              {t("reset.request_new")}
             </Link>
             <div className="mt-4 text-center">
               <Link
@@ -152,7 +166,7 @@ function ResetPasswordForm() {
                   dark ? "text-slate-500 hover:text-slate-300" : "text-slate-400 hover:text-slate-600"
                 }`}
               >
-                ← Volver al inicio de sesión
+                {t("forgot.back_login")}
               </Link>
             </div>
           </div>
@@ -167,10 +181,10 @@ function ResetPasswordForm() {
               </div>
             </div>
             <h1 className={`text-xl font-bold tracking-tight text-center mb-2 ${dark ? "text-white" : "text-slate-900"}`}>
-              ¡Contraseña actualizada!
+              {t("reset.success_title")}
             </h1>
             <p className={`text-sm text-center mb-6 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-              Tu contraseña fue restablecida correctamente. Serás redirigido al inicio de sesión en un momento...
+              {t("reset.success_msg")}
             </p>
             <Link
               href="/login"
@@ -180,7 +194,7 @@ function ResetPasswordForm() {
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
-              Ir al inicio de sesión
+              {t("reset.go_login")}
             </Link>
           </div>
         ) : (
@@ -188,10 +202,10 @@ function ResetPasswordForm() {
             {/* Heading */}
             <div className="mb-6">
               <h1 className={`text-2xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
-                Nueva contraseña
+                {t("reset.title")}
               </h1>
               <p className={`text-sm mt-1 ${dark ? "text-slate-400" : "text-slate-500"}`}>
-                Elegí una contraseña segura para tu cuenta.
+                {t("reset.subtitle")}
               </p>
             </div>
 
@@ -200,7 +214,7 @@ function ResetPasswordForm() {
               {/* Nueva contraseña */}
               <div>
                 <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
-                  Nueva contraseña
+                  {t("reset.new_password")}
                 </label>
                 <div className="relative">
                   <input
@@ -209,7 +223,7 @@ function ResetPasswordForm() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={t("reset.min_6")}
                     className={`w-full rounded-xl border px-4 py-2.5 pr-11 text-sm outline-none transition-all duration-150 ${
                       dark
                         ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
@@ -241,7 +255,7 @@ function ResetPasswordForm() {
               {/* Confirmar contraseña */}
               <div>
                 <label className={`block text-xs font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`}>
-                  Confirmar contraseña
+                  {t("reset.confirm_password")}
                 </label>
                 <div className="relative">
                   <input
@@ -250,7 +264,7 @@ function ResetPasswordForm() {
                     required
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
-                    placeholder="Repetí tu nueva contraseña"
+                    placeholder={t("reset.confirm_placeholder")}
                     className={`w-full rounded-xl border px-4 py-2.5 pr-11 text-sm outline-none transition-all duration-150 ${
                       dark
                         ? "bg-slate-800/80 border-slate-700 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
@@ -278,7 +292,7 @@ function ResetPasswordForm() {
                   </button>
                 </div>
                 {confirm.length > 0 && password !== confirm && (
-                  <p className="text-xs text-red-400 mt-1">Las contraseñas no coinciden.</p>
+                  <p className="text-xs text-red-400 mt-1">{t("reset.no_match")}</p>
                 )}
               </div>
 
@@ -304,9 +318,9 @@ function ResetPasswordForm() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
-                    Guardando...
+                    {t("reset.saving")}
                   </span>
-                ) : "Guardar nueva contraseña"}
+                ) : t("reset.submit")}
               </button>
 
             </form>

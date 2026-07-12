@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 
 type HeaderUser = {
   name: string;
@@ -33,6 +34,7 @@ function LogoutIcon() {
 
 export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps) {
   const { theme, toggle } = useTheme();
+  const { locale, setLocale, t } = useTranslation();
   const isLight = theme === "light";
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? "U";
@@ -60,11 +62,11 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
           <Link
             href="/manual"
             target="_blank"
-            title="Manual de usuario"
+            title={t("common.manual")}
             className={btnNeutral}
           >
             <span className="text-base leading-none">📖</span>
-            <span className="hidden md:inline">Manual</span>
+            <span className="hidden md:inline">{t("common.manual")}</span>
           </Link>
 
           {/* WhatsApp soporte */}
@@ -72,7 +74,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             href="https://wa.me/5491173713810?text=Hola%2C%20necesito%20ayuda%20con%20Nuvio.%20"
             target="_blank"
             rel="noreferrer"
-            title="Contactar soporte"
+            title={t("common.support_title")}
             className={`h-10 px-4 rounded-xl border transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium ${
               isLight
                 ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800 shadow-sm"
@@ -80,19 +82,28 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             }`}
           >
             <WhatsAppIcon />
-            <span className="hidden md:inline">Soporte</span>
+            <span className="hidden md:inline">{t("common.support")}</span>
           </a>
 
           {/* Tema claro/oscuro */}
           <button
             onClick={toggle}
-            title={isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
+            title={isLight ? t("common.toggle_dark") : t("common.toggle_light")}
             className={btnNeutral}
           >
             <span className="text-base leading-none">{isLight ? "🌙" : "☀️"}</span>
             <span className="hidden md:inline">
-              {isLight ? "Modo oscuro" : "Modo claro"}
+              {isLight ? t("common.dark_mode") : t("common.light_mode")}
             </span>
+          </button>
+
+          {/* Language toggle */}
+          <button
+            onClick={() => setLocale(locale === "es" ? "en" : "es")}
+            title={t("common.language")}
+            className={btnNeutral}
+          >
+            <span className="text-sm font-bold">{locale === "es" ? "EN" : "ES"}</span>
           </button>
 
           {user && (
@@ -121,7 +132,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
               {onLogout && (
                 <button
                   onClick={onLogout}
-                  title="Cerrar sesión"
+                  title={t("common.logout_title")}
                   className={`h-10 w-10 md:w-auto md:px-4 rounded-xl border transition-all duration-150 inline-flex items-center justify-center md:gap-2 text-sm font-medium ${
                     isLight
                       ? "border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 shadow-sm"
@@ -129,7 +140,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
                   }`}
                 >
                   <LogoutIcon />
-                  <span className="hidden md:inline">Salir</span>
+                  <span className="hidden md:inline">{t("common.logout")}</span>
                 </button>
               )}
             </>
