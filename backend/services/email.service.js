@@ -363,3 +363,41 @@ export async function sendSubscriptionCancelledEmail({ to, name, plan }) {
 
   await resend.emails.send({ from: FROM, to, subject: "Tu suscripción de Nuvio Studio fue cancelada", html });
 }
+
+// ── Módulo Carteles (QR + NFC): PIN de activación / recupero ──────────────
+export async function sendCartelPinEmail({ to, codigo, pin, negocio }) {
+  const front = process.env.FRONTEND_PUBLIC_URL || "https://app.nuviostudio.com";
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Tu cartel</p>
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      Este es tu PIN de acceso 🔑
+    </h1>
+    <p style="margin:0 0 24px;font-size:15px;color:#94a3b8;line-height:1.7;">
+      Guardalo: lo vas a necesitar para volver a cambiar el link de tu cartel${negocio ? ` de <strong style="color:#e2e8f0;">${negocio}</strong>` : ""} cuando quieras.
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+      <tr>
+        <td style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;padding:20px;text-align:center;">
+          <p style="margin:0 0 6px;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Código de tu cartel</p>
+          <p style="margin:0 0 16px;font-size:18px;font-weight:700;color:#94a3b8;font-family:monospace;letter-spacing:0.1em;">${codigo}</p>
+          <p style="margin:0 0 6px;font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:0.08em;">Tu PIN</p>
+          <p style="margin:0;font-size:32px;font-weight:800;color:#818cf8;letter-spacing:0.15em;font-family:monospace;">${pin}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <a href="${front}/mi-cartel?c=${codigo}"
+             style="display:inline-block;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);color:#ffffff;font-weight:700;font-size:15px;padding:15px 36px;border-radius:12px;text-decoration:none;letter-spacing:-0.01em;">
+            Cambiar mi link →
+          </a>
+        </td>
+      </tr>
+    </table>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: `Tu PIN para el cartel ${codigo}`, html });
+}

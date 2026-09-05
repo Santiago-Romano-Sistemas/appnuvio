@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
         source: "/api/upload",
         destination: `${apiBase}/api/upload`,
       },
+      // ✅ Carteles QR+NFC: redirect fijo grabado en cada cartel físico.
+      // El 302 lo emite Express (ver backend/routes/redirect.routes.js).
+      {
+        source: "/r/:codigo",
+        destination: `${apiBase}/r/:codigo`,
+      },
     ];
   },
 };

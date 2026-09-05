@@ -9,9 +9,13 @@ import { useTranslation } from "@/context/LanguageContext";
 type Props = {
   slug: string;
   businessName: string;
+  /** Logo propio del negocio (si tiene uno cargado). */
+  clientLogo?: string;
+  /** Qué logo va en el centro del QR — misma preferencia que /dashboard/qr. */
+  logoChoice?: "client" | "nuvio";
 };
 
-async function buildQrWithLogo(url: string): Promise<string> {
+async function buildQrWithLogo(url: string, logoSrc: string): Promise<string> {
   const size = 512;
   const raw = await QRCode.toDataURL(url, {
     errorCorrectionLevel: "H",
@@ -30,8 +34,7 @@ async function buildQrWithLogo(url: string): Promise<string> {
     qrImg.onload = () => {
       ctx.drawImage(qrImg, 0, 0, size, size);
 
-      const logo = new Image();
-      logo.onload = () => {
+      const drawLogo = (logo: HTMLImageElement) => {
         const logoSize = size * 0.13;
         const pad      = logoSize * 0.35;
         const r        = logoSize / 2 + pad;
@@ -43,25 +46,50 @@ async function buildQrWithLogo(url: string): Promise<string> {
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
-        resolve(canvas.toDataURL("image/png"));
+        try {
+          ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+          resolve(canvas.toDataURL("image/png"));
+        } catch {
+          // Canvas contaminado por un logo cross-origin sin headers CORS: caemos al logo de Nuvio.
+          const fallback = new Image();
+          fallback.onload = () => {
+            ctx.drawImage(fallback, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          fallback.onerror = () => resolve(raw);
+          fallback.src = "/nuvio-icon-100.png";
+        }
       };
-      logo.onerror = () => resolve(raw);
-      logo.src = "/nuvio-icon-100.png";
+
+      const logo = new Image();
+      logo.crossOrigin = "anonymous";
+      logo.onload = () => drawLogo(logo);
+      logo.onerror = () => {
+        if (logoSrc !== "/nuvio-icon-100.png") {
+          const fallback = new Image();
+          fallback.onload = () => drawLogo(fallback);
+          fallback.onerror = () => resolve(raw);
+          fallback.src = "/nuvio-icon-100.png";
+        } else {
+          resolve(raw);
+        }
+      };
+      logo.src = logoSrc;
     };
     qrImg.src = raw;
   });
 }
 
-export function QrMenuCard({ slug, businessName }: Props) {
+export function QrMenuCard({ slug, businessName, clientLogo, logoChoice = "client" }: Props) {
   const { t } = useTranslation();
   const [qrUrl, setQrUrl] = useState("");
 
   useEffect(() => {
     if (!slug || typeof window === "undefined") return;
     const publicUrl = `${window.location.origin}/m/${slug}`;
-    buildQrWithLogo(publicUrl).then(setQrUrl).catch(console.error);
-  }, [slug]);
+    const logoSrc = logoChoice === "client" && clientLogo ? clientLogo : "/nuvio-icon-100.png";
+    buildQrWithLogo(publicUrl, logoSrc).then(setQrUrl).catch(console.error);
+  }, [slug, clientLogo, logoChoice]);
 
   const handlePrint = () => {
     if (!qrUrl) return;

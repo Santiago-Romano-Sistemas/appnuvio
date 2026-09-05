@@ -31,6 +31,8 @@ import flavorRoutes from "./routes/flavor.routes.js";
 import promotionRoutes from "./routes/promotion.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import variantGroupRoutes from "./routes/variantGroup.routes.js";
+import redirectRoutes from "./routes/redirect.routes.js";
+import cartelRoutes from "./routes/cartel.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -69,6 +71,10 @@ app.use("/uploads", express.static(uploadDir));
 // health
 app.get("/health", (_req, res) => res.json({ ok: true }));
 
+// ⚠️ /r/:codigo — ruta pública sin prefijo /api, superficie de latencia crítica
+// del módulo Carteles (QR + NFC). Va antes del bloque /api a propósito.
+app.use(redirectRoutes);
+
 // ✅ rutas
 app.use("/api/auth", authRoutes);
 app.use("/api/business", businessRoutes);
@@ -92,6 +98,7 @@ app.use("/api", flavorRoutes);
 app.use("/api", promotionRoutes);
 app.use("/api", orderRoutes);
 app.use("/api", variantGroupRoutes);
+app.use("/api", cartelRoutes);
 
 // Global error handler — siempre al final, después de todas las rutas.
 // En prod no exponemos err.message para 5xx (puede filtrar detalles de SQL/stack).

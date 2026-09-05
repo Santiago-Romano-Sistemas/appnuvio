@@ -31,6 +31,7 @@ import { notify } from "@/lib/notify";
 
 import { ShareMenuCard } from "@/components/share/ShareMenuCard";
 import { QrMenuCard } from "@/components/share/QrMenuCard";
+import { CartelStatusCard } from "@/components/share/CartelStatusCard";
 
 const ADMIN_ACTION_DEFS = [
   { key: "dashboard.action_products",      icon: "📦", href: "/dashboard/products" },
@@ -59,6 +60,8 @@ type Business = {
   whatsapp?: string | null;
   isActive?: boolean;
   businessType?: BusinessType;
+  menuConfig?: Record<string, any>;
+  logo?: string | null;
 };
 
 function ShareAndQrSection({
@@ -72,6 +75,9 @@ function ShareAndQrSection({
 
   const message = share?.message;
   const whatsapp = share?.whatsapp ?? business.whatsapp ?? null;
+  // Misma preferencia que se elige en /dashboard/qr — así el logo del centro
+  // del QR no queda distinto según desde qué pantalla lo mires o descargues.
+  const qrLogoChoice: "client" | "nuvio" = business.menuConfig?.qrLogo === "nuvio" ? "nuvio" : "client";
 
   return (
     <>
@@ -81,7 +87,12 @@ function ShareAndQrSection({
         whatsapp={whatsapp}
         message={message}
       />
-      <QrMenuCard businessName={business.name} slug={business.slug} />
+      <QrMenuCard
+        businessName={business.name}
+        slug={business.slug}
+        clientLogo={business.logo ?? ""}
+        logoChoice={qrLogoChoice}
+      />
     </>
   );
 }
@@ -522,6 +533,8 @@ export default function DashboardPage() {
         </Card>
 
         <ShareAndQrSection business={business} share={share} />
+
+        <CartelStatusCard businessName={business?.name ?? ""} />
 
         {/* ── Estado del menú ── */}
         <Card>

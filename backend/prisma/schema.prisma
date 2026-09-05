@@ -87,10 +87,10 @@ enum BusinessType {
 // Unidad de venta del producto. Define cómo se muestra el precio y cómo
 // selecciona la cantidad el cliente en el menú público.
 enum SaleUnit {
-  UNIT    // pieza individual (ej. empanada, pizza) — cantidad entera
-  KG      // por kilo (ej. asado, picada) — cantidad fraccional, step 0.05
-  G100    // por 100g (ej. fiambre, queso) — cantidad fraccional, step 0.5
-  DOCENA  // por docena (ej. facturas) — 1/2, 1, 2
+  UNIT // pieza individual (ej. empanada, pizza) — cantidad entera
+  KG // por kilo (ej. asado, picada) — cantidad fraccional, step 0.05
+  G100 // por 100g (ej. fiambre, queso) — cantidad fraccional, step 0.5
+  DOCENA // por docena (ej. facturas) — 1/2, 1, 2
 }
 
 model User {
@@ -129,34 +129,34 @@ model Business {
   owner User @relation("OwnerBusinesses", fields: [ownerId], references: [id])
 
   // Info básica
-  whatsapp  String?
-  address   String?
-  
+  whatsapp String?
+  address  String?
+
   // ✨ MÓDULO 4: Info extendida
-  description String?  @db.Text
-  logo        String?  @db.Text
-  
+  description String? @db.Text
+  logo        String? @db.Text
+
   // ✨ MÓDULO 4: Redes sociales y contacto
-  instagram    String?  @db.VarChar(255)
-  facebook     String?  @db.VarChar(255)
-  website      String?  @db.VarChar(255)
-  telegram     String?  @db.VarChar(255)
-  twitterX     String?  @db.VarChar(255)
-  contactEmail String?  @db.VarChar(255)
+  instagram    String? @db.VarChar(255)
+  facebook     String? @db.VarChar(255)
+  website      String? @db.VarChar(255)
+  telegram     String? @db.VarChar(255)
+  twitterX     String? @db.VarChar(255)
+  contactEmail String? @db.VarChar(255)
 
   // Datos de transferencia bancaria
-  cbu         String?  @db.VarChar(22)
-  alias       String?  @db.VarChar(100)
+  cbu   String? @db.VarChar(22)
+  alias String? @db.VarChar(100)
 
   // Mapa de Google Maps (código iframe embed)
-  mapEmbed    String?  @db.Text
-  
+  mapEmbed String? @db.Text
+
   // ✨ MÓDULO 4: Horarios
-  hours       Json?
-  
+  hours Json?
+
   // ✨ MÓDULO 4: Personalización del menú
-  menuConfig  Json?
-  
+  menuConfig Json?
+
   // Plan de suscripción
   plan          Plan      @default(BASICO)
   planExpiresAt DateTime?
@@ -164,7 +164,7 @@ model Business {
   // Mercado Pago
   mpSubscriptionId   String?            @db.VarChar(100)
   subscriptionStatus SubscriptionStatus @default(PENDING)
-  subscriptionCycle  String?            @db.VarChar(10)  // 'monthly' | 'annual'
+  subscriptionCycle  String?            @db.VarChar(10) // 'monthly' | 'annual'
   setupFeePaid       Boolean            @default(false)
 
   // Alerta de pago pendiente
@@ -172,11 +172,11 @@ model Business {
   paymentDueDate      DateTime?
 
   // Datos fiscales (para facturación electrónica AFIP)
-  fiscalDocType    FiscalDocType?
-  fiscalDocNumber  String?          @db.VarChar(20)
-  fiscalName       String?          @db.VarChar(255)
-  fiscalCondition  FiscalCondition?
-  fiscalAddress    String?          @db.Text
+  fiscalDocType   FiscalDocType?
+  fiscalDocNumber String?          @db.VarChar(20)
+  fiscalName      String?          @db.VarChar(255)
+  fiscalCondition FiscalCondition?
+  fiscalAddress   String?          @db.Text
 
   isDemo    Boolean  @default(false)
   isActive  Boolean  @default(true)
@@ -188,23 +188,26 @@ model Business {
   sections        Section[]
   products        Product[]
   orders          Order[]
-  
+
   // Relaciones de analytics
   menuViews     MenuView[]
   productClicks ProductClick[]
   reviews       Review[]
-  
+
   // ✨ MÓDULO 5: Promociones
-  promotions    Promotion[]
+  promotions Promotion[]
 
   // Facturas electrónicas (MP + AFIP)
-  invoices      Invoice[]
+  invoices Invoice[]
 
   // Sabores (típico heladería — 1 producto helado elige N sabores de esta lista)
-  flavors       Flavor[]
+  flavors Flavor[]
 
   // Variantes generalizadas (Tamaño, Cocción, Talle…)
   variantGroups VariantGroup[]
+
+  // Carteles físicos QR+NFC (solo los que se vincularon a un negocio existente)
+  carteles Cartel[]
 }
 
 model SuperCategory {
@@ -229,9 +232,9 @@ model Category {
   businessId Int
   name       String
 
-  imageUrl        String?
-  sortOrder       Int     @default(0)
-  isActive        Boolean @default(true)
+  imageUrl  String?
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
 
   superCategory   SuperCategory? @relation(fields: [superCategoryId], references: [id], onDelete: SetNull)
   superCategoryId Int?
@@ -251,10 +254,10 @@ model Section {
   businessId Int
   category   Category @relation(fields: [categoryId], references: [id])
   categoryId Int
-  
-  name       String
-  sortOrder  Int      @default(0)
-  isActive   Boolean  @default(true)
+
+  name      String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -265,14 +268,14 @@ model Section {
 }
 
 model Product {
-  id          Int           @id @default(autoincrement())
-  business    Business      @relation(fields: [businessId], references: [id])
-  businessId  Int
-  category    Category?     @relation(fields: [categoryId], references: [id])
-  categoryId  Int?
-  section     Section?      @relation(fields: [sectionId], references: [id])
-  sectionId   Int?
-  
+  id         Int       @id @default(autoincrement())
+  business   Business  @relation(fields: [businessId], references: [id])
+  businessId Int
+  category   Category? @relation(fields: [categoryId], references: [id])
+  categoryId Int?
+  section    Section?  @relation(fields: [sectionId], references: [id])
+  sectionId  Int?
+
   name        String
   price       Decimal
   cost        Decimal?
@@ -281,39 +284,39 @@ model Product {
   stock       Int?          @default(0)
   imageUrl    String?
   sortOrder   Int           @default(0)
-  
+
   // ✨ MÓDULO 5: Destacado
-  isFeatured    Boolean       @default(false)
+  isFeatured Boolean @default(false)
 
   // ✨ MÓDULO 5: Disponibilidad
-  isAvailable   Boolean       @default(true)
+  isAvailable Boolean @default(true)
 
   // ✨ MÓDULO 6: Modalidad de entrega (DELIVERY, PICKUP, DINE_IN)
-  deliveryModes String[]      @default([])
+  deliveryModes String[] @default([])
 
   // ✨ MÓDULO 6: En oferta
-  isOnSale      Boolean       @default(false)
+  isOnSale Boolean @default(false)
 
   // Etiquetas (ej: vegetariano, vegano, sin TACC)
-  labels        String[]      @default([])
+  labels String[] @default([])
 
   // Unidad de venta. Default UNIT → compatibles con todos los productos actuales
   // sin migración de datos.
-  saleUnit      SaleUnit      @default(UNIT)
+  saleUnit SaleUnit @default(UNIT)
 
   // Selección de sabores (típico heladería / combos con variantes)
   allowFlavorSelection Boolean  @default(false)
   maxFlavors           Int      @default(1)
   flavorCategories     String[] @default([]) // vacío = todos los sabores activos; con valores = filtra
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @default(now()) @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  orderItems  OrderItem[]
-  clicks      ProductClick[]
-  
+  orderItems OrderItem[]
+  clicks     ProductClick[]
+
   // ✨ MÓDULO 5: Promociones
-  promotions  Promotion[]
+  promotions Promotion[]
 
   // Variantes generalizadas (Tamaño, Cocción, Talle…)
   variantLinks ProductVariantGroup[]
@@ -358,13 +361,13 @@ model MenuView {
   id         Int      @id @default(autoincrement())
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  
-  userAgent  String?  @db.Text
-  ipAddress  String?  @db.VarChar(45)
-  referer    String?  @db.Text
-  
-  viewedAt   DateTime @default(now())
-  
+
+  userAgent String? @db.Text
+  ipAddress String? @db.VarChar(45)
+  referer   String? @db.Text
+
+  viewedAt DateTime @default(now())
+
   @@index([businessId])
   @@index([viewedAt])
   @@map("menu_views")
@@ -375,15 +378,15 @@ model ProductClick {
   id         Int      @id @default(autoincrement())
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  
-  productId  Int?
-  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  
-  userAgent  String?  @db.Text
-  ipAddress  String?  @db.VarChar(45)
-  
-  clickedAt  DateTime @default(now())
-  
+
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  userAgent String? @db.Text
+  ipAddress String? @db.VarChar(45)
+
+  clickedAt DateTime @default(now())
+
   @@index([businessId])
   @@index([productId])
   @@index([clickedAt])
@@ -392,29 +395,29 @@ model ProductClick {
 
 // ✨ MÓDULO 5: Modelo de promociones
 model Promotion {
-  id            Int      @id @default(autoincrement())
-  businessId    Int
-  business      Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  
-  productId     Int?
-  product       Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
-  
-  name          String   @db.VarChar(255)
-  description   String?  @db.Text
-  
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  name        String  @db.VarChar(255)
+  description String? @db.Text
+
   // Tipo de descuento: PERCENTAGE o FIXED
-  discountType  String   @db.VarChar(20)
-  discountValue Decimal  @db.Decimal(10, 2)
-  
+  discountType  String  @db.VarChar(20)
+  discountValue Decimal @db.Decimal(10, 2)
+
   // Validez
-  startDate     DateTime
-  endDate       DateTime
-  
-  isActive      Boolean  @default(true)
-  
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
+  startDate DateTime
+  endDate   DateTime
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   @@index([businessId])
   @@index([productId])
   @@index([isActive])
@@ -428,12 +431,12 @@ model Review {
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
-  author     String   @db.VarChar(100)
-  rating     Float    // 0.5 a 5, incrementos de 0.5
-  text       String   @db.Text
-  ipAddress  String?  @db.VarChar(45)
+  author    String  @db.VarChar(100)
+  rating    Float // 0.5 a 5, incrementos de 0.5
+  text      String  @db.Text
+  ipAddress String? @db.VarChar(45)
 
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([businessId])
   @@index([createdAt])
@@ -445,19 +448,19 @@ model Review {
 // según productType. Invariante de aplicación: exactamente uno de los dos FKs
 // se completa.
 model Invoice {
-  id              Int      @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  productType     ProductType @default(MENU)
+  productType ProductType @default(MENU)
 
-  businessId      Int?
-  business        Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int?
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
-  linkPageId      Int?
-  linkPage        LinkPage? @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
+  linkPageId Int?
+  linkPage   LinkPage? @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
 
   // Identificadores del cobro en Mercado Pago
-  mpPaymentId     String?  @unique @db.VarChar(50)
-  mpPreapprovalId String?  @db.VarChar(100)
+  mpPaymentId     String? @unique @db.VarChar(50)
+  mpPreapprovalId String? @db.VarChar(100)
 
   // Importe cobrado
   amount   Decimal @db.Decimal(12, 2)
@@ -495,32 +498,32 @@ model Invoice {
 // Página pública tipo Linktree ("Nuvio Links"). Un usuario puede tener 0 o 1
 // en el MVP; el schema admite N por si en el futuro se permiten múltiples.
 model LinkPage {
-  id       Int    @id @default(autoincrement())
-  ownerId  Int
-  owner    User   @relation("OwnerLinkPages", fields: [ownerId], references: [id])
+  id      Int  @id @default(autoincrement())
+  ownerId Int
+  owner   User @relation("OwnerLinkPages", fields: [ownerId], references: [id])
 
-  slug     String @unique @db.VarChar(60)
-  title    String @db.VarChar(120)
-  bio      String? @db.Text
+  slug      String  @unique @db.VarChar(60)
+  title     String  @db.VarChar(120)
+  bio       String? @db.Text
   avatarUrl String? @db.Text
 
   // Tema: { palette, accent, bgStyle, fontFamily, buttonShape }
   theme Json?
 
   // Suscripción propia (espejo del patrón en Business)
-  plan                LinksPlan          @default(FREE)
-  planExpiresAt       DateTime?
-  mpSubscriptionId    String?            @db.VarChar(100)
-  subscriptionStatus  SubscriptionStatus @default(PENDING)
-  subscriptionCycle   String?            @db.VarChar(10)
-  setupFeePaid        Boolean            @default(false)
+  plan               LinksPlan          @default(FREE)
+  planExpiresAt      DateTime?
+  mpSubscriptionId   String?            @db.VarChar(100)
+  subscriptionStatus SubscriptionStatus @default(PENDING)
+  subscriptionCycle  String?            @db.VarChar(10)
+  setupFeePaid       Boolean            @default(false)
 
   // Datos fiscales (reusa enums de Business)
-  fiscalDocType    FiscalDocType?
-  fiscalDocNumber  String?          @db.VarChar(20)
-  fiscalName       String?          @db.VarChar(255)
-  fiscalCondition  FiscalCondition?
-  fiscalAddress    String?          @db.Text
+  fiscalDocType   FiscalDocType?
+  fiscalDocNumber String?          @db.VarChar(20)
+  fiscalName      String?          @db.VarChar(255)
+  fiscalCondition FiscalCondition?
+  fiscalAddress   String?          @db.Text
 
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -537,24 +540,24 @@ model LinkPage {
 
 // Bloque ordenable dentro de una LinkPage. Puede ser link plano o embed.
 model LinkBlock {
-  id         Int           @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   linkPageId Int
-  linkPage   LinkPage      @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
+  linkPage   LinkPage @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
 
-  type       LinkBlockType @default(LINK)
-  title      String        @db.VarChar(200)
-  url        String?       @db.Text
-  icon       String?       @db.VarChar(60)
-  sortOrder  Int           @default(0)
-  isActive   Boolean       @default(true)
+  type      LinkBlockType @default(LINK)
+  title     String        @db.VarChar(200)
+  url       String?       @db.Text
+  icon      String?       @db.VarChar(60)
+  sortOrder Int           @default(0)
+  isActive  Boolean       @default(true)
 
   // Config específica por tipo (embedType, videoId, height, etc.)
-  config     Json?
+  config Json?
 
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @default(now()) @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  clicks     LinkBlockClick[]
+  clicks LinkBlockClick[]
 
   @@index([linkPageId])
   @@index([linkPageId, sortOrder])
@@ -567,11 +570,11 @@ model LinkPageView {
   linkPageId Int
   linkPage   LinkPage @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
 
-  userAgent  String?  @db.Text
-  ipAddress  String?  @db.VarChar(45)
-  referer    String?  @db.Text
+  userAgent String? @db.Text
+  ipAddress String? @db.VarChar(45)
+  referer   String? @db.Text
 
-  viewedAt   DateTime @default(now())
+  viewedAt DateTime @default(now())
 
   @@index([linkPageId])
   @@index([viewedAt])
@@ -584,13 +587,13 @@ model LinkBlockClick {
   linkPageId Int
   linkPage   LinkPage @relation(fields: [linkPageId], references: [id], onDelete: Cascade)
 
-  blockId    Int?
-  block      LinkBlock? @relation(fields: [blockId], references: [id], onDelete: SetNull)
+  blockId Int?
+  block   LinkBlock? @relation(fields: [blockId], references: [id], onDelete: SetNull)
 
-  userAgent  String?  @db.Text
-  ipAddress  String?  @db.VarChar(45)
+  userAgent String? @db.Text
+  ipAddress String? @db.VarChar(45)
 
-  clickedAt  DateTime @default(now())
+  clickedAt DateTime @default(now())
 
   @@index([linkPageId])
   @@index([blockId])
@@ -606,10 +609,10 @@ model Flavor {
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
-  name      String   @db.VarChar(80)
-  category  String?  @db.VarChar(40)
-  sortOrder Int      @default(0)
-  isActive  Boolean  @default(true)
+  name      String  @db.VarChar(80)
+  category  String? @db.VarChar(40)
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -624,13 +627,13 @@ model Flavor {
 // Cada grupo tiene opciones (ej. "Chico / Grande") y se asigna a productos.
 
 model VariantGroup {
-  id          Int      @id @default(autoincrement())
-  businessId  Int
-  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   name        String   @db.VarChar(100)
-  required    Boolean  @default(true)   // el cliente debe elegir antes de agregar
-  multiSelect Boolean  @default(false)  // false = elige 1 opción; true = puede elegir varias
+  required    Boolean  @default(true) // el cliente debe elegir antes de agregar
+  multiSelect Boolean  @default(false) // false = elige 1 opción; true = puede elegir varias
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -647,7 +650,7 @@ model VariantOption {
   variantGroup   VariantGroup @relation(fields: [variantGroupId], references: [id], onDelete: Cascade)
 
   name        String  @db.VarChar(100)
-  priceAdjust Int     @default(0)  // ajuste de precio (0 = sin cambio)
+  priceAdjust Int     @default(0) // ajuste de precio (0 = sin cambio)
   sortOrder   Int     @default(0)
   isActive    Boolean @default(true)
 
@@ -665,4 +668,59 @@ model ProductVariantGroup {
   @@id([productId, variantGroupId])
   @@index([productId])
   @@index([variantGroupId])
+}
+
+// ✨ MÓDULO CARTELES: acrílicos físicos con QR + chip NFC.
+// El QR y el NFC llevan siempre la misma URL fija /r/{codigo}; el destino real
+// vive acá y se puede cambiar sin volver a imprimir nada.
+enum CartelTipo {
+  GOOGLE
+  WHATSAPP
+  INSTAGRAM
+  FACEBOOK
+  MENU
+  LINK // genérico: cualquier URL (TikTok, Tripadvisor, sitio propio…)
+}
+
+model Cartel {
+  // El código es la clave natural: está impreso en el acrílico y grabado en el
+  // chip, así que es inmutable. Además /r/:codigo es el camino caliente y de
+  // esta forma resuelve contra el índice primario.
+  codigo String @id @db.VarChar(6)
+
+  tipo       CartelTipo? // se fija al generar el lote
+  valorRaw   String?     @db.VarChar(255) // place_id / teléfono / usuario, tal cual lo cargaron
+  mensajeRaw String?     @db.VarChar(300) // solo WHATSAPP
+  destino    String?     @db.Text // URL final ya armada
+  negocio    String?     @db.VarChar(160)
+  revisar    Boolean     @default(false) // cola del admin: entró un link pegado en vez de un place_id
+
+  businessId Int?
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  // ── Autogestión sin cuenta Nuvio ──
+  // El código está impreso a la vista del público, así que no es un secreto:
+  // el PIN es la única credencial real y nunca se guarda en claro.
+  email          String?   @db.VarChar(160)
+  pinHash        String?   @db.VarChar(72)
+  pinIntentos    Int       @default(0)
+  pinBloqueadoAt DateTime? // lockout por código tras 5 fallos
+
+  activado   Boolean   @default(false)
+  activadoAt DateTime?
+  activadoIp String?   @db.VarChar(45)
+  editadoAt  DateTime? // última edición hecha por el comercio
+
+  escaneos Int     @default(0)
+  lote     String? @db.VarChar(80)
+
+  // Sin updatedAt a propósito: cada escaneo hace un update del contador y lo
+  // movería, dejándolo inútil para saber cuándo se editó de verdad.
+  createdAt DateTime @default(now())
+
+  @@index([lote])
+  @@index([activado])
+  @@index([businessId])
+  @@index([email])
+  @@map("carteles")
 }

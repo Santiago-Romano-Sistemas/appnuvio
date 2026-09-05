@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
 import { useTheme } from "@/context/ThemeContext";
 import { useTranslation } from "@/context/LanguageContext";
-import { updateMyBusiness } from "@/lib/api";
+import { updateMyBusiness, getMyBusiness } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
 import QRCode from "qrcode";
 
@@ -133,6 +133,7 @@ export default function QRPage() {
   const [size,    setSize]    = useState<QRSize>("medium");
   const [logoChoice, setLogoChoice] = useState<"client" | "nuvio">("client");
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [menuConfig, setMenuConfig] = useState<Record<string, any>>({});
 
   const [rawQrUrl,   setRawQrUrl]   = useState("");
   const [finalQrUrl, setFinalQrUrl] = useState("");
@@ -156,6 +157,36 @@ export default function QRPage() {
       router.replace("/login");
     }
   }, [router]);
+
+  // ── Traer la preferencia de logo ya guardada (si el negocio la eligió antes) ──
+  useEffect(() => {
+    if (!user) return;
+    getMyBusiness()
+      .then((b) => {
+        const mc = (b as any).menuConfig || {};
+        setMenuConfig(mc);
+        // Solo pisamos el default si hay una preferencia guardada Y el negocio
+        // sigue teniendo un logo propio cargado — si lo borró después, no
+        // tiene sentido insistir en mostrar un logo que ya no existe.
+        if (mc.qrLogo === "nuvio" || mc.qrLogo === "client") {
+          setLogoChoice(mc.qrLogo);
+        }
+      })
+      .catch(() => {}); // silencioso: el QR igual funciona con el default local
+  }, [user]);
+
+  async function persistLogoChoice(choice: "client" | "nuvio") {
+    setLogoChoice(choice);
+    try {
+      const nextConfig = { ...menuConfig, qrLogo: choice };
+      await updateMyBusiness({ menuConfig: nextConfig });
+      setMenuConfig(nextConfig);
+    } catch {
+      // No molestamos con un toast de error acá: la elección ya se ve
+      // reflejada en el QR de esta pantalla, solo no quedó guardada para
+      // otras pantallas (ej. la tarjeta de QR del dashboard).
+    }
+  }
 
   // ── Theme-aware default QR colors (set once when theme is known) ──────────
   useEffect(() => {
@@ -311,7 +342,7 @@ export default function QRPage() {
       await updateMyBusiness({ logo: url });
       localStorage.setItem("nuvio_business_logo", url);
       setClientLogo(url);
-      setLogoChoice("client");
+      persistLogoChoice("client");
       notify.success(t("qr.logo_upload_success"));
     } catch {
       notify.error(t("qr.logo_upload_error"));
@@ -428,7 +459,7 @@ export default function QRPage() {
                     <div className="flex gap-2 mb-2">
                       <button
                         type="button"
-                        onClick={() => setLogoChoice("client")}
+                        onClick={() => persistLogoChoice("client")}
                         className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
                           logoChoice === "client"
                             ? "border-indigo-500 bg-indigo-500/10 text-indigo-400"
@@ -440,7 +471,7 @@ export default function QRPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLogoChoice("nuvio")}
+                        onClick={() => persistLogoChoice("nuvio")}
                         className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
                           logoChoice === "nuvio"
                             ? "border-indigo-500 bg-indigo-500/10 text-indigo-400"

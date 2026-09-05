@@ -9,7 +9,8 @@
     "start": "node server.js",
     "dev": "node server.js",
     "postinstall": "npx prisma migrate deploy && npx prisma generate",
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.js",
+    "carteles:print": "node scripts/print-carteles.js"
   },
   "keywords": [],
   "author": "",

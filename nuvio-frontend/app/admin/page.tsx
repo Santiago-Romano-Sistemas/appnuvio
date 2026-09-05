@@ -113,6 +113,9 @@ export default function AdminPage() {
   const [deleteModal, setDeleteModal] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Menú de acciones por fila (reemplaza la fila de botones que no entraba)
+  const [actionsMenu, setActionsMenu] = useState<{ userId: number; top: number; right: number } | null>(null);
+
   // Modal alerta de pago
   const [alertModal, setAlertModal] = useState<AdminUser | null>(null);
   const [alertEnabled, setAlertEnabled] = useState(false);
@@ -434,6 +437,16 @@ export default function AdminPage() {
           </Link>
 
           <div className="flex items-center gap-2">
+            <Link
+              href="/admin/carteles"
+              className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+                isLight
+                  ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 shadow-sm"
+                  : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              📱 Carteles
+            </Link>
             <button
               onClick={refresh}
               className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
@@ -647,138 +660,25 @@ export default function AdminPage() {
                             {u.status === "ACTIVE" ? "Activo" : "Inactivo"}
                           </span>
                         </td>
-                        <td className={tdCls}>
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              onClick={() => openPlanModal(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                isLight
-                                  ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-                                  : "border-indigo-700/50 bg-indigo-950/30 text-indigo-300 hover:bg-indigo-950/60"
-                              }`}
-                              title={`Plan Menú: ${u.businesses?.[0]?.plan ?? "—"}`}
-                            >
-                              Plan Menú
-                            </button>
-                            {u.businesses?.[0] && (
-                              <button
-                                onClick={() => openRubroModal(u)}
-                                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                  isLight
-                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                    : "border-emerald-700/50 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60"
-                                }`}
-                                title={`Rubro: ${BUSINESS_TYPE_LABELS[(u.businesses[0].businessType as BusinessType) ?? "GASTRO"]}`}
-                              >
-                                {BUSINESS_TYPE_EMOJI[(u.businesses[0].businessType as BusinessType) ?? "GASTRO"]} Rubro
-                              </button>
-                            )}
-                            <button
-                              onClick={() => openLinksPlanModal(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                u.linkPages?.[0]
-                                  ? isLight
-                                    ? "border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100"
-                                    : "border-violet-700/50 bg-violet-950/30 text-violet-300 hover:bg-violet-950/60"
-                                  : isLight
-                                    ? "border-slate-300 bg-slate-50 text-slate-400 hover:bg-slate-100"
-                                    : "border-slate-700/50 bg-slate-900/40 text-slate-500 hover:bg-slate-800/60"
-                              }`}
-                              title={u.linkPages?.[0] ? `Plan Links: ${u.linkPages[0].plan}` : "Sin LinkPage"}
-                              disabled={!u.linkPages?.[0]}
-                            >
-                              Plan Links{u.linkPages?.[0] ? ` (${LINKS_PLAN_COLORS[u.linkPages[0].plan].label})` : ""}
-                            </button>
-                            <button
-                              onClick={() => openAlertModal(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                u.businesses?.[0]?.paymentAlertEnabled
-                                  ? isLight
-                                    ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                                    : "border-amber-700/50 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
-                                  : isLight
-                                    ? "border-slate-300 bg-slate-50 text-slate-500 hover:bg-slate-100"
-                                    : "border-slate-700/50 bg-slate-900/40 text-slate-400 hover:bg-slate-800/60"
-                              }`}
-                              title={u.businesses?.[0]?.paymentAlertEnabled ? "Alerta activa" : "Sin alerta"}
-                            >
-                              {u.businesses?.[0]?.paymentAlertEnabled ? "⚠ Alerta" : "Alerta"}
-                            </button>
-                            <button
-                              onClick={() => { setPwModal(u); setNewPassword(""); }}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                isLight
-                                  ? "border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                                  : "border-slate-700/50 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
-                              }`}
-                            >
-                              Contraseña
-                            </button>
-                            <button
-                              onClick={() => { setEmailModal(u); setNewEmail(u.email); }}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                isLight
-                                  ? "border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                                  : "border-slate-700/50 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
-                              }`}
-                            >
-                              Email
-                            </button>
-                            {u.businesses?.[0] && (
-                            <button
-                              onClick={() => toggleBusinessActive(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                u.businesses[0].isActive
-                                  ? isLight
-                                    ? "border-orange-300 bg-orange-50 text-orange-600 hover:bg-orange-100"
-                                    : "border-orange-700/50 bg-orange-950/30 text-orange-300 hover:bg-orange-950/60"
-                                  : isLight
-                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                    : "border-emerald-800 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-950/60"
-                              }`}
-                            >
-                              {u.businesses[0].isActive ? "Desactivar" : "Activar sus."}
-                            </button>
-                            )}
-                            {u.businesses?.[0]?.setupFeePaid === false && (
-                            <button
-                              onClick={() => handleMarkSetupPaid(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                isLight
-                                  ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
-                                  : "border-amber-700/50 bg-amber-950/30 text-amber-300 hover:bg-amber-950/60"
-                              }`}
-                              title="Marcar setup fee como cobrado"
-                            >
-                              ⚒ Cobrado
-                            </button>
-                            )}
-                            <button
-                              onClick={() => toggleStatus(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                u.status === "ACTIVE"
-                                  ? isLight
-                                    ? "border-red-300 bg-red-50 text-red-600 hover:bg-red-100"
-                                    : "border-red-800/60 bg-red-950/30 text-red-300 hover:bg-red-950/60"
-                                  : isLight
-                                    ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                    : "border-emerald-800 bg-emerald-950/40 text-emerald-200 hover:bg-emerald-950/60"
-                              }`}
-                            >
-                              {u.status === "ACTIVE" ? "Desactivar" : "Activar"}
-                            </button>
-                            <button
-                              onClick={() => setDeleteModal(u)}
-                              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                isLight
-                                  ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
-                                  : "border-red-900/60 bg-red-950/20 text-red-400 hover:bg-red-950/50"
-                              }`}
-                              title="Eliminar usuario permanentemente"
-                            >
-                              🗑
-                            </button>
-                          </div>
+                        <td className={tdCls + " text-right"}>
+                          <button
+                            onClick={(e) => {
+                              const r = e.currentTarget.getBoundingClientRect();
+                              setActionsMenu(
+                                actionsMenu?.userId === u.id
+                                  ? null
+                                  : { userId: u.id, top: r.bottom + 6, right: window.innerWidth - r.right }
+                              );
+                            }}
+                            className={`rounded-lg border h-8 w-8 inline-flex items-center justify-center text-base font-bold transition-colors ${
+                              isLight
+                                ? "border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                                : "border-slate-700/50 bg-slate-900/40 text-slate-300 hover:bg-slate-800/60"
+                            }`}
+                            title="Acciones"
+                          >
+                            ⋮
+                          </button>
                         </td>
                       </tr>
                     );
@@ -809,6 +709,72 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      {/* Menú de acciones flotante (fixed: no lo recorta el scroll horizontal de la tabla) */}
+      {actionsMenu && (() => {
+        const u = clientUsers.find(c => c.id === actionsMenu.userId);
+        if (!u) return null;
+        const biz = u.businesses?.[0];
+        const itemCls = `block w-full text-left px-3.5 py-2 text-sm transition-colors ${
+          isLight ? "text-slate-700 hover:bg-slate-100" : "text-slate-200 hover:bg-slate-800"
+        }`;
+        const closeAnd = (fn: () => void) => () => { setActionsMenu(null); fn(); };
+
+        return (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setActionsMenu(null)} />
+            <div
+              className={`fixed z-50 w-56 rounded-xl border shadow-2xl py-1.5 overflow-hidden ${
+                isLight ? "bg-white border-slate-200" : "bg-slate-900 border-slate-700"
+              }`}
+              style={{ top: actionsMenu.top, right: actionsMenu.right }}
+            >
+              <button onClick={closeAnd(() => openPlanModal(u))} className={itemCls}>
+                💳 Plan Menú <span className="opacity-50">({biz?.plan ?? "—"})</span>
+              </button>
+              {biz && (
+                <button onClick={closeAnd(() => openRubroModal(u))} className={itemCls}>
+                  {BUSINESS_TYPE_EMOJI[(biz.businessType as BusinessType) ?? "GASTRO"]} Rubro
+                </button>
+              )}
+              {u.linkPages?.[0] && (
+                <button onClick={closeAnd(() => openLinksPlanModal(u))} className={itemCls}>
+                  🔗 Plan Links <span className="opacity-50">({LINKS_PLAN_COLORS[u.linkPages[0].plan].label})</span>
+                </button>
+              )}
+              <button onClick={closeAnd(() => openAlertModal(u))} className={itemCls}>
+                {biz?.paymentAlertEnabled ? "⚠ Alerta activa" : "🔕 Alerta de pago"}
+              </button>
+              <button onClick={closeAnd(() => { setPwModal(u); setNewPassword(""); })} className={itemCls}>
+                🔑 Contraseña
+              </button>
+              <button onClick={closeAnd(() => { setEmailModal(u); setNewEmail(u.email); })} className={itemCls}>
+                ✉️ Email
+              </button>
+              {biz && (
+                <button onClick={closeAnd(() => toggleBusinessActive(u))} className={itemCls}>
+                  {biz.isActive ? "⏸ Desactivar menú" : "▶ Activar menú"}
+                </button>
+              )}
+              {biz?.setupFeePaid === false && (
+                <button onClick={closeAnd(() => handleMarkSetupPaid(u))} className={itemCls}>
+                  ⚒ Marcar setup cobrado
+                </button>
+              )}
+              <div className={`my-1 border-t ${isLight ? "border-slate-100" : "border-slate-800"}`} />
+              <button onClick={closeAnd(() => toggleStatus(u))} className={itemCls}>
+                {u.status === "ACTIVE" ? "🚫 Desactivar usuario" : "✅ Activar usuario"}
+              </button>
+              <button
+                onClick={closeAnd(() => setDeleteModal(u))}
+                className={`block w-full text-left px-3.5 py-2 text-sm transition-colors ${isLight ? "text-red-600 hover:bg-red-50" : "text-red-400 hover:bg-red-950/40"}`}
+              >
+                🗑 Eliminar usuario
+              </button>
+            </div>
+          </>
+        );
+      })()}
 
       {/* Modal eliminar usuario */}
       {deleteModal && (

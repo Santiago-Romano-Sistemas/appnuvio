@@ -8,6 +8,8 @@ const RESERVED_SLUGS = new Set([
   "static", "_next", "favicon.ico", "robots.txt", "sitemap.xml",
   "bienvenido", "terminos", "privacidad", "arrepentimiento",
   "forgot-password", "reset-password", "manual",
+  // Módulo Carteles (QR + NFC)
+  "r", "activar", "mi-cartel", "carteles",
 ]);
 
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])?$/;

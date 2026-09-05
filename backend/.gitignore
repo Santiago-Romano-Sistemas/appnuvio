@@ -6,3 +6,6 @@ node_modules
 
 # uploads runtime (NO commitear)
 uploads/
+
+# archivos generados por el script de impresión de carteles (NO commitear)
+output/

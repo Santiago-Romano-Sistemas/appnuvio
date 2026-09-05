@@ -161,6 +161,7 @@ export async function getMyBusiness() {
     isActive?: boolean;
     businessType?: BusinessType;
     menuConfig?: Record<string, any>;
+    logo?: string | null;
   }>("/api/business/me");
 }
 
@@ -1049,4 +1050,204 @@ export async function fetchInvoiceHtml(id: number): Promise<string> {
     throw new Error(`Error ${res.status} obteniendo la factura`);
   }
   return res.text();
+}
+
+/* =========================
+  CARTELES (QR + NFC)
+========================= */
+
+export type CartelTipo = "GOOGLE" | "WHATSAPP" | "INSTAGRAM" | "FACEBOOK" | "MENU" | "LINK";
+
+export type Cartel = {
+  codigo: string;
+  tipo: CartelTipo | null;
+  valorRaw: string | null;
+  mensajeRaw: string | null;
+  destino: string | null;
+  negocio: string | null;
+  revisar: boolean;
+  businessId: number | null;
+  email: string | null;
+  activado: boolean;
+  activadoAt: string | null;
+  editadoAt: string | null;
+  escaneos: number;
+  lote: string | null;
+  createdAt: string;
+  business?: { id: number; name: string; slug: string } | null;
+};
+
+export type CartelLote = { lote: string; cantidad: number };
+
+export type CartelNegocio = { id: number; name: string; slug: string };
+
+export type CartelFiltros = {
+  lote?: string;
+  estado?: "libres" | "activados";
+  tipo?: CartelTipo;
+  q?: string;
+  revisar?: boolean;
+  page?: number;
+  limit?: number;
+};
+
+export async function adminGenerarLoteCarteles(input: {
+  cantidad: number;
+  lote: string;
+  tipo: CartelTipo;
+}): Promise<{ carteles: string[]; lote: string; tipo: CartelTipo; cantidad: number }> {
+  return apiFetch("/api/carteles/generar", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function adminListLotesCarteles(): Promise<{ lotes: CartelLote[] }> {
+  return apiFetch("/api/carteles/lotes");
+}
+
+export async function adminListCarteles(
+  filtros: CartelFiltros = {}
+): Promise<{ carteles: Cartel[]; total: number; page: number; limit: number }> {
+  const params = new URLSearchParams();
+  if (filtros.lote) params.set("lote", filtros.lote);
+  if (filtros.estado) params.set("estado", filtros.estado);
+  if (filtros.tipo) params.set("tipo", filtros.tipo);
+  if (filtros.q) params.set("q", filtros.q);
+  if (filtros.revisar) params.set("revisar", "true");
+  if (filtros.page) params.set("page", String(filtros.page));
+  if (filtros.limit) params.set("limit", String(filtros.limit));
+  const qs = params.toString();
+  return apiFetch(`/api/carteles${qs ? `?${qs}` : ""}`);
+}
+
+export async function adminBuscarNegociosCartel(q: string): Promise<{ negocios: CartelNegocio[] }> {
+  return apiFetch(`/api/carteles/negocios?q=${encodeURIComponent(q)}`);
+}
+
+// Para la tarjeta chica del dashboard del comercio (sesión Nuvio normal)
+export type MiCartelResumen = { codigo: string; tipo: CartelTipo | null; activado: boolean } | null;
+
+export async function getMiCartel(): Promise<{ cartel: MiCartelResumen }> {
+  return apiFetch("/api/carteles/mio");
+}
+
+export async function adminUpdateCartel(
+  codigo: string,
+  input: Partial<{
+    tipo: CartelTipo;
+    valorRaw: string;
+    mensajeRaw: string | null;
+    negocio: string | null;
+    businessId: number | null;
+    destino: string | null;
+    activado: boolean;
+    revisar: boolean;
+  }>
+): Promise<{ cartel: Cartel }> {
+  return apiFetch(`/api/carteles/${codigo}`, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function adminExportCartelesCsv(lote: string): Promise<string> {
+  return apiFetch(`/api/carteles/export?lote=${encodeURIComponent(lote)}`);
+}
+
+export async function adminRegenerarPinCartel(codigo: string): Promise<{ pin: string; email: string | null }> {
+  return apiFetch(`/api/carteles/${codigo}/pin/regenerar`, { method: "POST" });
+}
+
+// SVG es texto plano (XML) — apiFetch ya lo devuelve tal cual cuando el
+// content-type no es JSON, así que alcanza con esto.
+export async function adminDownloadCartelSvg(codigo: string): Promise<string> {
+  return apiFetch(`/api/carteles/${codigo}/svg`);
+}
+
+// El PNG es binario: acá sí hace falta un fetch crudo pidiendo un Blob en
+// vez de texto (apiFetch decodificaría los bytes como texto y corrompería
+// la imagen).
+export async function adminDownloadCartelQrPng(codigo: string): Promise<Blob> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/api/carteles/${codigo}/qr.png`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.message || `HTTP ${res.status}`);
+  }
+  return res.blob();
+}
+
+// ── Autogestión pública (sin cuenta Nuvio, sin token de sesión Nuvio) ──────
+// Estas NO pasan por apiFetch: no hay que mandar el Bearer de la cuenta
+// logueada (si hubiera una en el mismo navegador). El token de "acceso" es
+// otra cosa — uno de corta vida, scoped al cartel, que emite /acceso.
+
+async function cartelFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...options.headers },
+  });
+  const ct = res.headers.get("content-type") || "";
+  const body = ct.includes("application/json") ? await res.json().catch(() => ({})) : {};
+  if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
+  return body as T;
+}
+
+export type CartelEstado =
+  | { estado: "inexistente" }
+  | { estado: "libre"; tipo: CartelTipo }
+  | { estado: "activado"; tipo: CartelTipo; negocio: string | null };
+
+export async function getCartelEstado(codigo: string): Promise<CartelEstado> {
+  return cartelFetch(`/api/carteles/${codigo}/estado`);
+}
+
+export async function activarCartelPublic(
+  codigo: string,
+  input: { valorRaw: string; mensajeRaw?: string; negocio: string; email: string }
+): Promise<{ pin: string; destino: string }> {
+  // Única excepción a "sin Bearer" de este bloque: si quien activa ya tiene
+  // una sesión Nuvio abierta en este navegador, se la mandamos para que el
+  // backend pueda vincular el cartel a su negocio de una — el endpoint la
+  // toma como pista opcional, nunca la exige (sigue funcionando sin cuenta).
+  const token = getToken();
+  return cartelFetch(`/api/carteles/${codigo}/activar`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    body: JSON.stringify(input),
+  });
+}
+
+export type CartelPropio = {
+  codigo: string;
+  tipo: CartelTipo;
+  valorRaw: string | null;
+  mensajeRaw: string | null;
+  negocio: string | null;
+  destino: string | null;
+  escaneos: number;
+  email: string | null;
+};
+
+export async function accederCartelPublic(codigo: string, pin: string): Promise<{ token: string; cartel: CartelPropio }> {
+  return cartelFetch(`/api/carteles/${codigo}/acceso`, { method: "POST", body: JSON.stringify({ pin }) });
+}
+
+export async function editarCartelPropio(
+  codigo: string,
+  token: string,
+  input: { valorRaw: string; mensajeRaw?: string; negocio: string }
+): Promise<{ cartel: Pick<CartelPropio, "codigo" | "tipo" | "valorRaw" | "mensajeRaw" | "negocio" | "destino" | "escaneos"> }> {
+  return cartelFetch(`/api/carteles/${codigo}/destino`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify(input),
+  });
+}
+
+export async function recuperarPinCartel(codigo: string, email: string): Promise<{ message: string }> {
+  return cartelFetch(`/api/carteles/${codigo}/pin`, { method: "POST", body: JSON.stringify({ email }) });
+}
+
+export type CartelGoogleResultado = { placeId: string; nombre: string; direccion: string };
+
+export async function buscarGoogleLugarPublic(codigo: string, q: string): Promise<{ resultados: CartelGoogleResultado[] }> {
+  return cartelFetch(`/api/carteles/${codigo}/google-buscar?q=${encodeURIComponent(q)}`);
 }
