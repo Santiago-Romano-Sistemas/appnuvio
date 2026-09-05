@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function ConfirmDialog({
   open,
-  title = "¿Confirmar acción?",
+  title,
   message,
-  confirmText = "Confirmar",
-  cancelText = "Cancelar",
+  confirmText,
+  cancelText,
   danger = false,
   onConfirm,
   onClose,
@@ -22,6 +23,10 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
+  const resolvedTitle = title ?? t("confirm.default_title");
+  const resolvedConfirmText = confirmText ?? t("confirm.default_confirm");
+  const resolvedCancelText = cancelText ?? t("common.cancel");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -48,7 +53,7 @@ export function ConfirmDialog({
   return createPortal(
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4 confirm-dialog-overlay">
       <button
-        aria-label="Cerrar"
+        aria-label={t("confirm.close_aria")}
         onClick={onClose}
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
       />
@@ -62,7 +67,7 @@ export function ConfirmDialog({
               </svg>
             </div>
           )}
-          <h3 className="text-base font-bold text-slate-100">{title}</h3>
+          <h3 className="text-base font-bold text-slate-100">{resolvedTitle}</h3>
           {message && <p className="mt-2 text-sm text-slate-400">{message}</p>}
         </div>
 
@@ -71,7 +76,7 @@ export function ConfirmDialog({
             onClick={onClose}
             className="flex-1 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-700/60 transition-colors"
           >
-            {cancelText}
+            {resolvedCancelText}
           </button>
           <button
             onClick={() => {
@@ -84,7 +89,7 @@ export function ConfirmDialog({
                 : "bg-indigo-600 hover:bg-indigo-500 shadow-indigo-500/20"
             }`}
           >
-            {confirmText}
+            {resolvedConfirmText}
           </button>
         </div>
       </div>

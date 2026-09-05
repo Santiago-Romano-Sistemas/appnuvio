@@ -25,6 +25,7 @@ import { notify } from "@/lib/notify";
 const MySwal = withReactContent(Swal);
 import { resolveMediaUrl } from "@/lib/media";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 type SortField = "name" | "price" | "sortOrder";
@@ -34,6 +35,7 @@ export default function BulkEditorPage() {
   const router = useRouter();
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const { t } = useTranslation();
 
   // Auth
   const [user, setUser] = useState<{ role: string; name: string; email: string } | null>(null);
@@ -63,9 +65,9 @@ export default function BulkEditorPage() {
   const [modalDeliveryModes, setModalDeliveryModes] = useState<string[]>([]);
 
   const DELIVERY_MODES = [
-    { value: "DELIVERY", label: "🚗 Envío a domicilio" },
-    { value: "PICKUP", label: "🏃 Retiro en el local" },
-    { value: "DINE_IN", label: "🍽️ Consumir en el local" },
+    { value: "DELIVERY", label: t("products.delivery_home") },
+    { value: "PICKUP", label: t("products.delivery_pickup") },
+    { value: "DINE_IN", label: t("products.delivery_dinein") },
   ];
 
   // Panel lateral (edición individual)
@@ -129,7 +131,7 @@ export default function BulkEditorPage() {
       setProducts(productsData.products);
       setCategories(categoriesData.categories);
     } catch (err: any) {
-      notify.error(err.message || "Error cargando datos");
+      notify.error(err.message || t("bulk.load_error"));
     } finally {
       setLoading(false);
     }
@@ -231,12 +233,12 @@ export default function BulkEditorPage() {
       ];
 
       await updateProductsBulk(updates as any);
-      notify.success("Producto actualizado");
+      notify.success(t("bulk.updated_success"));
       await loadData();
       closeEditPanel();
       setSelectedIds(new Set());
     } catch (err: any) {
-      notify.error(err.message || "Error actualizando producto");
+      notify.error(err.message || t("bulk.update_error"));
     }
   };
 
@@ -296,8 +298,8 @@ export default function BulkEditorPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Editor Masivo de Productos"
-        subtitle="Filtros + tabla + panel lateral para editar rápido."
+        title={t("bulk.title")}
+        subtitle={t("bulk.subtitle")}
         user={user ? { name: user.name, email: user.email } : undefined}
         onLogout={handleLogout}
       />
@@ -309,10 +311,10 @@ export default function BulkEditorPage() {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex-1 grid gap-3 lg:grid-cols-12">
                 <div className="lg:col-span-6">
-                  <label className={label}>Buscar</label>
+                  <label className={label}>{t("bulk.search_label")}</label>
                   <input
                     type="text"
-                    placeholder="Buscar por nombre..."
+                    placeholder={t("bulk.search_placeholder")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className={inputBase}
@@ -320,13 +322,13 @@ export default function BulkEditorPage() {
                 </div>
 
                 <div className="lg:col-span-3">
-                  <label className={label}>Categoría</label>
+                  <label className={label}>{t("bulk.category_label")}</label>
                   <select
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value ? Number(e.target.value) : "")}
                     className={selectBase}
                   >
-                    <option value="">Todas</option>
+                    <option value="">{t("bulk.all_categories_option")}</option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name}
@@ -336,15 +338,15 @@ export default function BulkEditorPage() {
                 </div>
 
                 <div className="lg:col-span-3">
-                  <label className={label}>Estado</label>
+                  <label className={label}>{t("bulk.status_label")}</label>
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
                     className={selectBase}
                   >
-                    <option value="ALL">Todos</option>
-                    <option value="ACTIVE">Activos</option>
-                    <option value="INACTIVE">Inactivos</option>
+                    <option value="ALL">{t("bulk.all_statuses_option")}</option>
+                    <option value="ACTIVE">{t("bulk.status_active_option")}</option>
+                    <option value="INACTIVE">{t("bulk.status_inactive_option")}</option>
                   </select>
                 </div>
               </div>
@@ -354,17 +356,17 @@ export default function BulkEditorPage() {
                   ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
                   : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
                 }>
-                  🏠 Volver al Dashboard
+                  {t("common.back_dashboard")}
                 </Link>
                 <Link href="/dashboard/products" className={isLight
                   ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 shadow-sm transition-all"
                   : "inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all"
                 }>
-                  📦 Volver a Productos
+                  {t("bulk.back_products")}
                 </Link>
 
                 <button onClick={loadData} disabled={loading} className={btn}>
-                  {loading ? "Cargando..." : "Refrescar"}
+                  {loading ? t("common.loading") : t("bulk.refresh_btn")}
                 </button>
               </div>
             </div>
@@ -372,13 +374,13 @@ export default function BulkEditorPage() {
             {/* Stats row */}
             <div className="mt-4 flex items-center justify-between">
               <div className="text-xs text-slate-400">
-                Mostrando{" "}
+                {t("bulk.showing")}{" "}
                 <span className="text-slate-100 font-semibold">{filteredProducts.length}</span> /{" "}
                 <span className="text-slate-100 font-semibold">{products.length}</span>
               </div>
 
               <div className={`text-xs px-2.5 py-1 rounded-full border ${chip(selectedIds.size > 0)}`}>
-                Seleccionados: <span className="font-semibold">{selectedIds.size}</span>
+                {t("bulk.selected_label")} <span className="font-semibold">{selectedIds.size}</span>
               </div>
             </div>
           </div>
@@ -389,8 +391,8 @@ export default function BulkEditorPage() {
           <div className="rounded-2xl border border-indigo-400/20 bg-indigo-500/10">
             <div className="p-4 flex items-center justify-between gap-4">
               <div className="text-sm text-indigo-100">
-                <span className="font-semibold">{selectedIds.size}</span> producto
-                {selectedIds.size > 1 ? "s" : ""} seleccionado{selectedIds.size > 1 ? "s" : ""}.
+                <span className="font-semibold">{selectedIds.size}</span>{" "}
+                {selectedIds.size > 1 ? t("bulk.selected_products_plural") : t("bulk.selected_products_singular")}
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -401,7 +403,7 @@ export default function BulkEditorPage() {
                   }}
                   className={btn}
                 >
-                  Cambiar categoría
+                  {t("bulk.change_category")}
                 </button>
 
                 <button
@@ -411,7 +413,7 @@ export default function BulkEditorPage() {
                   }}
                   className={btn}
                 >
-                  Ajustar precios
+                  {t("bulk.adjust_prices")}
                 </button>
 
                 <button
@@ -426,12 +428,12 @@ export default function BulkEditorPage() {
                       await loadData();
                       setSelectedIds(new Set());
                     } catch (err: any) {
-                      notify.error(err.message || "Error activando productos");
+                      notify.error(err.message || t("bulk.activate_error"));
                     }
                   }}
                   className="rounded-xl border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-200 hover:bg-emerald-950/60"
                 >
-                  Activar
+                  {t("bulk.activate")}
                 </button>
 
                 <button
@@ -446,12 +448,12 @@ export default function BulkEditorPage() {
                       await loadData();
                       setSelectedIds(new Set());
                     } catch (err: any) {
-                      notify.error(err.message || "Error desactivando productos");
+                      notify.error(err.message || t("bulk.deactivate_error"));
                     }
                   }}
                   className={btn}
                 >
-                  Desactivar
+                  {t("bulk.deactivate")}
                 </button>
 
                 <button
@@ -466,12 +468,12 @@ export default function BulkEditorPage() {
                       await loadData();
                       setSelectedIds(new Set());
                     } catch (err: any) {
-                      notify.error(err.message || "Error marcando como destacados");
+                      notify.error(err.message || t("bulk.mark_featured_error"));
                     }
                   }}
                   className="rounded-xl border border-yellow-800 bg-yellow-950/40 px-3 py-2 text-sm text-yellow-200 hover:bg-yellow-950/60"
                 >
-                  ⭐ Destacar
+                  {t("bulk.mark_featured")}
                 </button>
 
                 <button
@@ -486,38 +488,38 @@ export default function BulkEditorPage() {
                       await loadData();
                       setSelectedIds(new Set());
                     } catch (err: any) {
-                      notify.error(err.message || "Error marcando como no disponibles");
+                      notify.error(err.message || t("bulk.mark_unavailable_error"));
                     }
                   }}
                   className={btn}
                 >
-                  ❌ Marcar no disponible
+                  {t("bulk.mark_unavailable")}
                 </button>
 
                 <button
                   onClick={async () => {
                     const count = selectedIds.size;
                     const res = await MySwal.fire({
-                      title: `¿Eliminar ${count} producto${count > 1 ? "s" : ""} definitivamente?`,
-                      text: "Esto los borra de la base de datos (no se puede deshacer).",
+                      title: t(count > 1 ? "bulk.delete_confirm_title_plural" : "bulk.delete_confirm_title_singular", { count }),
+                      text: t("bulk.delete_confirm_text"),
                       icon: "warning",
                       showCancelButton: true,
-                      confirmButtonText: "Sí, eliminar",
-                      cancelButtonText: "Cancelar",
+                      confirmButtonText: t("bulk.delete_confirm_yes"),
+                      cancelButtonText: t("common.cancel"),
                     });
                     if (!res.isConfirmed) return;
                     try {
                       await Promise.all([...selectedIds].map((id) => deleteProduct(id)));
                       setProducts((prev) => prev.filter((p) => !selectedIds.has(p.id)));
                       setSelectedIds(new Set());
-                      notify.success(`${count} producto${count > 1 ? "s eliminados" : " eliminado"} ✅`);
+                      notify.success(t(count > 1 ? "bulk.deleted_success_plural" : "bulk.deleted_success_singular", { count }));
                     } catch (err: any) {
-                      notify.error(err.message || "Error eliminando productos");
+                      notify.error(err.message || t("bulk.delete_error"));
                     }
                   }}
                   className="rounded-xl border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-200 hover:bg-red-950/60"
                 >
-                  🗑️ Eliminar
+                  {t("common.delete")}
                 </button>
 
                 <button
@@ -527,11 +529,11 @@ export default function BulkEditorPage() {
                   }}
                   className={btn}
                 >
-                  🚗 Modalidad de entrega
+                  {t("bulk.delivery_mode_btn")}
                 </button>
 
                 <button onClick={() => setSelectedIds(new Set())} className={btn}>
-                  Deseleccionar
+                  {t("bulk.deselect")}
                 </button>
               </div>
             </div>
@@ -543,7 +545,7 @@ export default function BulkEditorPage() {
           {loading ? (
             <div className="p-12 text-center">
               <div className="inline-block animate-spin rounded-full h-10 w-10 border-2 border-slate-700 border-t-indigo-500" />
-              <p className="mt-3 text-sm text-slate-300">Cargando productos…</p>
+              <p className="mt-3 text-sm text-slate-300">{t("bulk.loading_products")}</p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="p-12 text-center">
@@ -557,8 +559,8 @@ export default function BulkEditorPage() {
                   />
                 </svg>
               </div>
-              <p className="mt-3 text-base font-semibold text-slate-100">No hay productos con esos filtros</p>
-              <p className="mt-1 text-sm text-slate-400">Probá cambiar búsqueda, estado o categoría.</p>
+              <p className="mt-3 text-base font-semibold text-slate-100">{t("bulk.empty_filtered_title")}</p>
+              <p className="mt-1 text-sm text-slate-400">{t("bulk.empty_filtered_hint")}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -579,28 +581,28 @@ export default function BulkEditorPage() {
                       onClick={() => handleSort("name")}
                     >
                       <div className="flex items-center gap-2">
-                        NOMBRE
+                        {t("bulk.col_name")}
                         {sortField === "name" && (
                           <span className="text-indigo-300 text-base">{sortOrder === "asc" ? "↑" : "↓"}</span>
                         )}
                       </div>
                     </th>
 
-                    <th className={thBase}>CATEGORÍA</th>
+                    <th className={thBase}>{t("bulk.col_category")}</th>
 
                     <th
                       className={`${thBase} cursor-pointer select-none hover:text-indigo-300 transition-colors`}
                       onClick={() => handleSort("price")}
                     >
                       <div className="flex items-center gap-2">
-                        PRECIO
+                        {t("bulk.col_price")}
                         {sortField === "price" && (
                           <span className="text-indigo-300 text-base">{sortOrder === "asc" ? "↑" : "↓"}</span>
                         )}
                       </div>
                     </th>
 
-                    <th className={thBase}>ESTADO</th>
+                    <th className={thBase}>{t("bulk.col_status")}</th>
                   </tr>
                 </thead>
 
@@ -649,7 +651,7 @@ export default function BulkEditorPage() {
                             {product.category.name}
                           </span>
                         ) : (
-                          <span className={`text-sm italic ${isLight ? "text-slate-400" : "text-slate-500"}`}>(sin categoría)</span>
+                          <span className={`text-sm italic ${isLight ? "text-slate-400" : "text-slate-500"}`}>{t("bulk.no_category_badge")}</span>
                         )}
                       </td>
 
@@ -659,7 +661,7 @@ export default function BulkEditorPage() {
                         </div>
                         {(product as any).cost != null && (
                           <div className="font-mono text-xs text-slate-500 mt-0.5">
-                            Costo: ${Number((product as any).cost).toLocaleString()}
+                            {t("bulk.cost_prefix")} ${Number((product as any).cost).toLocaleString()}
                           </div>
                         )}
                         {product.price != null && (product as any).cost != null && Number((product as any).cost) > 0 && (
@@ -678,7 +680,7 @@ export default function BulkEditorPage() {
                             product.status
                           )}`}
                         >
-                          {product.status === "ACTIVE" ? "ACTIVO" : "INACTIVO"}
+                          {product.status === "ACTIVE" ? t("bulk.status_active") : t("bulk.status_inactive")}
                         </span>
                       </td>
                     </tr>
@@ -687,7 +689,7 @@ export default function BulkEditorPage() {
               </table>
 
               <div className={`border-t px-4 py-3 text-xs ${isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-slate-800/70 bg-slate-950/70 text-slate-400"}`}>
-                💡 Tip: Click en columnas NOMBRE, PRECIO o STOCK para ordenar. Click en una fila para editar.
+                {t("bulk.tip_sort")}
               </div>
             </div>
           )}
@@ -700,17 +702,17 @@ export default function BulkEditorPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowCategoryModal(false)} />
           
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
-            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Cambiar categoría</h3>
-            
+            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>{t("bulk.change_category_modal_title")}</h3>
+
             <div className="mb-4">
-              <label className={label}>Nueva categoría</label>
+              <label className={label}>{t("bulk.new_category_label")}</label>
               <select
                 value={modalValue}
                 onChange={(e) => setModalValue(e.target.value)}
                 className={selectBase}
                 autoFocus
               >
-                <option value="">Seleccionar...</option>
+                <option value="">{t("bulk.select_placeholder")}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -722,8 +724,8 @@ export default function BulkEditorPage() {
             <div className="flex gap-2">
               <button
                 onClick={async () => {
-                  if (!modalValue) return notify.error("Seleccioná una categoría");
-                  
+                  if (!modalValue) return notify.error(t("bulk.select_category_error"));
+
                   try {
                     const updates = Array.from(selectedIds).map((id) => ({
                       id,
@@ -736,15 +738,15 @@ export default function BulkEditorPage() {
                     setShowCategoryModal(false);
                     setModalValue("");
                   } catch (err: any) {
-                    notify.error(err.message || "Error cambiando categoría");
+                    notify.error(err.message || t("bulk.change_category_error"));
                   }
                 }}
                 className={btnPrimary}
               >
-                Aplicar
+                {t("bulk.apply")}
               </button>
               <button onClick={() => setShowCategoryModal(false)} className={btn}>
-                Cancelar
+                {t("common.cancel")}
               </button>
             </div>
           </div>
@@ -757,20 +759,20 @@ export default function BulkEditorPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowPriceModal(false)} />
           
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
-            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Ajustar precios</h3>
-            
+            <h3 className={`text-lg font-semibold mb-4 ${isLight ? "text-slate-900" : "text-slate-100"}`}>{t("bulk.adjust_prices_modal_title")}</h3>
+
             <div className="mb-4">
-              <label className={label}>Porcentaje de ajuste</label>
+              <label className={label}>{t("bulk.adjust_percentage_label")}</label>
               <input
                 type="number"
                 value={modalValue}
                 onChange={(e) => setModalValue(e.target.value)}
                 className={inputBase}
-                placeholder="Ejemplo: 10 para +10%, -15 para -15%"
+                placeholder={t("bulk.adjust_percentage_placeholder")}
                 autoFocus
               />
               <div className="mt-2 text-xs text-slate-400">
-                Valores positivos aumentan, negativos descuentan
+                {t("bulk.adjust_percentage_hint")}
               </div>
             </div>
 
@@ -783,7 +785,7 @@ export default function BulkEditorPage() {
                   onChange={(e) => setRoundPrices(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-600 bg-slate-800 accent-indigo-500 cursor-pointer"
                 />
-                <span className="text-sm text-slate-300">Redondear precios resultantes</span>
+                <span className="text-sm text-slate-300">{t("bulk.round_prices_label")}</span>
               </label>
 
               {roundPrices && (
@@ -793,9 +795,9 @@ export default function BulkEditorPage() {
                     onChange={(e) => setRoundTo(Number(e.target.value) as 10 | 50 | 100)}
                     className={inputBase}
                   >
-                    <option value={10}>Al $10 más cercano — ej: $1267 → $1270</option>
-                    <option value={50}>Al $50 más cercano — ej: $1267 → $1250</option>
-                    <option value={100}>Al $100 más cercano — ej: $1267 → $1300</option>
+                    <option value={10}>{t("bulk.round_to_10")}</option>
+                    <option value={50}>{t("bulk.round_to_50")}</option>
+                    <option value={100}>{t("bulk.round_to_100")}</option>
                   </select>
                 </div>
               )}
@@ -804,7 +806,7 @@ export default function BulkEditorPage() {
             <div className="flex gap-2">
               <button
                 onClick={async () => {
-                  if (!modalValue) return notify.error("Ingresá un porcentaje");
+                  if (!modalValue) return notify.error(t("bulk.percentage_required_error"));
 
                   try {
                     const percentage = Number(modalValue);
@@ -830,12 +832,12 @@ export default function BulkEditorPage() {
                     setRoundPrices(false);
                     setRoundTo(10);
                   } catch (err: any) {
-                    notify.error(err.message || "Error ajustando precios");
+                    notify.error(err.message || t("bulk.adjust_prices_error"));
                   }
                 }}
                 className={btnPrimary}
               >
-                Aplicar
+                {t("bulk.apply")}
               </button>
               <button
                 onClick={() => {
@@ -846,7 +848,7 @@ export default function BulkEditorPage() {
                 }}
                 className={btn}
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
             </div>
           </div>
@@ -859,8 +861,8 @@ export default function BulkEditorPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeliveryModal(false)} />
 
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
-            <h3 className={`text-lg font-semibold mb-1 ${isLight ? "text-slate-900" : "text-slate-100"}`}>Modalidad de entrega</h3>
-            <p className={`text-sm mb-4 ${isLight ? "text-slate-500" : "text-slate-400"}`}>Se aplicará a los {selectedIds.size} producto(s) seleccionados.</p>
+            <h3 className={`text-lg font-semibold mb-1 ${isLight ? "text-slate-900" : "text-slate-100"}`}>{t("bulk.delivery_modal_title")}</h3>
+            <p className={`text-sm mb-4 ${isLight ? "text-slate-500" : "text-slate-400"}`}>{t("bulk.delivery_modal_subtitle", { count: selectedIds.size })}</p>
 
             <div className="mb-6 space-y-3">
               {DELIVERY_MODES.map(({ value, label }) => (
@@ -877,7 +879,7 @@ export default function BulkEditorPage() {
                   <span className="text-sm text-slate-200 group-hover:text-indigo-300 transition-colors">{label}</span>
                 </label>
               ))}
-              <p className="text-xs text-slate-500 pt-1">Sin selección = disponible en todas las modalidades.</p>
+              <p className="text-xs text-slate-500 pt-1">{t("bulk.delivery_modes_hint")}</p>
             </div>
 
             <div className="flex gap-2">
@@ -895,15 +897,15 @@ export default function BulkEditorPage() {
                     setShowDeliveryModal(false);
                     setModalDeliveryModes([]);
                   } catch (err: any) {
-                    notify.error(err.message || "Error cambiando modalidad");
+                    notify.error(err.message || t("bulk.delivery_change_error"));
                   }
                 }}
                 className={btnPrimary}
               >
-                Aplicar
+                {t("bulk.apply")}
               </button>
               <button onClick={() => setShowDeliveryModal(false)} className={btn}>
-                Cancelar
+                {t("common.cancel")}
               </button>
             </div>
           </div>
@@ -921,7 +923,7 @@ export default function BulkEditorPage() {
               <div className={`p-5 border-b ${isLight ? "border-slate-200" : "border-slate-800/80"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className={`text-lg font-semibold truncate ${isLight ? "text-slate-900" : "text-slate-100"}`}>Editar producto</div>
+                    <div className={`text-lg font-semibold truncate ${isLight ? "text-slate-900" : "text-slate-100"}`}>{t("bulk.edit_panel_title")}</div>
                     <div className={`mt-1 text-xs ${isLight ? "text-slate-500" : "text-slate-400"}`}>
                       ID <span className={`font-mono ${isLight ? "text-slate-700" : "text-slate-200"}`}>#{editingProduct.id}</span>
                     </div>
@@ -951,15 +953,15 @@ export default function BulkEditorPage() {
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <div className={label}>URL de imagen</div>
+                      <div className={label}>{t("bulk.image_url_label")}</div>
                       <input
                         type="text"
                         value={editForm.imageUrl}
                         onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
                         className={inputBase}
-                        placeholder="/uploads/..."
+                        placeholder={t("bulk.image_url_placeholder")}
                       />
-                      <p className="mt-1 text-xs text-slate-500">Recomendado: 400×400px, cuadrado, menos de 1MB (JPG o PNG).</p>
+                      <p className="mt-1 text-xs text-slate-500">{t("common.image_hint")}</p>
                     </div>
                   </div>
                 </div>
@@ -968,7 +970,7 @@ export default function BulkEditorPage() {
                 <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
                   <div className="grid gap-4">
                     <div>
-                      <label className={label}>Nombre *</label>
+                      <label className={label}>{t("bulk.name_label")}</label>
                       <input
                         type="text"
                         value={editForm.name}
@@ -979,7 +981,7 @@ export default function BulkEditorPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className={label}>Precio de venta *</label>
+                        <label className={label}>{t("bulk.price_label")}</label>
                         <input
                           type="number"
                           value={editForm.price}
@@ -988,7 +990,7 @@ export default function BulkEditorPage() {
                         />
                       </div>
                       <div>
-                        <label className={label}>Costo</label>
+                        <label className={label}>{t("bulk.cost_label")}</label>
                         <input
                           type="number"
                           value={editForm.cost}
@@ -1007,7 +1009,7 @@ export default function BulkEditorPage() {
                       const isPositive = profit >= 0;
                       return (
                         <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm ${isPositive ? "border-emerald-800/50 bg-emerald-950/30" : "border-red-800/50 bg-red-950/30"}`}>
-                          <span className="text-slate-400 text-xs">Ganancia:</span>
+                          <span className="text-slate-400 text-xs">{t("bulk.profit_label")}</span>
                           <span className={`font-mono font-semibold ${isPositive ? "text-emerald-300" : "text-red-300"}`}>
                             ${profit.toFixed(2)}
                           </span>
@@ -1019,7 +1021,7 @@ export default function BulkEditorPage() {
                     })()}
 
                     <div>
-                      <label className={label}>Orden</label>
+                      <label className={label}>{t("common.order")}</label>
                       <input
                         type="number"
                         value={editForm.sortOrder}
@@ -1030,13 +1032,13 @@ export default function BulkEditorPage() {
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className={label}>Categoría</label>
+                        <label className={label}>{t("bulk.category_label")}</label>
                         <select
                           value={editForm.categoryId}
                           onChange={(e) => setEditForm({ ...editForm, categoryId: e.target.value })}
                           className={selectBase}
                         >
-                          <option value="">Sin categoría</option>
+                          <option value="">{t("bulk.no_category_option")}</option>
                           {categories.map((cat) => (
                             <option key={cat.id} value={cat.id}>
                               {cat.name}
@@ -1046,26 +1048,26 @@ export default function BulkEditorPage() {
                       </div>
 
                       <div>
-                        <label className={label}>Estado</label>
+                        <label className={label}>{t("bulk.status_label")}</label>
                         <select
                           value={editForm.status}
                           onChange={(e) => setEditForm({ ...editForm, status: e.target.value as any })}
                           className={selectBase}
                         >
-                          <option value="ACTIVE">Activo</option>
-                          <option value="INACTIVE">Inactivo</option>
+                          <option value="ACTIVE">{t("common.active")}</option>
+                          <option value="INACTIVE">{t("common.inactive")}</option>
                         </select>
                       </div>
                     </div>
 
                     <div>
-                      <label className={label}>Descripción</label>
+                      <label className={label}>{t("common.description")}</label>
                       <textarea
                         value={editForm.description}
                         onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                         rows={4}
                         className={`${inputBase} resize-none`}
-                        placeholder="Opcional..."
+                        placeholder={t("bulk.description_placeholder")}
                       />
                     </div>
 
@@ -1081,9 +1083,9 @@ export default function BulkEditorPage() {
                           />
                           <div>
                             <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
-                              ⭐ Producto destacado
+                              {t("bulk.featured_label")}
                             </div>
-                            <div className="text-xs text-slate-500">Aparecerá en la sección especial del menú</div>
+                            <div className="text-xs text-slate-500">{t("bulk.featured_hint")}</div>
                           </div>
                         </label>
 
@@ -1096,9 +1098,9 @@ export default function BulkEditorPage() {
                           />
                           <div>
                             <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
-                              ✅ Producto disponible
+                              {t("bulk.available_label")}
                             </div>
-                            <div className="text-xs text-slate-500">Si está desactivado, no se mostrará en el menú público</div>
+                            <div className="text-xs text-slate-500">{t("bulk.available_hint")}</div>
                           </div>
                         </label>
 
@@ -1111,9 +1113,9 @@ export default function BulkEditorPage() {
                           />
                           <div>
                             <div className="text-sm font-medium text-slate-200 group-hover:text-indigo-300 transition-colors">
-                              🔥 En oferta
+                              {t("bulk.on_sale_label")}
                             </div>
-                            <div className="text-xs text-slate-500">Muestra badge de oferta en el menú público</div>
+                            <div className="text-xs text-slate-500">{t("bulk.on_sale_hint")}</div>
                           </div>
                         </label>
                       </div>
@@ -1121,7 +1123,7 @@ export default function BulkEditorPage() {
 
                     {/* ✨ MÓDULO 6: Modalidad de entrega */}
                     <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
-                      <div className={`${label} mb-3`}>Modalidad de entrega</div>
+                      <div className={`${label} mb-3`}>{t("bulk.delivery_modal_title")}</div>
                       <div className="space-y-3">
                         {DELIVERY_MODES.map(({ value, label: modeLabel }) => (
                           <label key={value} className="flex items-center gap-3 cursor-pointer group">
@@ -1142,7 +1144,7 @@ export default function BulkEditorPage() {
                           </label>
                         ))}
                       </div>
-                      <p className="mt-2 text-xs text-slate-500">Sin selección = todas las modalidades.</p>
+                      <p className="mt-2 text-xs text-slate-500">{t("bulk.delivery_modes_hint")}</p>
                     </div>
                   </div>
                 </div>
@@ -1152,10 +1154,10 @@ export default function BulkEditorPage() {
               <div className={`sticky bottom-0 border-t backdrop-blur p-4 ${isLight ? "border-slate-200 bg-white/95" : "border-slate-800/80 bg-slate-950/80"}`}>
                 <div className="flex gap-2">
                   <button onClick={handleSaveEdit} className={`flex-1 ${btnPrimary}`}>
-                    Guardar
+                    {t("common.save")}
                   </button>
                   <button onClick={closeEditPanel} className={btn}>
-                    Cancelar
+                    {t("common.cancel")}
                   </button>
                 </div>
               </div>

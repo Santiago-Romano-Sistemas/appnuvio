@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 
 import { notify } from "@/lib/notify";
 import { ensureBusinessCtx } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 type PreviewRow = {
   categoryName: string;
@@ -34,6 +35,7 @@ type StoredUser = { name: string; email: string };
 
 export default function ImportProductsPage() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [user, setUser] = useState<StoredUser | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -93,7 +95,7 @@ export default function ImportProductsPage() {
   const downloadTemplate = async () => {
     try {
       const res = await fetch(`${apiBase}/api/products/template`);
-      if (!res.ok) throw new Error("Error descargando plantilla");
+      if (!res.ok) throw new Error(t("import.template_download_error"));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -102,13 +104,13 @@ export default function ImportProductsPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      notify.error("Error descargando plantilla");
+      notify.error(t("import.template_download_error"));
     }
   };
 
   const handleUpload = async () => {
     if (!file) {
-      notify.error("Seleccioná un archivo primero");
+      notify.error(t("import.select_file_error"));
       return;
     }
 
@@ -131,7 +133,7 @@ export default function ImportProductsPage() {
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Error procesando archivo");
+        throw new Error(error.message || t("import.process_error"));
       }
 
       const data = await response.json();
@@ -139,9 +141,9 @@ export default function ImportProductsPage() {
       setAllRows(data.rows || []);
       setSummary(data.summary);
       setStep(2);
-      notify.success("Archivo procesado exitosamente");
+      notify.success(t("import.processed_success"));
     } catch (err: any) {
-      notify.error(err?.message || "Error al procesar archivo");
+      notify.error(err?.message || t("import.upload_error"));
     } finally {
       setLoading(false);
     }
@@ -177,14 +179,14 @@ export default function ImportProductsPage() {
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Error confirmando importación");
+        throw new Error(error.message || t("import.confirm_error"));
       }
 
       const data = await response.json();
       notify.success(data.message);
       setStep(3);
     } catch (err: any) {
-      notify.error(err?.message || "Error en la importación");
+      notify.error(err?.message || t("import.import_error"));
     } finally {
       setLoading(false);
     }
@@ -226,8 +228,8 @@ export default function ImportProductsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Importar productos"
-        subtitle="Cargá múltiples productos en un solo paso con un archivo Excel."
+        title={t("import.title")}
+        subtitle={t("import.subtitle")}
         user={user ?? undefined}
         onLogout={handleLogout}
       />
@@ -235,11 +237,11 @@ export default function ImportProductsPage() {
       {/* Steps */}
       <Card>
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <StepPill n={1} label="Subir archivo" active={step === 1} done={step > 1} />
+          <StepPill n={1} label={t("import.step_upload")} active={step === 1} done={step > 1} />
           <div className="hidden md:block h-px flex-1 bg-slate-800 mx-4" />
-          <StepPill n={2} label="Preview" active={step === 2} done={step > 2} />
+          <StepPill n={2} label={t("import.step_preview")} active={step === 2} done={step > 2} />
           <div className="hidden md:block h-px flex-1 bg-slate-800 mx-4" />
-          <StepPill n={3} label="Completado" active={step === 3} done={false} />
+          <StepPill n={3} label={t("import.step_done")} active={step === 3} done={false} />
         </div>
       </Card>
 
@@ -257,34 +259,34 @@ export default function ImportProductsPage() {
                       📋
                     </span>
                     <h3 className="text-base font-semibold text-slate-900">
-                      Cargue su Excel de Productos
+                      {t("import.instructions_title")}
                     </h3>
                   </div>
 
                   <p className="text-sm text-slate-600 mb-3">
-                    Su archivo Excel debe contener las siguientes columnas en orden. Los encabezados deben ser exactamente en <span className="font-semibold text-slate-800">minúsculas</span> tal como se indica (use el modelo de ejemplo):
+                    {t("import.instructions_desc")}
                   </p>
 
                   <ol className="space-y-1.5 text-sm text-slate-700">
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">1</span>
-                      <span><span className="font-semibold">Nombre de Categoría</span> <span className="text-red-500 font-medium">(Obligatorio)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">categoria</code></span>
+                      <span><span className="font-semibold">{t("import.col_category_name")}</span> <span className="text-red-500 font-medium">{t("import.required")}</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">categoria</code></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">2</span>
-                      <span><span className="font-semibold">Nombre de Sección</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">seccion</code></span>
+                      <span><span className="font-semibold">{t("import.col_section_name")}</span> <span className="text-slate-400">{t("import.optional")}</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">seccion</code></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">3</span>
-                      <span><span className="font-semibold">Nombre del Producto</span> <span className="text-red-500 font-medium">(Obligatorio)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">producto</code></span>
+                      <span><span className="font-semibold">{t("import.col_product_name")}</span> <span className="text-red-500 font-medium">{t("import.required")}</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">producto</code></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">4</span>
-                      <span><span className="font-semibold">Precio del Producto</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">precio</code></span>
+                      <span><span className="font-semibold">{t("import.col_product_price")}</span> <span className="text-slate-400">{t("import.optional")}</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">precio</code></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-500">5</span>
-                      <span><span className="font-semibold">Descripción del Producto</span> <span className="text-slate-400">(Opcional)</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">descripcion</code></span>
+                      <span><span className="font-semibold">{t("import.col_product_description")}</span> <span className="text-slate-400">{t("import.optional")}</span> — columna: <code className="rounded bg-slate-100 px-1 text-xs text-slate-700">descripcion</code></span>
                     </li>
                   </ol>
                 </div>
@@ -294,10 +296,10 @@ export default function ImportProductsPage() {
                     onClick={downloadTemplate}
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
                   >
-                    ⬇️ Descargar Modelo Excel
+                    {t("import.download_template")}
                   </button>
                   <p className="text-xs text-slate-500 text-right">
-                    Abrilo con Excel o Google Sheets
+                    {t("import.open_with_excel")}
                   </p>
                 </div>
               </div>
@@ -305,7 +307,7 @@ export default function ImportProductsPage() {
               {/* Aclaración */}
               <div className="border-t border-slate-100 bg-amber-50/60 px-5 py-3 rounded-b-2xl">
                 <p className="text-xs text-amber-800">
-                  <span className="font-semibold">Aclaración:</span> Si ya tenés productos cargados, al importar el Excel los productos que coincidan en nombre actualizarán su precio y descripción (no se eliminarán). Solo se agregarán categorías, secciones y/o productos nuevos que aún no existan.
+                  <span className="font-semibold">{t("import.disclaimer_label")}</span> {t("import.disclaimer_text")}
                 </p>
               </div>
             </div>
@@ -315,30 +317,30 @@ export default function ImportProductsPage() {
               <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-lg">🗂️</span>
-                  <h4 className="text-sm font-semibold text-slate-100">Categorías</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">{t("import.glossary_categories_title")}</h4>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Grupo contenedor de productos de una misma clase. Ejemplo: <span className="text-slate-300">Pizzas, Bebidas, Hamburguesas, Celulares.</span>
+                  {t("import.glossary_categories_desc")}
                 </p>
               </div>
 
               <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-lg">📁</span>
-                  <h4 className="text-sm font-semibold text-slate-100">Secciones</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">{t("import.glossary_sections_title")}</h4>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Clasificador dentro de una categoría. Ejemplo: <span className="text-slate-300">Pizzas → Masa Integral, Masa Madre | Bebidas → Gaseosas, Alcohólicas.</span>
+                  {t("import.glossary_sections_desc")}
                 </p>
               </div>
 
               <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="text-lg">🛍️</span>
-                  <h4 className="text-sm font-semibold text-slate-100">Productos</h4>
+                  <h4 className="text-sm font-semibold text-slate-100">{t("import.glossary_products_title")}</h4>
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Cada ítem individual dentro de su categoría. Ejemplo: <span className="text-slate-300">Pizzas → Pizza Muzzarella, Pizza Napolitana.</span>
+                  {t("import.glossary_products_desc")}
                 </p>
               </div>
             </div>
@@ -352,7 +354,7 @@ export default function ImportProductsPage() {
 
                 <label className="inline-flex cursor-pointer">
                   <span className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
-                    Seleccionar archivo Excel
+                    {t("import.select_excel_file")}
                   </span>
                   <input
                     type="file"
@@ -364,14 +366,14 @@ export default function ImportProductsPage() {
 
                 {file ? (
                   <div className="mt-4 text-sm text-slate-700">
-                    Archivo seleccionado:{" "}
+                    {t("import.file_selected")}{" "}
                     <span className="font-mono rounded-md bg-slate-100 px-2 py-1 text-slate-900 ring-1 ring-slate-200">
                       {file.name}
                     </span>
                   </div>
                 ) : (
                   <p className="mt-4 text-sm text-slate-600">
-                    Solo se aceptan archivos <span className="font-semibold text-slate-800">.xlsx</span> — tamaño máximo 5MB
+                    {t("import.file_accept_hint")}
                   </p>
                 )}
               </div>
@@ -382,7 +384,7 @@ export default function ImportProductsPage() {
                   disabled={!file || loading}
                   className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 >
-                  Limpiar
+                  {t("import.clear")}
                 </button>
 
                 <button
@@ -390,7 +392,7 @@ export default function ImportProductsPage() {
                   disabled={loading || !file}
                   className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
                 >
-                  {loading ? "Procesando..." : "Procesar archivo →"}
+                  {loading ? t("import.processing") : t("import.process_file")}
                 </button>
               </div>
             </Card>
@@ -402,28 +404,28 @@ export default function ImportProductsPage() {
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-4">
               <Card>
-                <div className="text-xs text-slate-400">Total filas</div>
+                <div className="text-xs text-slate-400">{t("import.total_rows")}</div>
                 <div className="mt-1 text-2xl font-semibold text-slate-100">
                   {summary.totalRows}
                 </div>
               </Card>
 
               <Card>
-                <div className="text-xs text-slate-400">Filas válidas</div>
+                <div className="text-xs text-slate-400">{t("import.valid_rows")}</div>
                 <div className="mt-1 text-2xl font-semibold text-emerald-200">
                   {summary.validRows}
                 </div>
               </Card>
 
               <Card>
-                <div className="text-xs text-slate-400">Categorías nuevas</div>
+                <div className="text-xs text-slate-400">{t("import.new_categories")}</div>
                 <div className="mt-1 text-2xl font-semibold text-indigo-200">
                   {summary.categoriesToCreate.length}
                 </div>
               </Card>
 
               <Card>
-                <div className="text-xs text-slate-400">Productos nuevos</div>
+                <div className="text-xs text-slate-400">{t("import.new_products")}</div>
                 <div className="mt-1 text-2xl font-semibold text-indigo-200">
                   {summary.productsToCreate.length}
                 </div>
@@ -434,7 +436,7 @@ export default function ImportProductsPage() {
               <Card>
                 <div className="rounded-xl border border-red-900/60 bg-red-950/20 p-4">
                   <h3 className="text-sm font-semibold text-red-200">
-                    ⚠️ Errores encontrados
+                    {t("import.errors_found")}
                   </h3>
                   <ul className="mt-2 space-y-1 text-sm text-red-200/80">
                     {summary.errors.map((err, idx) => (
@@ -448,15 +450,15 @@ export default function ImportProductsPage() {
             <Card>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-100">Vista previa</h3>
+                  <h3 className="text-sm font-semibold text-slate-100">{t("import.preview_title")}</h3>
                   <p className="mt-1 text-xs text-slate-400">
                     {allRows.length > 10
-                      ? `Mostrando 10 de ${allRows.length} productos (revisá antes de confirmar).`
-                      : `${allRows.length} productos (revisá antes de confirmar).`}
+                      ? t("import.preview_showing", { total: allRows.length })
+                      : t("import.preview_all", { count: allRows.length })}
                   </p>
                 </div>
                 <div className="text-xs text-slate-500">
-                  Tip: corregí el Excel si hace falta y volvé a subir.
+                  {t("import.preview_tip")}
                 </div>
               </div>
 
@@ -465,11 +467,11 @@ export default function ImportProductsPage() {
                   <table className="min-w-full">
                     <thead className="bg-slate-900/60">
                       <tr>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Categoría</th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Sección</th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Producto</th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Precio</th>
-                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">Descripción</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">{t("import.col_category")}</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">{t("import.col_section")}</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">{t("import.col_product")}</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">{t("import.col_price")}</th>
+                        <th className="px-5 py-3 text-left text-xs font-semibold text-slate-300">{t("import.col_description")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800 bg-slate-950/30">
@@ -498,7 +500,7 @@ export default function ImportProductsPage() {
                   onClick={resetAll}
                   className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
                 >
-                  ← Cancelar
+                  {t("import.back_cancel")}
                 </button>
 
                 <button
@@ -506,7 +508,7 @@ export default function ImportProductsPage() {
                   disabled={loading || summary.validRows === 0}
                   className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-sm font-medium text-white"
                 >
-                  {loading ? "Importando..." : `Confirmar importación (${summary.validRows} productos)`}
+                  {loading ? t("import.importing") : t("import.confirm_import", { count: summary.validRows })}
                 </button>
               </div>
             </Card>
@@ -525,10 +527,10 @@ export default function ImportProductsPage() {
                 </div>
 
                 <h2 className="mt-5 text-xl font-semibold text-slate-100">
-                  ¡Importación completada!
+                  {t("import.completed_title")}
                 </h2>
                 <p className="mt-2 text-sm text-slate-400">
-                  Los productos se importaron correctamente en tu menú.
+                  {t("import.completed_desc")}
                 </p>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
@@ -536,14 +538,14 @@ export default function ImportProductsPage() {
                     href="/dashboard/products"
                     className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-sm font-medium text-white"
                   >
-                    Ver productos
+                    {t("import.view_products")}
                   </Link>
 
                   <button
                     onClick={resetAll}
                     className="rounded-lg border border-slate-700 bg-slate-900 px-5 py-2 text-sm text-slate-200 hover:bg-slate-800"
                   >
-                    Importar más
+                    {t("import.import_more")}
                   </button>
                 </div>
               </div>

@@ -6,16 +6,9 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { sendAIChat, type AIChatMessage, type AIAction } from "@/lib/api";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 
 type StoredUser = { name: string; email: string };
-
-// ─── Acciones rápidas ─────────────────────────────────────────────────────────
-const QUICK_ACTIONS = [
-  { label: "Auditar mi menú", prompt: "Analizá mi menú completo y decime qué mejorarías." },
-  { label: "Sugerir combos", prompt: "Basándote en mis productos actuales, sugerí combos o promociones atractivas." },
-  { label: "¿Cómo uso la app?", prompt: "Soy nuevo en Nuvio Studio. ¿Por dónde empiezo y qué puedo hacer?" },
-  { label: "Generar descripciones", prompt: "¿Cuáles de mis productos no tienen descripción? Generalas automáticamente." },
-];
 
 // ─── Renderizado simple de markdown ──────────────────────────────────────────
 function RenderMessage({ text }: { text: string }) {
@@ -60,15 +53,16 @@ function renderInline(text: string) {
 
 // ─── Etiquetas de acción ejecutada ───────────────────────────────────────────
 function ActionBadge({ action }: { action: AIAction }) {
+  const { t } = useTranslation();
   const labels: Record<string, string> = {
-    crear_producto:      "✅ Producto creado",
-    crear_categoria:     "✅ Categoría creada",
-    actualizar_producto: "✏️ Producto actualizado",
-    actualizar_categoria:"✏️ Categoría actualizada",
-    eliminar_producto:   "🗑️ Producto eliminado",
-    eliminar_categoria:  "🗑️ Categoría eliminada",
-    listar_productos:    "🔍 Productos consultados",
-    listar_categorias:   "🔍 Categorías consultadas",
+    crear_producto:      t("ai.action_product_created"),
+    crear_categoria:     t("ai.action_category_created"),
+    actualizar_producto: t("ai.action_product_updated"),
+    actualizar_categoria:t("ai.action_category_updated"),
+    eliminar_producto:   t("ai.action_product_deleted"),
+    eliminar_categoria:  t("ai.action_category_deleted"),
+    listar_productos:    t("ai.action_products_listed"),
+    listar_categorias:   t("ai.action_categories_listed"),
   };
 
   const label = labels[action.tool] ?? action.tool;
@@ -77,7 +71,7 @@ function ActionBadge({ action }: { action: AIAction }) {
   if (isError) {
     return (
       <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300">
-        ❌ {action.result?.error ?? "Error"}
+        ❌ {action.result?.error ?? t("common.error")}
       </span>
     );
   }
@@ -89,19 +83,27 @@ function ActionBadge({ action }: { action: AIAction }) {
   );
 }
 
-const WELCOME_MSG: AIChatMessage & { actions?: AIAction[] } = {
-  role: "assistant",
-  content: "¡Hola! Soy **Nuvio AI**, tu asistente inteligente. Puedo ayudarte a gestionar tu catálogo, crear y editar productos o categorías, auditar tu menú y responder cualquier duda sobre la app.\n\n¿En qué te ayudo hoy?",
-};
-
 const STORAGE_KEY = "nuvio_ai_chat";
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 export default function AIDashboardPage() {
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const { t } = useTranslation();
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
+
+  const QUICK_ACTIONS = [
+    { label: t("ai.quick_audit_menu"), prompt: t("ai.quick_audit_menu_prompt") },
+    { label: t("ai.quick_suggest_combos"), prompt: t("ai.quick_suggest_combos_prompt") },
+    { label: t("ai.quick_how_to_use"), prompt: t("ai.quick_how_to_use_prompt") },
+    { label: t("ai.quick_generate_descriptions"), prompt: t("ai.quick_generate_descriptions_prompt") },
+  ];
+
+  const WELCOME_MSG: AIChatMessage & { actions?: AIAction[] } = {
+    role: "assistant",
+    content: t("ai.welcome_message"),
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -190,7 +192,7 @@ export default function AIDashboardPage() {
     } catch (e: any) {
       setMessages(prev => [
         ...prev,
-        { role: "assistant", content: "❌ Ocurrió un error al procesar tu consulta. Intentá de nuevo.", actions: [] },
+        { role: "assistant", content: t("ai.error_message"), actions: [] },
       ]);
     } finally {
       setLoading(false);
@@ -222,7 +224,7 @@ export default function AIDashboardPage() {
       {/* sm+: descuenta solo padding(56) = 56px */}
       <div className="flex flex-col gap-3 h-[calc(100dvh-96px)] sm:h-[calc(100dvh-56px)]">
 
-        <PageHeader title="Asistente IA" subtitle="Gestioná tu catálogo y resolvé dudas con inteligencia artificial" user={user ?? undefined} onLogout={handleLogout} />
+        <PageHeader title={t("nav.ai_assistant")} subtitle={t("ai.header_subtitle")} user={user ?? undefined} onLogout={handleLogout} />
 
         {/* Sección del chat: ocupa todo el espacio restante */}
         <div className="flex flex-col flex-1 min-h-0 max-w-3xl w-full mx-auto gap-2">
@@ -256,7 +258,7 @@ export default function AIDashboardPage() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              + Nuevo
+              {t("ai.new_chat")}
             </button>
           </div>
 
@@ -318,7 +320,7 @@ export default function AIDashboardPage() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Escribí un mensaje... (Enter para enviar, Shift+Enter para nueva línea)"
+            placeholder={t("ai.input_placeholder")}
             rows={1}
             className={`flex-1 resize-none text-sm rounded-lg px-3 py-2 border outline-none focus:ring-2 focus:ring-indigo-500 transition-all ${inputBg}`}
             style={{ minHeight: 40, maxHeight: 120 }}

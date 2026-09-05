@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import type { CSSProperties } from "react";
+import { useTranslation } from "@/context/LanguageContext";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001";
 
@@ -71,11 +72,11 @@ function StarRow({
 }
 
 // ── StarPicker interactivo ────────────────────────────────────────────────────
-const LABELS: Record<number, string> = {
-  0.5: "Muy malo",      1: "Malo",         1.5: "Regular−",
-  2: "Regular",         2.5: "Aceptable",  3: "Bueno",
-  3.5: "Muy bueno",     4: "Excelente",    4.5: "Sobresaliente",
-  5: "Perfecto ✨",
+const LABEL_KEYS: Record<number, string> = {
+  0.5: "reviews.rating_very_bad",      1: "reviews.rating_bad",         1.5: "reviews.rating_regular_minus",
+  2: "reviews.rating_regular",         2.5: "reviews.rating_acceptable",  3: "reviews.rating_good",
+  3.5: "reviews.rating_very_good",     4: "reviews.rating_excellent",    4.5: "reviews.rating_outstanding",
+  5: "reviews.rating_perfect",
 };
 
 function StarPicker({
@@ -91,6 +92,7 @@ function StarPicker({
   starColor?: string;
   emptyColor?: string;
 }) {
+  const { t } = useTranslation();
   const [hovered, setHovered] = useState<number | null>(null);
   const display = hovered ?? value;
 
@@ -127,7 +129,7 @@ function StarPicker({
       </div>
       {display > 0 && (
         <p style={{ fontSize: 12, color: starColor, fontWeight: 600, marginTop: 5, opacity: 0.9 }}>
-          {LABELS[display]}
+          {t(LABEL_KEYS[display])}
         </p>
       )}
     </div>
@@ -150,6 +152,7 @@ export default function ReviewsSection({
   cardColor?: string | null;
   theme?: "dark" | "light" | "warm";
 }) {
+  const { t } = useTranslation();
   const storageKey = `nuvio_reviewed_${slug}`;
 
   const [reviews, setReviews]     = useState<Review[]>([]);
@@ -243,9 +246,9 @@ export default function ReviewsSection({
   }, [load]);
 
   async function handleSubmit() {
-    if (!author.trim()) { setFormError("Ingresá tu nombre"); return; }
-    if (rating === 0)   { setFormError("Elegí una calificación"); return; }
-    if (!text.trim())   { setFormError("Escribí tu reseña"); return; }
+    if (!author.trim()) { setFormError(t("reviews.error_name")); return; }
+    if (rating === 0)   { setFormError(t("reviews.error_rating")); return; }
+    if (!text.trim())   { setFormError(t("reviews.error_text")); return; }
     setFormError(null);
     setSubmitting(true);
     try {
@@ -256,7 +259,7 @@ export default function ReviewsSection({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || "Error al publicar");
+        throw new Error(d.message || t("reviews.error_publish"));
       }
       const created: Review = await res.json();
       setMyReviewId(created.id);
@@ -278,8 +281,8 @@ export default function ReviewsSection({
   }
 
   async function handleEdit() {
-    if (editRating === 0) { setEditError("Elegí una calificación"); return; }
-    if (!editText.trim()) { setEditError("Escribí tu reseña"); return; }
+    if (editRating === 0) { setEditError(t("reviews.error_rating")); return; }
+    if (!editText.trim()) { setEditError(t("reviews.error_text")); return; }
     setEditError(null);
     setEditSubmitting(true);
     try {
@@ -290,7 +293,7 @@ export default function ReviewsSection({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || "Error al editar");
+        throw new Error(d.message || t("reviews.error_edit"));
       }
       setEditingId(null);
       load();
@@ -308,7 +311,7 @@ export default function ReviewsSection({
       const res = await fetch(`${API_BASE}/api/reviews/${slug}/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || "Error al eliminar");
+        throw new Error(d.message || t("reviews.error_delete"));
       }
       setMyReviewId(null);
       localStorage.removeItem(storageKey);
@@ -396,13 +399,13 @@ export default function ReviewsSection({
       {/* ── Header ── */}
       <div style={{ padding: "22px 20px 18px", borderBottom: `1px solid ${D.divider}` }}>
         <p style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: D.textSecondary, marginBottom: 14, fontWeight: 700 }}>
-          Experiencias de clientes
+          {t("reviews.section_title")}
         </p>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: D.textPrimary }}>{count}</span>
             <span style={{ fontSize: 13, color: D.textSecondary, fontWeight: 500 }}>
-              {count === 1 ? "reseña publicada" : "reseñas publicadas"}
+              {count === 1 ? t("reviews.review_singular") : t("reviews.review_plural")}
             </span>
           </div>
           {average !== null && count > 0 && (
@@ -420,11 +423,11 @@ export default function ReviewsSection({
       <div style={{ padding: "14px 12px 6px", display: "flex", flexDirection: "column", gap: 10 }}>
         {loading ? (
           <p style={{ textAlign: "center", padding: "28px 0", fontSize: 14, color: D.textSecondary }}>
-            Cargando reseñas...
+            {t("reviews.loading")}
           </p>
         ) : reviews.length === 0 ? (
           <p style={{ textAlign: "center", padding: "36px 0", fontSize: 14, color: D.textSecondary }}>
-            Aún no hay reseñas. ¡Sé el primero!
+            {t("reviews.empty")}
           </p>
         ) : (
           reviews.map((r) => {
@@ -445,21 +448,21 @@ export default function ReviewsSection({
                   >
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                       <p style={{ fontSize: 13, color: D.dangerColor, fontWeight: 600 }}>
-                        ¿Eliminar tu reseña?
+                        {t("reviews.delete_confirm_title")}
                       </p>
                       <div style={{ display: "flex", gap: 8 }}>
                         <button
                           onClick={() => { setConfirmDeleteId(null); setDeleteError(null); }}
                           style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: `1px solid ${D.border}`, background: D.inputBg, color: D.textSecondary, cursor: "pointer" }}
                         >
-                          Cancelar
+                          {t("common.cancel")}
                         </button>
                         <button
                           onClick={() => handleDelete(r.id)}
                           disabled={deleting}
                           style={{ fontSize: 12, padding: "5px 12px", borderRadius: 8, border: "none", background: D.dangerColor, color: "#fff", cursor: deleting ? "not-allowed" : "pointer", opacity: deleting ? 0.6 : 1 }}
                         >
-                          {deleting ? "Eliminando..." : "Eliminar"}
+                          {deleting ? t("reviews.deleting") : t("reviews.delete")}
                         </button>
                       </div>
                     </div>
@@ -489,7 +492,7 @@ export default function ReviewsSection({
                           <span style={{ fontSize: 14, fontWeight: 700, color: D.textPrimary }}>{r.author}</span>
                           {isOwn && (
                             <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 20, background: D.myBadgeBg, border: `1px solid ${D.myBadgeBorder}`, color: D.myBadgeColor }}>
-                              Tu reseña
+                              {t("reviews.your_review")}
                             </span>
                           )}
                         </div>
@@ -505,14 +508,14 @@ export default function ReviewsSection({
                           <>
                             <button
                               onClick={() => startEdit(r)}
-                              title="Editar"
+                              title={t("reviews.edit")}
                               style={{ background: "none", border: "none", cursor: "pointer", fontSize: 15, padding: "2px 4px", opacity: 0.7, color: D.textSecondary }}
                             >
                               ✏️
                             </button>
                             <button
                               onClick={() => setConfirmDeleteId(r.id)}
-                              title="Eliminar"
+                              title={t("reviews.delete")}
                               style={{ background: "none", border: "none", cursor: "pointer", fontSize: 15, padding: "2px 4px", opacity: 0.7, color: D.dangerColor }}
                             >
                               🗑️
@@ -547,14 +550,14 @@ export default function ReviewsSection({
                             onClick={() => setEditingId(null)}
                             style={{ flex: 1, padding: "9px 0", borderRadius: 10, fontSize: 13, fontWeight: 600, background: D.inputBg, border: `1px solid ${D.border}`, color: D.textSecondary, cursor: "pointer" }}
                           >
-                            Cancelar
+                            {t("common.cancel")}
                           </button>
                           <button
                             onClick={handleEdit}
                             disabled={editSubmitting}
                             style={{ flex: 2, padding: "9px 0", borderRadius: 10, fontSize: 13, fontWeight: 700, background: accent, color: "#fff", border: "none", cursor: editSubmitting ? "not-allowed" : "pointer", opacity: editSubmitting ? 0.6 : 1 }}
                           >
-                            {editSubmitting ? "Guardando..." : "Guardar cambios"}
+                            {editSubmitting ? t("common.saving") : t("reviews.save_changes")}
                           </button>
                         </div>
                       </div>
@@ -585,10 +588,10 @@ export default function ReviewsSection({
             }}
           >
             <p style={{ color: "#10B981", fontWeight: 700, fontSize: 14, marginBottom: 4 }}>
-              ¡Gracias por tu reseña!
+              {t("reviews.thanks")}
             </p>
             <p style={{ fontSize: 12, color: D.textSecondary }}>
-              Podés editarla o eliminarla desde la tarjeta de arriba
+              {t("reviews.thanks_hint")}
             </p>
           </div>
         ) : !showForm ? (
@@ -604,7 +607,7 @@ export default function ReviewsSection({
               boxShadow: isDark ? `0 4px 20px ${accent}33` : `0 4px 16px ${accent}28`,
             }}
           >
-            + Escribir una reseña
+            + {t("reviews.write_review")}
           </button>
         ) : (
           <div
@@ -614,12 +617,12 @@ export default function ReviewsSection({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <p style={{ fontWeight: 700, fontSize: 15, color: D.textPrimary }}>Nueva reseña</p>
+              <p style={{ fontWeight: 700, fontSize: 15, color: D.textPrimary }}>{t("reviews.new_review")}</p>
               <button
                 onClick={() => setShowForm(false)}
                 style={{ fontSize: 12, color: D.textSecondary, background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
-                ✕ cancelar
+                ✕ {t("reviews.cancel_action")}
               </button>
             </div>
 
@@ -634,7 +637,7 @@ export default function ReviewsSection({
             <input
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Tu nombre"
+              placeholder={t("reviews.name_placeholder")}
               maxLength={100}
               style={inputStyle}
             />
@@ -642,7 +645,7 @@ export default function ReviewsSection({
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Contá tu experiencia..."
+              placeholder={t("reviews.text_placeholder")}
               maxLength={1000}
               rows={3}
               style={{ ...inputStyle, resize: "none", fontFamily: "inherit" }}
@@ -666,11 +669,11 @@ export default function ReviewsSection({
                 boxShadow: submitting ? "none" : (isDark ? `0 4px 16px ${accent}33` : `0 4px 12px ${accent}28`),
               }}
             >
-              {submitting ? "Publicando..." : "Publicar reseña"}
+              {submitting ? t("reviews.publishing") : t("reviews.publish")}
             </button>
 
             <p style={{ fontSize: 11, textAlign: "center", color: D.textSecondary }}>
-              Solo podés publicar una reseña por dispositivo
+              {t("reviews.one_per_device")}
             </p>
           </div>
         )}
@@ -683,7 +686,7 @@ export default function ReviewsSection({
           color: D.textSecondary, borderTop: `1px solid ${D.divider}`, letterSpacing: "0.02em",
         }}
       >
-        Reseñas impulsadas por{" "}
+        {t("reviews.powered_by")}{" "}
         <a
           href="https://nuviostudio.com/"
           target="_blank"

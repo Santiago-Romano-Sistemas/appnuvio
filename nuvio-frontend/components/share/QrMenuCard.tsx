@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import QRCode from "qrcode";
+import { useTranslation } from "@/context/LanguageContext";
 
 type Props = {
   slug: string;
@@ -53,6 +54,7 @@ async function buildQrWithLogo(url: string): Promise<string> {
 }
 
 export function QrMenuCard({ slug, businessName }: Props) {
+  const { t } = useTranslation();
   const [qrUrl, setQrUrl] = useState("");
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export function QrMenuCard({ slug, businessName }: Props) {
     w.document.write(`<!DOCTYPE html>
 <html>
 <head>
-  <title>QR - ${businessName}</title>
+  <title>${t("qr_menu_card.print_title", { name: businessName })}</title>
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
     body {
@@ -114,14 +116,13 @@ export function QrMenuCard({ slug, businessName }: Props) {
 <body>
   <div class="card">
     <div class="biz-name">${businessName}</div>
-    <div class="scan-label">Escaneá el código QR</div>
+    <div class="scan-label">${t("qr.scan_label")}</div>
     <div class="qr-wrap"><img src="${qrUrl}" alt="QR" /></div>
     <div class="divider"></div>
     <div class="info">
-      Ingresá a nuestro Menú Digital<br/>
-      visitando<br/>
+      ${t("qr.scan_instructions").split("\n").join("<br/>\n      ")}<br/>
       <span class="url">${publicUrl}</span><br/>
-      o escaneando el código desde tu celular
+      ${t("qr.scan_or")}
     </div>
   </div>
   <script>window.onload = () => setTimeout(() => window.print(), 500);</script>
@@ -146,9 +147,9 @@ export function QrMenuCard({ slug, businessName }: Props) {
           📱
         </div>
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Código QR del menú</h2>
+          <h2 className="text-base font-semibold text-slate-100">{t("qr_menu_card.title")}</h2>
           <p className="text-xs text-slate-500">
-            Redirige a <span className="font-mono text-slate-400">/m/{slug}</span>
+            {t("qr_menu_card.redirects_to")} <span className="font-mono text-slate-400">/m/{slug}</span>
           </p>
         </div>
       </div>
@@ -159,12 +160,12 @@ export function QrMenuCard({ slug, businessName }: Props) {
           {qrUrl ? (
             <img
               src={qrUrl}
-              alt={`QR menú ${businessName}`}
+              alt={t("qr_menu_card.alt", { name: businessName })}
               className="h-48 w-48 rounded-xl block"
             />
           ) : (
             <div className="h-48 w-48 rounded-xl bg-slate-100 flex items-center justify-center">
-              <span className="text-xs text-slate-400">Generando…</span>
+              <span className="text-xs text-slate-400">{t("qr_menu_card.generating")}</span>
             </div>
           )}
         </div>
@@ -178,7 +179,7 @@ export function QrMenuCard({ slug, businessName }: Props) {
           className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-3 py-2.5 text-sm text-slate-200 disabled:opacity-50 transition-colors flex flex-col items-center gap-1.5"
         >
           <span className="text-lg leading-none">🖨️</span>
-          <span className="text-xs font-medium">Imprimir</span>
+          <span className="text-xs font-medium">{t("qr_menu_card.print")}</span>
         </button>
 
         <button
@@ -187,7 +188,7 @@ export function QrMenuCard({ slug, businessName }: Props) {
           className="rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-3 py-2.5 text-sm text-slate-200 disabled:opacity-50 transition-colors flex flex-col items-center gap-1.5"
         >
           <span className="text-lg leading-none">⬇️</span>
-          <span className="text-xs font-medium">Descargar</span>
+          <span className="text-xs font-medium">{t("qr_menu_card.download")}</span>
         </button>
 
         <Link
@@ -195,7 +196,7 @@ export function QrMenuCard({ slug, businessName }: Props) {
           className="rounded-xl border border-indigo-700/50 bg-indigo-950/40 hover:bg-indigo-900/50 px-3 py-2.5 text-sm text-indigo-300 hover:text-indigo-200 transition-colors flex flex-col items-center gap-1.5"
         >
           <span className="text-lg leading-none">✨</span>
-          <span className="text-xs font-medium">Personalizar</span>
+          <span className="text-xs font-medium">{t("qr_menu_card.customize")}</span>
         </Link>
       </div>
     </Card>

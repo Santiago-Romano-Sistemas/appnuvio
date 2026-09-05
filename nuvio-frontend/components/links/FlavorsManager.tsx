@@ -10,12 +10,14 @@ import {
   deleteFlavor,
   type Flavor,
 } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 /**
  * CRUD de sabores. Pensado para vivir embebido dentro de la página de Categorías.
  * No incluye PageShell — solo la card y la lógica.
  */
 export function FlavorsManager() {
+  const { t } = useTranslation();
   const [flavors, setFlavors] = useState<Flavor[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -37,24 +39,24 @@ export function FlavorsManager() {
       const { flavors } = await listFlavors();
       setFlavors(flavors);
     } catch (e: any) {
-      notify.error(e?.message || "Error cargando sabores");
+      notify.error(e?.message || t("flavors_manager.load_error"));
     } finally {
       setLoading(false);
     }
   }
 
   async function handleCreate() {
-    if (!newName.trim()) { notify.error("Necesitás un nombre"); return; }
+    if (!newName.trim()) { notify.error(t("flavors_manager.name_required")); return; }
     setCreating(true);
     try {
       const cat = newCategory.trim();
       await createFlavor({ name: newName.trim(), category: cat || null });
       setNewName("");
       // Mantenemos newCategory para crear varios del mismo grupo seguidos
-      notify.success("Sabor creado");
+      notify.success(t("flavors_manager.created_success"));
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "Error creando sabor");
+      notify.error(e?.message || t("flavors_manager.create_error"));
     } finally {
       setCreating(false);
     }
@@ -68,15 +70,15 @@ export function FlavorsManager() {
 
   async function handleSaveEdit() {
     if (editingId == null) return;
-    if (!editName.trim()) { notify.error("Necesitás un nombre"); return; }
+    if (!editName.trim()) { notify.error(t("flavors_manager.name_required")); return; }
     try {
       const cat = editCategory.trim();
       await updateFlavor(editingId, { name: editName.trim(), category: cat || null });
       setEditingId(null);
-      notify.success("Guardado");
+      notify.success(t("flavors_manager.saved"));
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "Error guardando");
+      notify.error(e?.message || t("flavors_manager.save_error"));
     }
   }
 
@@ -85,24 +87,24 @@ export function FlavorsManager() {
       await updateFlavor(f.id, { isActive: !f.isActive });
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "Error cambiando estado");
+      notify.error(e?.message || t("flavors_manager.status_error"));
     }
   }
 
   async function handleDelete(f: Flavor) {
-    if (!confirm(`¿Eliminar el sabor "${f.name}"?`)) return;
+    if (!confirm(t("flavors_manager.delete_confirm", { name: f.name }))) return;
     try {
       await deleteFlavor(f.id);
-      notify.success("Eliminado");
+      notify.success(t("flavors_manager.deleted"));
       await refresh();
     } catch (e: any) {
-      notify.error(e?.message || "Error eliminando");
+      notify.error(e?.message || t("flavors_manager.delete_error"));
     }
   }
 
   // Agrupar por categoría
   const grouped = flavors.reduce<Record<string, Flavor[]>>((acc, f) => {
-    const k = f.category ?? "(sin categoría)";
+    const k = f.category ?? t("products.no_category");
     (acc[k] ??= []).push(f);
     return acc;
   }, {});
@@ -115,8 +117,8 @@ export function FlavorsManager() {
         <div className="flex items-center gap-2.5 mb-4">
           <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-base">🍦</div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100">Agregar sabor</h2>
-            <p className="text-xs text-slate-500">Útil para heladería. La categoría es opcional ("crema", "agua", "sin azúcar").</p>
+            <h2 className="text-sm font-semibold text-slate-100">{t("flavors_manager.add_title")}</h2>
+            <p className="text-xs text-slate-500">{t("flavors_manager.add_hint")}</p>
           </div>
         </div>
 
@@ -125,7 +127,7 @@ export function FlavorsManager() {
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Nombre (ej: Dulce de leche)"
+            placeholder={t("flavors_manager.name_placeholder")}
             maxLength={80}
             className="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
           />
@@ -133,7 +135,7 @@ export function FlavorsManager() {
             type="text"
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
-            placeholder="Categoría (opcional)"
+            placeholder={t("flavors_manager.category_placeholder")}
             list="flavor-categories-inline"
             maxLength={40}
             className="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2.5 text-sm text-white outline-none focus:border-indigo-500"
@@ -143,7 +145,7 @@ export function FlavorsManager() {
             disabled={creating || !newName.trim()}
             className="rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-5 py-2.5 text-sm font-semibold text-white transition"
           >
-            {creating ? "Creando…" : "Agregar"}
+            {creating ? t("flavors_manager.creating") : t("flavors_manager.add_btn")}
           </button>
         </div>
 
@@ -155,7 +157,7 @@ export function FlavorsManager() {
       </Card>
 
       <Card>
-        <h2 className="text-sm font-semibold text-slate-100 mb-4">Tus sabores ({flavors.length})</h2>
+        <h2 className="text-sm font-semibold text-slate-100 mb-4">{t("flavors_manager.list_title", { count: flavors.length })}</h2>
 
         {loading ? (
           <div className="space-y-2 animate-pulse">
@@ -163,7 +165,7 @@ export function FlavorsManager() {
             <div className="h-10 rounded bg-slate-800/60" />
           </div>
         ) : flavors.length === 0 ? (
-          <p className="text-sm text-slate-400 py-6 text-center">Todavía no agregaste sabores.</p>
+          <p className="text-sm text-slate-400 py-6 text-center">{t("flavors_manager.empty")}</p>
         ) : (
           <div className="space-y-5">
             {groupKeys.map((g) => (
@@ -184,15 +186,15 @@ export function FlavorsManager() {
                         {isEditing ? (
                           <>
                             <input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-sm text-white outline-none focus:border-indigo-500" />
-                            <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} placeholder="categoría" className="w-32 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-sm text-white outline-none focus:border-indigo-500" />
-                            <button onClick={handleSaveEdit} className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white">Guardar</button>
-                            <button onClick={() => setEditingId(null)} className="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs text-slate-300">Cancelar</button>
+                            <input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} placeholder={t("flavors_manager.category_placeholder_edit")} className="w-32 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-sm text-white outline-none focus:border-indigo-500" />
+                            <button onClick={handleSaveEdit} className="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white">{t("common.save")}</button>
+                            <button onClick={() => setEditingId(null)} className="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs text-slate-300">{t("common.cancel")}</button>
                           </>
                         ) : (
                           <>
                             <span className="flex-1 text-sm text-slate-100">{f.name}</span>
-                            <button onClick={() => handleToggleActive(f)} className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${f.isActive ? "border-emerald-700/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60" : "border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700"}`}>{f.isActive ? "Activo" : "Inactivo"}</button>
-                            <button onClick={() => startEdit(f)} className="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300">Editar</button>
+                            <button onClick={() => handleToggleActive(f)} className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${f.isActive ? "border-emerald-700/60 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/60" : "border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700"}`}>{f.isActive ? t("common.active") : t("common.inactive")}</button>
+                            <button onClick={() => startEdit(f)} className="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300">{t("flavors_manager.edit")}</button>
                             <button onClick={() => handleDelete(f)} className="rounded-lg border border-red-900/50 bg-red-950/20 hover:bg-red-950/50 px-2.5 py-1 text-xs text-red-400">✕</button>
                           </>
                         )}
@@ -208,7 +210,7 @@ export function FlavorsManager() {
 
       <Card>
         <p className="text-xs text-slate-400">
-          Para que un producto permita elegir sabores, andá a Productos, editalo y activá <strong className="text-slate-200">"Permitir selección de sabores"</strong>. Después definís cuántos puede elegir el cliente y de qué categoría.
+          {t("flavors_manager.footer_hint")}
         </p>
       </Card>
     </div>

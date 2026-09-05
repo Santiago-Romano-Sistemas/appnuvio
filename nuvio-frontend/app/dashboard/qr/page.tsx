@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
 import { useTheme } from "@/context/ThemeContext";
 import { useTranslation } from "@/context/LanguageContext";
+import { updateMyBusiness } from "@/lib/api";
+import { uploadImage } from "@/lib/upload";
 import QRCode from "qrcode";
 
 type StoredUser = { name: string; email: string };
@@ -43,11 +45,12 @@ async function generateRawQR(
   });
 }
 
-/** Compone el QR con el logo Nuvio centrado usando canvas */
+/** Compone el QR con un logo centrado usando canvas (logo del cliente o de Nuvio) */
 async function composeWithLogo(
   qrDataUrl: string,
   size: number,
   bgColor: string,
+  logoSrc: string,
 ): Promise<string> {
   return new Promise((resolve) => {
     const canvas = document.createElement("canvas");
@@ -59,8 +62,7 @@ async function composeWithLogo(
     qrImg.onload = () => {
       ctx.drawImage(qrImg, 0, 0, size, size);
 
-      const logo = new Image();
-      logo.onload = () => {
+      const drawLogo = (logo: HTMLImageElement) => {
         const logoSize = size * 0.13;
         const pad      = logoSize * 0.35;
         const r        = logoSize / 2 + pad;
@@ -72,11 +74,35 @@ async function composeWithLogo(
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
-        resolve(canvas.toDataURL("image/png"));
+        try {
+          ctx.drawImage(logo, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+          resolve(canvas.toDataURL("image/png"));
+        } catch {
+          // Canvas tainted by a cross-origin logo without CORS headers: fall back to Nuvio's logo
+          const fallback = new Image();
+          fallback.onload = () => {
+            ctx.drawImage(fallback, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          fallback.onerror = () => resolve(qrDataUrl);
+          fallback.src = "/nuvio-icon-100.png";
+        }
       };
-      logo.onerror = () => resolve(qrDataUrl);
-      logo.src = "/nuvio-icon-100.png";
+
+      const logo = new Image();
+      logo.crossOrigin = "anonymous";
+      logo.onload = () => drawLogo(logo);
+      logo.onerror = () => {
+        if (logoSrc !== "/nuvio-icon-100.png") {
+          const fallback = new Image();
+          fallback.onload = () => drawLogo(fallback);
+          fallback.onerror = () => resolve(qrDataUrl);
+          fallback.src = "/nuvio-icon-100.png";
+        } else {
+          resolve(qrDataUrl);
+        }
+      };
+      logo.src = logoSrc;
     };
     qrImg.src = qrDataUrl;
   });
@@ -100,10 +126,13 @@ export default function QRPage() {
   const [user, setUser]                 = useState<StoredUser | null>(null);
   const [slug, setSlug]                 = useState("");
   const [businessName, setBusinessName] = useState("");
+  const [clientLogo, setClientLogo]     = useState("");
 
   const [color,   setColor]   = useState("#000000");
   const [bgColor, setBgColor] = useState("#FFFFFF");
   const [size,    setSize]    = useState<QRSize>("medium");
+  const [logoChoice, setLogoChoice] = useState<"client" | "nuvio">("client");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const [rawQrUrl,   setRawQrUrl]   = useState("");
   const [finalQrUrl, setFinalQrUrl] = useState("");
@@ -120,6 +149,9 @@ export default function QRPage() {
       setUser({ name: u.name, email: u.email });
       setSlug(localStorage.getItem("nuvio_business_slug") ?? "");
       setBusinessName(localStorage.getItem("nuvio_business_name") ?? "Mi Negocio");
+      const logo = localStorage.getItem("nuvio_business_logo") ?? "";
+      setClientLogo(logo);
+      setLogoChoice(logo ? "client" : "nuvio");
     } catch {
       router.replace("/login");
     }
@@ -151,14 +183,16 @@ export default function QRPage() {
     const publicUrl = `${window.location.origin}/m/${slug}`;
     const px = QR_SIZES[size].px;
 
+    const logoSrc = logoChoice === "client" && clientLogo ? clientLogo : "/nuvio-icon-100.png";
+
     generateRawQR(publicUrl, px, color, bgColor)
       .then(async (raw) => {
         setRawQrUrl(raw);
-        const composed = await composeWithLogo(raw, px, bgColor);
+        const composed = await composeWithLogo(raw, px, bgColor, logoSrc);
         setFinalQrUrl(composed);
       })
       .catch(console.error);
-  }, [slug, color, bgColor, size]);
+  }, [slug, color, bgColor, size, logoChoice, clientLogo]);
 
   // ── Acciones ─────────────────────────────────────────────────────────────
   const handleDownloadPNG = () => {
@@ -265,6 +299,27 @@ export default function QRPage() {
     catch { notify.error(t("qr.copy_link_error")); }
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      setUploadingLogo(true);
+      const url = await uploadImage(file);
+
+      await updateMyBusiness({ logo: url });
+      localStorage.setItem("nuvio_business_logo", url);
+      setClientLogo(url);
+      setLogoChoice("client");
+      notify.success(t("qr.logo_upload_success"));
+    } catch {
+      notify.error(t("qr.logo_upload_error"));
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
   if (!user || !slug) return null;
 
   const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/m/${slug}` : "";
@@ -364,6 +419,53 @@ export default function QRPage() {
                     <input type="text" value={bgColor} onChange={(e) => setBgColor(e.target.value)}
                       className={monoInputClass} />
                   </div>
+                </div>
+
+                <div>
+                  <label className={labelClass}>{t("qr.logo_label")}</label>
+
+                  {clientLogo && (
+                    <div className="flex gap-2 mb-2">
+                      <button
+                        type="button"
+                        onClick={() => setLogoChoice("client")}
+                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                          logoChoice === "client"
+                            ? "border-indigo-500 bg-indigo-500/10 text-indigo-400"
+                            : presetBtnClass
+                        }`}
+                      >
+                        <img src={clientLogo} alt="" className="h-4 w-4 rounded object-cover" />
+                        {t("qr.logo_client")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogoChoice("nuvio")}
+                        className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
+                          logoChoice === "nuvio"
+                            ? "border-indigo-500 bg-indigo-500/10 text-indigo-400"
+                            : presetBtnClass
+                        }`}
+                      >
+                        <img src="/nuvio-icon-100.png" alt="" className="h-4 w-4 rounded object-cover" />
+                        {t("qr.logo_nuvio")}
+                      </button>
+                    </div>
+                  )}
+
+                  <label className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors ${presetBtnClass} ${uploadingLogo ? "opacity-50 pointer-events-none" : ""}`}>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleLogoUpload}
+                      disabled={uploadingLogo}
+                    />
+                    {uploadingLogo ? t("qr.logo_uploading") : clientLogo ? t("qr.logo_change") : t("qr.logo_upload")}
+                  </label>
+                  <p className={`mt-1.5 text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                    {t("qr.logo_size_hint")}
+                  </p>
                 </div>
 
                 <div>

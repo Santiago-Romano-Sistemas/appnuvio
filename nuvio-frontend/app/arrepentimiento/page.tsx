@@ -5,8 +5,10 @@ import Link from "next/link";
 import { LegalShell } from "@/components/layout/LegalShell";
 import { cancelSubscription, getSubscription, type SubscriptionInfo } from "@/lib/api";
 import { notify } from "@/lib/notify";
+import { useTranslation } from "@/context/LanguageContext";
 
 export default function ArrepentimientoPage() {
+  const { t } = useTranslation();
   const [hydrated, setHydrated] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [sub, setSub] = useState<SubscriptionInfo | null>(null);
@@ -38,7 +40,7 @@ export default function ArrepentimientoPage() {
 
   async function handleCancel() {
     if (!accepted) {
-      notify.error("Confirmá la declaración para continuar.");
+      notify.error(t("withdrawal.confirm_required"));
       return;
     }
     setSubmitting(true);
@@ -47,7 +49,7 @@ export default function ArrepentimientoPage() {
       notify.success(res.message);
       setSub((prev) => (prev ? { ...prev, status: "CANCELLED" } : prev));
     } catch (e: any) {
-      notify.error(e?.message || "Error procesando la solicitud");
+      notify.error(e?.message || t("withdrawal.request_error"));
     } finally {
       setSubmitting(false);
     }
@@ -57,66 +59,60 @@ export default function ArrepentimientoPage() {
 
   return (
     <LegalShell
-      title="Botón de Arrepentimiento"
-      subtitle="Resolución SCI 424/2020 — Artículo 34 de la Ley 24.240"
+      titleKey="legal.withdrawal_title"
+      subtitleKey="legal.withdrawal_subtitle"
     >
       <div className="not-prose mb-6 rounded-2xl border border-indigo-500/30 bg-indigo-950/30 px-5 py-4">
         <p className="text-sm text-slate-200 leading-relaxed">
-          Como consumidor, tenés derecho a <strong className="text-white">arrepentirte</strong>{" "}
-          de la contratación dentro de los <strong className="text-white">10 (diez) días hábiles</strong>{" "}
-          contados desde la fecha en que se celebró el contrato o se entregó el servicio, sin
-          necesidad de expresar causa y <strong className="text-white">sin costo alguno</strong>.
+          {t("withdrawal.banner_1")} <strong className="text-white">{t("withdrawal.banner_bold1")}</strong>{" "}
+          {t("withdrawal.banner_2")} <strong className="text-white">{t("withdrawal.banner_bold2")}</strong>{" "}
+          {t("withdrawal.banner_3")} <strong className="text-white">{t("withdrawal.banner_bold3")}</strong>.
         </p>
       </div>
 
-      <h2>¿Cómo ejerzo este derecho?</h2>
+      <h2>{t("withdrawal.how_title")}</h2>
       <p>
-        Podés ejercerlo de dos formas:
+        {t("withdrawal.how_intro")}
       </p>
       <ul>
         <li>
-          <strong>Desde esta misma página</strong>, si estás logueado: confirmá la declaración y
-          cancelaremos tu suscripción inmediatamente. Si pasaron menos de 10 días hábiles desde
-          el cobro inicial, procederemos al reintegro íntegro por el mismo medio de pago.
+          <strong>{t("withdrawal.how_item1_bold")}</strong>, {t("withdrawal.how_item1_body")}
         </li>
         <li>
-          <strong>Por email</strong>, escribiendo a{" "}
-          <a href="mailto:leandrogromano@gmail.com">leandrogromano@gmail.com</a> con el asunto{" "}
-          <em>&ldquo;Arrepentimiento - [tu email de registro]&rdquo;</em>. Respondemos dentro
-          de las 48 horas hábiles.
+          <strong>{t("withdrawal.how_item2_bold")}</strong>, {t("withdrawal.how_item2_body_1")}{" "}
+          <a href="mailto:leandrogromano@gmail.com">leandrogromano@gmail.com</a> {t("withdrawal.how_item2_body_2")}{" "}
+          <em>&ldquo;{t("withdrawal.how_item2_subject")}&rdquo;</em>. {t("withdrawal.how_item2_body_3")}
         </li>
       </ul>
 
       {/* ─── Acción ─── */}
       <div className="not-prose mt-8 rounded-2xl border border-slate-700/60 bg-slate-900/60 p-5 sm:p-6">
         {!hydrated || loading ? (
-          <p className="text-sm text-slate-400">Cargando…</p>
+          <p className="text-sm text-slate-400">{t("withdrawal.loading")}</p>
         ) : !loggedIn ? (
           <div className="space-y-4">
             <p className="text-sm text-slate-300">
-              Para cancelar desde la web necesitás iniciar sesión con la cuenta contratada.
+              {t("withdrawal.login_required")}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/login"
                 className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition"
               >
-                Iniciar sesión
+                {t("withdrawal.login_cta")}
               </Link>
               <a
                 href="mailto:leandrogromano@gmail.com?subject=Arrepentimiento"
                 className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-5 py-2.5 text-sm font-medium text-slate-200 transition"
               >
-                Enviar por email
+                {t("withdrawal.send_email_cta")}
               </a>
             </div>
           </div>
         ) : !sub || sub.status === "CANCELLED" ? (
           <div className="space-y-3">
             <p className="text-sm text-slate-300">
-              Tu suscripción <strong className="text-white">ya está cancelada</strong>. Si
-              corresponde un reintegro por estar dentro de los 10 días hábiles y aún no lo
-              recibiste, escribinos a{" "}
+              {t("withdrawal.already_cancelled_1")} <strong className="text-white">{t("withdrawal.already_cancelled_bold")}</strong>. {t("withdrawal.already_cancelled_2")}{" "}
               <a href="mailto:leandrogromano@gmail.com" className="text-indigo-400 hover:underline">
                 leandrogromano@gmail.com
               </a>.
@@ -132,9 +128,7 @@ export default function ArrepentimientoPage() {
                 className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500"
               />
               <span className="text-sm text-slate-300 leading-relaxed group-hover:text-slate-200 transition">
-                Declaro mi voluntad de dejar sin efecto el contrato de servicio de Nuvio Studio,
-                en ejercicio del derecho de arrepentimiento previsto en el art. 34 de la Ley
-                24.240 y la Res. SCI 424/2020.
+                {t("withdrawal.declaration")}
               </span>
             </label>
 
@@ -143,36 +137,30 @@ export default function ArrepentimientoPage() {
               disabled={!accepted || submitting || !canCancel}
               className="w-full sm:w-auto rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed px-6 py-3 text-sm font-semibold text-white transition"
             >
-              {submitting ? "Procesando…" : "Confirmar arrepentimiento y cancelar"}
+              {submitting ? t("withdrawal.processing") : t("withdrawal.confirm_cta")}
             </button>
 
             <p className="text-xs text-slate-500 leading-relaxed">
-              El acceso a la plataforma se mantiene hasta el fin del período ya abonado si el
-              arrepentimiento se ejerce fuera de los 10 días hábiles. Dentro de ese plazo, el
-              reintegro es íntegro.
+              {t("withdrawal.access_note")}
             </p>
           </div>
         )}
       </div>
 
-      <h2 className="mt-10">Preguntas frecuentes</h2>
-      <h3>¿Cómo se cuentan los 10 días hábiles?</h3>
+      <h2 className="mt-10">{t("withdrawal.faq_title")}</h2>
+      <h3>{t("withdrawal.faq1_q")}</h3>
       <p>
-        Se cuentan desde la fecha en que firmaste la suscripción (aceptación del débito
-        automático en Mercado Pago). Los sábados, domingos y feriados nacionales no cuentan.
+        {t("withdrawal.faq1_a")}
       </p>
 
-      <h3>¿En cuánto tiempo recibo el reintegro?</h3>
+      <h3>{t("withdrawal.faq2_q")}</h3>
       <p>
-        Los reintegros procesados dentro del plazo se acreditan por el mismo medio de pago
-        utilizado (Mercado Pago). Los tiempos de acreditación dependen del banco emisor: entre
-        24 horas y 5 días hábiles aproximadamente.
+        {t("withdrawal.faq2_a")}
       </p>
 
-      <h3>¿Tiene algún costo?</h3>
+      <h3>{t("withdrawal.faq3_q")}</h3>
       <p>
-        No. Ejercer el derecho de arrepentimiento dentro del plazo legal es completamente
-        gratuito.
+        {t("withdrawal.faq3_a")}
       </p>
     </LegalShell>
   );

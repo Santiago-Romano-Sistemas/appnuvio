@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { notify } from "@/lib/notify";
 import { copyToClipboard, publicMenuUrl, waLink } from "@/lib/share";
+import { useTranslation } from "@/context/LanguageContext";
 
 type Props = {
   businessName?: string;
@@ -28,23 +29,24 @@ export function ShareMenuCard({
   message,
   baseUrl,
 }: Props) {
+  const { t } = useTranslation();
   const [copying, setCopying] = useState(false);
 
   const url = useMemo(() => publicMenuUrl(slug, baseUrl), [slug, baseUrl]);
 
   const waMessage = useMemo(() => {
     if (message?.trim()) return message;
-    const name = businessName?.trim() || "mi negocio";
-    return `Hola! Te comparto el menú de ${name}: ${url}`;
-  }, [message, businessName, url]);
+    const name = businessName?.trim() || t("share.default_business_name");
+    return t("share.whatsapp_message", { name, url });
+  }, [message, businessName, url, t]);
 
   async function onCopy() {
     try {
       setCopying(true);
       await copyToClipboard(url);
-      notify.success("Link copiado ✅");
+      notify.success(t("qr.copy_link_success"));
     } catch (e: any) {
-      notify.error(e?.message || "No se pudo copiar el link.");
+      notify.error(e?.message || t("share.copy_error"));
     } finally {
       setCopying(false);
     }
@@ -65,14 +67,14 @@ export function ShareMenuCard({
             📤
           </div>
           <div>
-            <div className="text-base font-semibold text-slate-100">Compartir menú</div>
-            <div className="text-sm text-slate-500">Enviá el link a tus clientes</div>
+            <div className="text-base font-semibold text-slate-100">{t("share.title")}</div>
+            <div className="text-sm text-slate-500">{t("share.subtitle")}</div>
           </div>
         </div>
 
         {/* URL display */}
         <div className="rounded-xl border border-slate-700/50 bg-slate-950/60 px-4 py-3">
-          <div className="text-xs text-slate-600 mb-1.5">🔗 Link público</div>
+          <div className="text-xs text-slate-600 mb-1.5">{t("share.public_link_label")}</div>
           <div className="text-sm text-slate-200 break-all font-mono leading-relaxed">{url}</div>
         </div>
 
@@ -83,14 +85,14 @@ export function ShareMenuCard({
             disabled={copying}
             className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-3 text-sm font-semibold text-white transition-colors"
           >
-            📋 {copying ? "Copiando…" : "Copiar link"}
+            📋 {copying ? t("share.copying") : t("share.copy_link")}
           </button>
 
           <button
             onClick={onWhatsapp}
             className="flex items-center justify-center gap-2 rounded-xl border border-emerald-800/60 bg-emerald-950/50 hover:bg-emerald-900/60 px-4 py-3 text-sm font-medium text-emerald-400 hover:text-emerald-300 transition-all duration-150"
           >
-            <WhatsAppIcon /> WhatsApp
+            <WhatsAppIcon /> {t("share.whatsapp_btn")}
           </button>
         </div>
 
@@ -98,7 +100,7 @@ export function ShareMenuCard({
           <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/5 border border-amber-500/15 px-4 py-3">
             <span className="text-base shrink-0">💡</span>
             <p className="text-sm text-amber-300/80 leading-relaxed">
-              Agregá un WhatsApp en Configuración para que el botón mande directo a tu número.
+              {t("share.no_whatsapp_hint")}
             </p>
           </div>
         )}

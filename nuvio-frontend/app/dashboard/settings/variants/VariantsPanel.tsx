@@ -8,10 +8,12 @@ import {
   addVariantOption, deleteVariantOption,
   type VariantGroupData,
 } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
   const { theme } = useTheme();
   const isLight = theme === "light";
+  const { t } = useTranslation();
 
   const card    = isLight ? "bg-white border-gray-200 shadow-sm" : "bg-slate-800/60 border-slate-700/50";
   const textSub = isLight ? "text-gray-500"                      : "text-slate-400";
@@ -38,7 +40,7 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
     try {
       const grpRes = await listVariantGroups();
       setGroups(grpRes.variantGroups);
-    } catch (e: any) { setError(e.message || "Error cargando datos"); }
+    } catch (e: any) { setError(e.message || t("variants.load_error")); }
     finally { setLoading(false); }
   }
 
@@ -101,28 +103,28 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-bold">Grupos de variantes</h2>
+          <h2 className="text-xl font-bold">{t("variants.title")}</h2>
           <p className={`text-sm mt-0.5 ${textSub}`}>
-            Opciones que el cliente elige antes de agregar al carrito (ej. Tamaño, Cocción)
+            {t("variants.subtitle")}
           </p>
         </div>
         <button
           onClick={() => setGroupModal({ mode: "create" })}
           className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
         >
-          + Nuevo grupo
+          {t("variants.new_group_btn")}
         </button>
       </div>
 
       {loading ? (
-        <div className={`py-20 text-center text-sm ${textSub}`}>Cargando...</div>
+        <div className={`py-20 text-center text-sm ${textSub}`}>{t("common.loading")}</div>
       ) : error ? (
         <div className="py-10 text-center text-red-400 text-sm">{error}</div>
       ) : groups.length === 0 ? (
         <div className={`py-20 text-center ${textSub}`}>
           <div className="text-4xl mb-3">🔧</div>
-          <p className="text-sm font-medium">No hay grupos de variantes todavía</p>
-          <p className="text-xs mt-1 opacity-60">Creá uno para asignárselo a tus productos</p>
+          <p className="text-sm font-medium">{t("variants.empty_title")}</p>
+          <p className="text-xs mt-1 opacity-60">{t("variants.empty_hint")}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -132,8 +134,8 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm">{g.name}</p>
                   <p className={`text-xs mt-0.5 ${textSub}`}>
-                    {g.required ? "Obligatorio" : "Opcional"} · {g.multiSelect ? "Selección múltiple" : "Selección única"}
-                    {g.productLinks.length > 0 && ` · ${g.productLinks.length} ${g.productLinks.length === 1 ? "producto" : "productos"}`}
+                    {g.required ? t("variants.required") : t("variants.optional")} · {g.multiSelect ? t("variants.multi_select") : t("variants.single_select")}
+                    {g.productLinks.length > 0 && ` · ${g.productLinks.length} ${g.productLinks.length === 1 ? t("variants.product_singular") : t("variants.product_plural")}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end w-full sm:w-auto">
@@ -141,16 +143,16 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                     onClick={() => handleToggleActive(g)}
                     className={`h-7 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${g.isActive ? toggleOn : toggleOff}`}
                   >
-                    {g.isActive ? "Activo" : "Inactivo"}
+                    {g.isActive ? t("common.active") : t("common.inactive")}
                   </button>
                   <button
                     onClick={() => setGroupModal({ mode: "edit", group: g })}
                     className={`h-7 px-2.5 rounded-lg border text-xs font-medium transition-colors ${btnBase}`}
                   >
-                    Editar
+                    {t("promotions.edit")}
                   </button>
                   <button onClick={() => setDeleteConfirm(g.id)} className={`h-7 px-2.5 rounded-lg border text-xs ${btnBase} opacity-60 hover:opacity-100`}>
-                    Eliminar
+                    {t("promotions.delete")}
                   </button>
                 </div>
               </div>
@@ -176,7 +178,7 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                     value={newOptionName[g.id] ?? ""}
                     onChange={(e) => setNewOptionName((prev) => ({ ...prev, [g.id]: e.target.value }))}
                     onKeyDown={(e) => e.key === "Enter" && handleAddOption(g.id)}
-                    placeholder="Nueva opción (ej. Grande)"
+                    placeholder={t("variants.new_option_placeholder")}
                     className={`flex-1 h-8 px-3 rounded-lg border text-xs outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputCls}`}
                   />
                   <button
@@ -184,7 +186,7 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
                     disabled={!(newOptionName[g.id] ?? "").trim()}
                     className="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-semibold transition-colors"
                   >
-                    + Agregar
+                    {t("variants.add_option")}
                   </button>
                 </div>
               </div>
@@ -206,9 +208,9 @@ export default function VariantsPanel({ onChange }: { onChange?: () => void }) {
 
       <ConfirmDialog
         open={deleteConfirm !== null}
-        title={`¿Eliminar "${groups.find((g) => g.id === deleteConfirm)?.name ?? ""}"?`}
-        message="Esta acción no se puede deshacer. Las opciones del grupo y sus asignaciones a productos se eliminan."
-        confirmText="Eliminar"
+        title={t("variants.delete_confirm_title", { name: groups.find((g) => g.id === deleteConfirm)?.name ?? "" })}
+        message={t("variants.delete_confirm_msg")}
+        confirmText={t("promotions.delete")}
         danger
         onConfirm={() => deleteConfirm !== null && handleDeleteGroup(deleteConfirm)}
         onClose={() => setDeleteConfirm(null)}
@@ -227,6 +229,7 @@ function GroupFormModal({
   saving: boolean;
   theme: string;
 }) {
+  const { t } = useTranslation();
   const isLight = theme === "light";
   const cardBg = isLight ? "bg-white text-gray-900" : "bg-slate-900 text-slate-100";
   const inputCls = isLight ? "bg-white border-gray-300 text-gray-900" : "bg-slate-800 border-slate-600 text-slate-100";
@@ -241,16 +244,16 @@ function GroupFormModal({
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 confirm-dialog-overlay" onClick={onClose}>
       <div className={`w-full max-w-sm rounded-2xl ${cardBg} shadow-2xl overflow-hidden confirm-dialog-panel`} onClick={(e) => e.stopPropagation()}>
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
-          <p className="font-bold">{mode === "create" ? "Nuevo grupo de variantes" : "Editar grupo"}</p>
+          <p className="font-bold">{mode === "create" ? t("variants.new_group_modal_title") : t("variants.edit_group_modal_title")}</p>
           <button onClick={onClose} className="opacity-50 hover:opacity-100">✕</button>
         </div>
         <div className="px-5 py-4 space-y-4">
           <div>
-            <label className="text-xs font-semibold mb-1.5 block opacity-60">Nombre del grupo</label>
+            <label className="text-xs font-semibold mb-1.5 block opacity-60">{t("variants.group_name_label")}</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="ej. Tamaño, Cocción, Talle"
+              placeholder={t("variants.group_name_placeholder")}
               className={`w-full h-10 px-3 rounded-xl border text-sm outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputCls}`}
             />
           </div>
@@ -259,24 +262,24 @@ function GroupFormModal({
               onClick={() => setRequired((v) => !v)}
               className={`flex-1 h-9 rounded-xl border text-xs font-semibold transition-colors ${required ? "bg-emerald-600 border-emerald-600 text-white" : btnBase}`}
             >
-              {required ? "✓ Obligatorio" : "Opcional"}
+              {required ? t("variants.required_toggle_on") : t("variants.optional")}
             </button>
             <button
               onClick={() => setMultiSelect((v) => !v)}
               className={`flex-1 h-9 rounded-xl border text-xs font-semibold transition-colors ${multiSelect ? "bg-indigo-600 border-indigo-600 text-white" : btnBase}`}
             >
-              {multiSelect ? "✓ Múltiple" : "Única opción"}
+              {multiSelect ? t("variants.multi_toggle_on") : t("variants.single_option")}
             </button>
           </div>
         </div>
         <div className={`px-5 py-4 border-t ${divider} flex justify-end gap-3`}>
-          <button onClick={onClose} className={`h-9 px-4 rounded-xl border text-sm ${btnBase}`}>Cancelar</button>
+          <button onClick={onClose} className={`h-9 px-4 rounded-xl border text-sm ${btnBase}`}>{t("common.cancel")}</button>
           <button
             onClick={() => onSave(name.trim(), required, multiSelect)}
             disabled={!name.trim() || saving}
             className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-sm font-semibold transition-colors"
           >
-            {saving ? "Guardando..." : "Guardar"}
+            {saving ? t("common.saving") : t("common.save")}
           </button>
         </div>
       </div>

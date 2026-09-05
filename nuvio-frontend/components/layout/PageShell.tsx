@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
+import { useTranslation } from "@/context/LanguageContext";
 import { PLAN_LIMITS, getSubscription, getMyBusiness, type PlanType } from "@/lib/api";
 import { copyOf, type BusinessType } from "@/lib/businessType";
 
@@ -11,24 +12,23 @@ interface PageShellProps {
   children: ReactNode;
 }
 
-const NAV_LINKS = [
-  { label: "Dashboard",        href: "/dashboard",               icon: "🏠",  planGated: false },
-  { label: "Productos",        href: "/dashboard/products",      icon: "📦",  planGated: false },
-  { label: "Categorías",       href: "/dashboard/categories",    icon: "🏷️", planGated: false },
-  { label: "Editor Masivo",    href: "/dashboard/products/bulk", icon: "📝",  planGated: true  },
-  { label: "Analítica",        href: "/dashboard/analytics",     icon: "📊",  planGated: false },
-  { label: "Pedidos",           href: "/dashboard/orders",        icon: "📋",  planGated: false },
-  { label: "Promociones",      href: "/dashboard/promotions",    icon: "🎁",  planGated: false },
-  { label: "QR",               href: "/dashboard/qr",            icon: "📱",  planGated: false },
-  { label: "Asistente IA",     href: "/dashboard/ai",            icon: "✨",  planGated: false },
-];
+const NAV_LINK_DEFS = [
+  { key: "nav.dashboard",    href: "/dashboard",               icon: "🏠",  planGated: false },
+  { key: "nav.products",     href: "/dashboard/products",      icon: "📦",  planGated: false },
+  { key: "nav.categories",   href: "/dashboard/categories",    icon: "🏷️", planGated: false },
+  { key: "nav.bulk_editor",  href: "/dashboard/products/bulk", icon: "📝",  planGated: true  },
+  { key: "nav.analytics",    href: "/dashboard/analytics",     icon: "📊",  planGated: false },
+  { key: "nav.orders",       href: "/dashboard/orders",        icon: "📋",  planGated: false },
+  { key: "nav.promotions",   href: "/dashboard/promotions",    icon: "🎁",  planGated: false },
+  { key: "nav.qr",           href: "/dashboard/qr",            icon: "📱",  planGated: false },
+  { key: "nav.ai_assistant", href: "/dashboard/ai",            icon: "✨",  planGated: false },
+] as const;
 
-const NAV_CONFIG_STATIC = [
-  { label: "Mi Cuenta",        href: "/dashboard/settings",      icon: "⚙️" },
-];
+const NAV_CONFIG_STATIC_DEF = { key: "nav.my_account", href: "/dashboard/settings", icon: "⚙️" };
 
 export function PageShell({ children }: PageShellProps) {
   const { theme, toggle } = useTheme();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const [plan, setPlan] = useState<PlanType | null>(null);
@@ -38,12 +38,14 @@ export function PageShell({ children }: PageShellProps) {
   const [subscriptionBlocked, setSubscriptionBlocked] = useState(false);
   const [businessType, setBusinessType] = useState<BusinessType>("GASTRO");
 
-  // Label dinámico según rubro. Para GASTRO queda "Configurar Menú" (como siempre).
+  // Label dinámico según rubro.
   const catalogLabel = copyOf(businessType).catalog;
-  const configLabel = `Configurar ${catalogLabel.charAt(0).toUpperCase() + catalogLabel.slice(1)}`;
+  const configLabel = `${t("shell.configure")} ${catalogLabel.charAt(0).toUpperCase() + catalogLabel.slice(1)}`;
+
+  const NAV_LINKS = NAV_LINK_DEFS.map((d) => ({ ...d, label: t(d.key) }));
   const NAV_CONFIG = [
     { label: configLabel, href: "/dashboard/settings/menu", icon: "🎨" },
-    ...NAV_CONFIG_STATIC,
+    { label: t(NAV_CONFIG_STATIC_DEF.key), href: NAV_CONFIG_STATIC_DEF.href, icon: NAV_CONFIG_STATIC_DEF.icon },
   ];
 
   const isLight = theme === "light";
@@ -141,9 +143,9 @@ export function PageShell({ children }: PageShellProps) {
             🔒
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Suscripción inactiva</h1>
+            <h1 className="text-xl font-bold text-white">{t("shell.subscription_blocked_title")}</h1>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-              Tu cuenta no tiene una suscripción activa. Completá el pago para acceder al panel.
+              {t("shell.subscription_blocked_msg")}
             </p>
           </div>
           <div className="space-y-3">
@@ -151,22 +153,22 @@ export function PageShell({ children }: PageShellProps) {
               href="/dashboard/subscription"
               className="block w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-3 text-sm font-semibold text-white transition-all"
             >
-              Activar suscripción →
+              {t("shell.activate_subscription")}
             </a>
             <button
               onClick={handleDrawerLogout}
               className="block w-full rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 px-4 py-3 text-sm font-medium text-slate-300 transition-all"
             >
-              Cerrar sesión
+              {t("common.logout")}
             </button>
           </div>
           <p className="text-xs text-slate-600">
-            ¿Ya pagaste? Puede tardar unos minutos en activarse.{" "}
+            {t("shell.already_paid")}{" "}
             <button
               onClick={() => { setSubscriptionBlocked(false); window.location.reload(); }}
               className="text-indigo-400 hover:underline"
             >
-              Reintentar
+              {t("shell.retry")}
             </button>
           </p>
         </div>
@@ -208,7 +210,7 @@ export function PageShell({ children }: PageShellProps) {
                     ? "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                     : "text-slate-400 hover:bg-slate-800 hover:text-white"
                 }`}
-                aria-label="Cerrar menú"
+                aria-label={t("shell.close_menu")}
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <line x1="18" y1="6" x2="6" y2="18"/>
@@ -225,7 +227,7 @@ export function PageShell({ children }: PageShellProps) {
                   const locked = planGated && !canUseBulk;
                   if (locked) {
                     return (
-                      <div key={href} className={lockedLinkClass} title="Disponible desde el plan Profesional">
+                      <div key={href} className={lockedLinkClass} title={t("shell.pro_locked_hint")}>
                         <span className="text-base leading-none opacity-40">{icon}</span>
                         <span className="opacity-40">{label}</span>
                         <span className={`ml-auto text-xs rounded-full px-1.5 py-0.5 font-semibold ${
@@ -263,7 +265,7 @@ export function PageShell({ children }: PageShellProps) {
               <nav className="flex flex-col gap-0.5">
                 <Link href="/manual" target="_blank" className={actionLinkClass} onClick={() => setMenuOpen(false)}>
                   <span className="text-base leading-none">📖</span>
-                  <span>Manual de usuario</span>
+                  <span>{t("nav.manual")}</span>
                 </Link>
                 <a
                   href="https://wa.me/5491173713810?text=Hola%2C%20necesito%20ayuda%20con%20Nuvio."
@@ -273,11 +275,11 @@ export function PageShell({ children }: PageShellProps) {
                   onClick={() => setMenuOpen(false)}
                 >
                   <span className="text-base leading-none">💬</span>
-                  <span>Soporte por WhatsApp</span>
+                  <span>{t("nav.support_wa")}</span>
                 </a>
                 <button onClick={toggle} className={actionLinkClass}>
                   <span className="text-base leading-none">{isLight ? "🌙" : "☀️"}</span>
-                  <span>{isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}</span>
+                  <span>{isLight ? t("common.toggle_dark") : t("common.toggle_light")}</span>
                 </button>
               </nav>
 
@@ -293,7 +295,7 @@ export function PageShell({ children }: PageShellProps) {
                   <div className="mb-3 pb-3 border-b border-slate-800/40">
                     <div className={`text-xs font-semibold uppercase tracking-wider mb-0.5 ${
                       isLight ? "text-slate-400" : "text-slate-500"
-                    }`}>Tu plan</div>
+                    }`}>{t("shell.plan_label")}</div>
                     <div className={`text-sm font-bold ${
                       plan === "PREMIUM"
                         ? "text-amber-500"
@@ -326,7 +328,7 @@ export function PageShell({ children }: PageShellProps) {
                   <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                   </svg>
-                  Cerrar sesión
+                  {t("common.logout")}
                 </button>
               </div>
 
@@ -425,14 +427,14 @@ export function PageShell({ children }: PageShellProps) {
                     ? "border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200"
                     : "border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700"
                 }`}
-                aria-label="Abrir menú"
+                aria-label={t("shell.open_menu")}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                   <line x1="3" y1="6" x2="21" y2="6"/>
                   <line x1="3" y1="12" x2="21" y2="12"/>
                   <line x1="3" y1="18" x2="21" y2="18"/>
                 </svg>
-                Menú
+                {t("shell.mobile_menu")}
               </button>
             </div>
 

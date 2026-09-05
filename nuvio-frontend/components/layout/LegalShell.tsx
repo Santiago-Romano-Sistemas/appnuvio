@@ -1,14 +1,21 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function LegalShell({
-  title,
-  subtitle,
+  titleKey,
+  subtitleKey,
   children,
 }: {
-  title: string;
-  subtitle?: string;
+  titleKey: string;
+  subtitleKey?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
+  const title = t(titleKey);
+  const subtitle = subtitleKey ? t(subtitleKey) : undefined;
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -21,7 +28,7 @@ export function LegalShell({
           href="/"
           className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition mb-8"
         >
-          ← Volver al inicio
+          ← {t("legal.back_home")}
         </Link>
 
         <header className="mb-8 pb-6 border-b border-slate-800">
@@ -43,9 +50,9 @@ export function LegalShell({
 
         <footer className="mt-12 pt-6 border-t border-slate-800">
           <div className="flex flex-wrap gap-4 text-xs text-slate-500">
-            <Link href="/terminos" className="hover:text-slate-300 transition">Términos y Condiciones</Link>
-            <Link href="/privacidad" className="hover:text-slate-300 transition">Política de Privacidad</Link>
-            <Link href="/arrepentimiento" className="hover:text-slate-300 transition">Botón de Arrepentimiento</Link>
+            <Link href="/terminos" className="hover:text-slate-300 transition">{t("legal.footer_terms")}</Link>
+            <Link href="/privacidad" className="hover:text-slate-300 transition">{t("legal.footer_privacy")}</Link>
+            <Link href="/arrepentimiento" className="hover:text-slate-300 transition">{t("legal.footer_withdrawal")}</Link>
             <span className="text-slate-700">© {new Date().getFullYear()} Nuvio Studio</span>
           </div>
         </footer>

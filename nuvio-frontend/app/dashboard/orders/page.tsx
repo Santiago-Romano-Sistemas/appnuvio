@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageShell } from "@/components/layout/PageShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useTheme } from "@/context/ThemeContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { listOrders, updateOrderStatus, deleteOrder, type Order } from "@/lib/api";
 import { useTranslation } from "@/context/LanguageContext";
+
+type StoredUser = { name: string; email: string };
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -36,9 +40,32 @@ function orderTotal(order: Order): number {
 // ── componente principal ───────────────────────────────────────────────────────
 
 export default function OrdersPage() {
+  const router = useRouter();
   const { theme } = useTheme();
   const isLight = theme === "light";
   const { t } = useTranslation();
+
+  const [user, setUser] = useState<StoredUser | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = localStorage.getItem("nuvio_user");
+    const token = localStorage.getItem("nuvio_token");
+    if (!raw || !token) return router.replace("/login");
+    try {
+      const u = JSON.parse(raw);
+      setUser({ name: u.name, email: u.email });
+    } catch {
+      router.replace("/login");
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    ["nuvio_user","nuvio_token","nuvio_business_slug","nuvio_business_id","nuvio_business_name","nuvio_business_logo","nuvio_ai_chat"]
+      .forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem("nuvio_payment_alert_shown");
+    router.replace("/login");
+  };
 
   const STATUS_LABEL: Record<string, string> = {
     NEW: t("orders.filter_new"),
@@ -109,19 +136,22 @@ export default function OrdersPage() {
     CANCELLED: orders.filter((o) => o.status === "CANCELLED").length,
   };
 
+  if (!user) return null;
+
   return (
     <PageShell>
+      <PageHeader
+        title={t("orders.title")}
+        subtitle={t("orders.subtitle")}
+        user={user}
+        onLogout={handleLogout}
+      />
+
       <div className={`min-h-screen ${bg} pb-16`}>
         <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
 
           {/* Header */}
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div>
-              <h1 className="text-2xl font-bold">{t("orders.title")}</h1>
-              <p className={`text-sm mt-0.5 ${textSub}`}>
-                {t("orders.subtitle")}
-              </p>
-            </div>
+          <div className="flex items-center justify-end gap-4 flex-wrap">
             <button
               onClick={load}
               className={`h-9 px-4 rounded-xl border text-sm font-medium transition-colors ${btnBase}`}

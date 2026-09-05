@@ -5,6 +5,7 @@ import type { MenuBusiness, MenuCategory, MenuProduct, MenuPromotion, MenuVarian
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import ReviewsSection from "./ReviewsSection";
+import { useTranslation } from "@/context/LanguageContext";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
 type WaiterMessage = { role: "user" | "assistant"; content: string };
@@ -16,12 +17,13 @@ const MAX_SENT_HISTORY = 20;
 const MAX_MESSAGE_LENGTH = 2000;
 
 function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessName: string; theme: "dark" | "light" | "warm" }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => setShowHint(false), 15000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShowHint(false), 15000);
+    return () => clearTimeout(timer);
   }, []);
   const [messages, setMessages] = useState<WaiterMessage[]>([]);
   const [input, setInput] = useState("");
@@ -33,7 +35,7 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
 
   const welcomeMsg: WaiterMessage = {
     role: "assistant",
-    content: `¡Hola! Soy el asistente de **${businessName}**. Puedo ayudarte con preguntas sobre el menú, ingredientes, horarios y más. ¿En qué te ayudo?`,
+    content: t("menu.waiter_welcome", { name: businessName }),
   };
 
   // Cargar historial de sesión
@@ -91,9 +93,9 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
         body: JSON.stringify({ message: text, history }),
       });
       const data = await res.json();
-      setMessages(prev => [...prev, { role: "assistant", content: data.message || "No pude responder. Intentá de nuevo." }]);
+      setMessages(prev => [...prev, { role: "assistant", content: data.message || t("menu.waiter_no_response") }]);
     } catch {
-      setMessages(prev => [...prev, { role: "assistant", content: "Ocurrió un error. Intentá de nuevo." }]);
+      setMessages(prev => [...prev, { role: "assistant", content: t("menu.waiter_error") }]);
     } finally {
       setLoading(false);
     }
@@ -128,7 +130,7 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-sm">🤖</div>
               <div>
-                <p className={`text-sm font-semibold leading-tight ${headerTx}`}>Asistente del local</p>
+                <p className={`text-sm font-semibold leading-tight ${headerTx}`}>{t("menu.waiter_title")}</p>
                 <p className={`text-xs opacity-70 ${headerTx}`}>{businessName}</p>
               </div>
             </div>
@@ -172,7 +174,7 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
                 value={input}
                 onChange={e => setInput(e.target.value.slice(0, MAX_MESSAGE_LENGTH))}
                 onKeyDown={e => e.key === "Enter" && send()}
-                placeholder="Escribí tu pregunta..."
+                placeholder={t("menu.waiter_input_placeholder")}
                 maxLength={MAX_MESSAGE_LENGTH}
                 className={`flex-1 text-sm px-3 py-2 rounded-lg border outline-none focus:ring-2 focus:ring-indigo-500 ${inputBg}`}
               />
@@ -195,7 +197,7 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
       <div className="fixed bottom-5 left-5 z-30 flex flex-col items-start gap-2">
         {!open && showHint && (
           <div className="bg-white text-slate-800 text-xs font-semibold px-3 py-2 rounded-2xl shadow-lg whitespace-nowrap flex items-center gap-1.5 animate-bounce">
-            🤖 ¿Preguntas sobre el menú?
+            {t("menu.waiter_hint")}
           </div>
         )}
         <button
@@ -280,10 +282,10 @@ type CartItem = {
 // ── Cart Drawer ──────────────────────────────────────────────────────────────
 
 const ORDER_MODES = [
-  { id: "takeaway" as const,  icon: "🏃", label: "Retiro"       },
-  { id: "delivery" as const,  icon: "🚗", label: "Delivery"     },
-  { id: "dinein"   as const,  icon: "🍽️", label: "En el local"  },
-  { id: "custom"   as const,  icon: "✍️", label: "Otro"         },
+  { id: "takeaway" as const,  icon: "🏃", labelKey: "menu.mode_takeaway" },
+  { id: "delivery" as const,  icon: "🚗", labelKey: "menu.mode_delivery" },
+  { id: "dinein"   as const,  icon: "🍽️", labelKey: "menu.mode_dinein"  },
+  { id: "custom"   as const,  icon: "✍️", labelKey: "menu.mode_custom"  },
 ] as const;
 
 type OrderMode = (typeof ORDER_MODES)[number]["id"];
@@ -317,6 +319,7 @@ function CartDrawer({
   promotions?: MenuPromotion[];
   businessSlug: string;
 }) {
+  const { t } = useTranslation();
   function getEffectivePrice(item: CartItem): number {
     if (item.price == null) return 0;
     const promo = getPromoForProduct(item.id, promotions);
@@ -353,18 +356,20 @@ function CartDrawer({
   const inputBg  = theme === "dark" ? "bg-slate-800 border-slate-600 text-slate-100 placeholder:text-slate-500" : theme === "light" ? "bg-gray-50 border-gray-300 text-gray-900 placeholder:text-gray-400" : "bg-white border-amber-300 text-amber-900 placeholder:text-amber-400";
 
   const modeLabel =
-    orderMode === "takeaway" ? "Retiro en el local"
-    : orderMode === "delivery" ? "Delivery a domicilio"
-    : orderMode === "dinein"   ? "Consumir en el local"
-    : orderMode === "custom"   ? (customMode.trim() || "Modalidad personalizada")
+    orderMode === "takeaway" ? t("menu.mode_takeaway_full")
+    : orderMode === "delivery" ? t("menu.mode_delivery_full")
+    : orderMode === "dinein"   ? t("menu.mode_dinein_full")
+    : orderMode === "custom"   ? (customMode.trim() || t("menu.mode_custom_default"))
     : null;
+
+  const docLabel = t("menu.unit_doz");
 
   function fmtQtyForLine(item: CartItem): string {
     const u = item.saleUnit ?? "UNIT";
     if (u === "UNIT")   return `${item.qty}x`;
     if (u === "KG")     return item.qty < 1 ? `${Math.round(item.qty * 1000)}g` : `${item.qty.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`;
     if (u === "G100")   return `${Math.round(item.qty * 100)}g`;
-    if (u === "DOCENA") return item.qty === 0.5 ? "½ doc" : `${item.qty} doc`;
+    if (u === "DOCENA") return item.qty === 0.5 ? `½ ${docLabel}` : `${item.qty} ${docLabel}`;
     return `${item.qty}x`;
   }
 
@@ -419,9 +424,9 @@ function CartDrawer({
         {/* Header */}
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <div>
-            <h2 className="text-lg font-bold">Tu pedido</h2>
+            <h2 className="text-lg font-bold">{t("menu.cart_title")}</h2>
             <p className={`text-xs ${textSub}`}>
-              {cartCount === 0 ? "Sin productos" : `${cartCount} ${cartCount === 1 ? "producto" : "productos"}`}
+              {cartCount === 0 ? t("menu.cart_no_products") : `${cartCount} ${cartCount === 1 ? t("menu.product_singular") : t("menu.product_plural")}`}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -431,7 +436,7 @@ function CartDrawer({
                   onClick={() => { onClear(); setClearConfirm(false); }}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white transition-colors animate-pulse"
                 >
-                  ¿Confirmar?
+                  {t("menu.confirm_question")}
                 </button>
               ) : (
                 <button
@@ -441,7 +446,7 @@ function CartDrawer({
                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
-                  Limpiar
+                  {t("menu.clear")}
                 </button>
               )
             )}
@@ -461,17 +466,17 @@ function CartDrawer({
           {cart.length === 0 ? (
             <div className="py-10 text-center">
               <div className="text-4xl mb-3">🛒</div>
-              <p className={`text-sm ${textSub}`}>Todavía no agregaste productos</p>
+              <p className={`text-sm ${textSub}`}>{t("menu.cart_empty_state")}</p>
             </div>
           ) : (
             cart.map((item) => {
               const u = item.saleUnit ?? "UNIT";
-              const unitSuffix = u === "KG" ? "/kg" : u === "G100" ? "/100g" : u === "DOCENA" ? "/doc" : "";
+              const unitSuffix = u === "KG" ? "/kg" : u === "G100" ? "/100g" : u === "DOCENA" ? `/${docLabel}` : "";
               const qtyLabel =
                 u === "UNIT"   ? String(item.qty)
                 : u === "KG"     ? (item.qty < 1 ? `${Math.round(item.qty * 1000)}g` : `${item.qty.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`)
                 : u === "G100"   ? `${Math.round(item.qty * 100)}g`
-                : item.qty === 0.5 ? "½ doc" : `${item.qty} doc`;
+                : item.qty === 0.5 ? `½ ${docLabel}` : `${item.qty} ${docLabel}`;
 
               return (
                 <div key={item.lineKey} className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${itemBg}`}>
@@ -516,13 +521,13 @@ function CartDrawer({
 
             {/* ── Modalidad ── */}
             <div>
-              <p className={`text-xs font-bold uppercase tracking-wider mb-2.5 ${textSub}`}>¿Cómo lo recibís?</p>
+              <p className={`text-xs font-bold uppercase tracking-wider mb-2.5 ${textSub}`}>{t("menu.how_receive")}</p>
               <div className={`grid gap-2 ${
                 visibleModes.length === 1 ? "grid-cols-1"
                 : visibleModes.length === 3 ? "grid-cols-1 sm:grid-cols-3"
                 : "grid-cols-2"
               }`}>
-                {visibleModes.map(({ id, icon, label }) => (
+                {visibleModes.map(({ id, icon, labelKey }) => (
                   <button
                     key={id}
                     onClick={() => setOrderMode(id)}
@@ -532,7 +537,7 @@ function CartDrawer({
                         : `${btnCtrl} border-transparent`
                     }`}
                   >
-                    <span>{icon}</span>{label}
+                    <span>{icon}</span>{t(labelKey)}
                   </button>
                 ))}
               </div>
@@ -540,7 +545,7 @@ function CartDrawer({
                 <input
                   value={customMode}
                   onChange={(e) => setCustomMode(e.target.value)}
-                  placeholder="Describí tu modalidad..."
+                  placeholder={t("menu.custom_mode_placeholder")}
                   className={`mt-2 w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputBg}`}
                 />
               )}
@@ -549,7 +554,7 @@ function CartDrawer({
             {/* ── Fecha/hora (configurable) ── */}
             {dateEnabled && orderMode && (
               <div>
-                <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${textSub}`}>¿Para cuándo?</p>
+                <p className={`text-xs font-bold uppercase tracking-wider mb-2 ${textSub}`}>{t("menu.when_for")}</p>
                 <input
                   type="datetime-local"
                   value={orderDate}
@@ -563,7 +568,7 @@ function CartDrawer({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className={`text-xs font-bold uppercase tracking-wider ${textSub}`}>
-                  Nota <span className="font-normal opacity-60 normal-case tracking-normal">(opcional)</span>
+                  {t("menu.note_label")} <span className="font-normal opacity-60 normal-case tracking-normal">({t("common.optional")})</span>
                 </p>
                 <span className={`text-xs ${textSub} opacity-50`}>{note.length}/280</span>
               </div>
@@ -571,7 +576,7 @@ function CartDrawer({
                 value={note}
                 onChange={(e) => { if (e.target.value.length <= 280) setNote(e.target.value); }}
                 rows={2}
-                placeholder="Ej: sin cebolla, alergia al maní..."
+                placeholder={t("menu.note_placeholder")}
                 className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none ${inputBg}`}
               />
             </div>
@@ -579,7 +584,7 @@ function CartDrawer({
             {/* ── Total ── */}
             {cartTotal > 0 && (
               <div className="flex items-center justify-between">
-                <span className={`text-sm font-medium ${textSub}`}>Total estimado</span>
+                <span className={`text-sm font-medium ${textSub}`}>{t("menu.total_estimated")}</span>
                 <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
               </div>
             )}
@@ -592,9 +597,9 @@ function CartDrawer({
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
               </svg>
-              Enviar pedido por WhatsApp
+              {t("menu.send_order_whatsapp")}
             </button>
-            <p className={`text-center text-xs pb-1 ${textSub}`}>Se abrirá WhatsApp con tu pedido listo para enviar</p>
+            <p className={`text-center text-xs pb-1 ${textSub}`}>{t("menu.whatsapp_open_hint")}</p>
           </div>
         )}
       </div>
@@ -604,53 +609,54 @@ function CartDrawer({
 
 // ── Label map shared ────────────────────────────────────────────────────────
 
-const LABEL_STYLES: Record<string, { icon: string; text: string; dark: string; light: string; warm: string }> = {
-  chef:        { icon: "⭐", text: "Recomendación del Chef", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
-  popular:     { icon: "🔥", text: "Más vendido",            dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
-  compartir:   { icon: "👥", text: "Para compartir",         dark: "border-violet-500/40 bg-violet-500/10 text-violet-300", light: "border-violet-300 bg-violet-50 text-violet-700", warm: "border-violet-400 bg-violet-100 text-violet-800" },
-  infantil:    { icon: "🧸", text: "Infantil",               dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
-  vegetariano: { icon: "🥦", text: "Vegetariano",            dark: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300", light: "border-emerald-300 bg-emerald-50 text-emerald-700", warm: "border-emerald-400 bg-emerald-100 text-emerald-800" },
-  vegano:      { icon: "🌱", text: "Vegano",                 dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
-  sin_tacc:    { icon: "🌾", text: "Sin TACC",               dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
-  sin_lactosa: { icon: "🥛", text: "Sin lactosa",            dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",         light: "border-sky-300 bg-sky-50 text-sky-700",         warm: "border-sky-400 bg-sky-100 text-sky-800" },
-  picante:     { icon: "🌶️", text: "Picante",               dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
-  nuevo:       { icon: "✨", text: "Nuevo",                  dark: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300", light: "border-indigo-300 bg-indigo-50 text-indigo-700", warm: "border-indigo-400 bg-indigo-100 text-indigo-800" },
+const LABEL_STYLES: Record<string, { icon: string; dark: string; light: string; warm: string }> = {
+  chef:        { icon: "⭐", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  popular:     { icon: "🔥", dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  compartir:   { icon: "👥", dark: "border-violet-500/40 bg-violet-500/10 text-violet-300", light: "border-violet-300 bg-violet-50 text-violet-700", warm: "border-violet-400 bg-violet-100 text-violet-800" },
+  infantil:    { icon: "🧸", dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
+  vegetariano: { icon: "🥦", dark: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300", light: "border-emerald-300 bg-emerald-50 text-emerald-700", warm: "border-emerald-400 bg-emerald-100 text-emerald-800" },
+  vegano:      { icon: "🌱", dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
+  sin_tacc:    { icon: "🌾", dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
+  sin_lactosa: { icon: "🥛", dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",         light: "border-sky-300 bg-sky-50 text-sky-700",         warm: "border-sky-400 bg-sky-100 text-sky-800" },
+  picante:     { icon: "🌶️", dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
+  nuevo:       { icon: "✨", dark: "border-indigo-500/40 bg-indigo-500/10 text-indigo-300", light: "border-indigo-300 bg-indigo-50 text-indigo-700", warm: "border-indigo-400 bg-indigo-100 text-indigo-800" },
 
   // Panadería
-  integral:     { icon: "🌰", text: "Integral",             dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
-  dulce:        { icon: "🍯", text: "Dulce",                dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
-  salado:       { icon: "🧂", text: "Salado",               dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
-  del_dia:      { icon: "🥖", text: "Del día",              dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
-  con_semillas: { icon: "🌻", text: "Con semillas",         dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",       light: "border-lime-300 bg-lime-50 text-lime-700",       warm: "border-lime-400 bg-lime-100 text-lime-800" },
-  artesanal:    { icon: "🤲", text: "Artesanal",            dark: "border-rose-500/40 bg-rose-500/10 text-rose-300",       light: "border-rose-300 bg-rose-50 text-rose-700",       warm: "border-rose-400 bg-rose-100 text-rose-800" },
+  integral:     { icon: "🌰", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  dulce:        { icon: "🍯", dark: "border-yellow-500/40 bg-yellow-500/10 text-yellow-300", light: "border-yellow-300 bg-yellow-50 text-yellow-700", warm: "border-yellow-400 bg-yellow-100 text-yellow-800" },
+  salado:       { icon: "🧂", dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+  del_dia:      { icon: "🥖", dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  con_semillas: { icon: "🌻", dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",       light: "border-lime-300 bg-lime-50 text-lime-700",       warm: "border-lime-400 bg-lime-100 text-lime-800" },
+  artesanal:    { icon: "🤲", dark: "border-rose-500/40 bg-rose-500/10 text-rose-300",       light: "border-rose-300 bg-rose-50 text-rose-700",       warm: "border-rose-400 bg-rose-100 text-rose-800" },
 
   // Carnicería
-  premium:      { icon: "👑", text: "Premium",              dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
-  parrilla:     { icon: "🔥", text: "Para parrilla",        dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
-  guiso:        { icon: "🍲", text: "Para guiso",           dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
-  fresco:       { icon: "❄️", text: "Fresco",               dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
-  congelado:    { icon: "🧊", text: "Congelado",            dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",          light: "border-sky-300 bg-sky-50 text-sky-700",          warm: "border-sky-400 bg-sky-100 text-sky-800" },
-  por_kg:       { icon: "⚖️", text: "Por kilo",             dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+  premium:      { icon: "👑", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",    light: "border-amber-300 bg-amber-50 text-amber-700",    warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  parrilla:     { icon: "🔥", dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
+  guiso:        { icon: "🍲", dark: "border-orange-500/40 bg-orange-500/10 text-orange-300", light: "border-orange-300 bg-orange-50 text-orange-700", warm: "border-orange-400 bg-orange-100 text-orange-800" },
+  fresco:       { icon: "❄️", dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
+  congelado:    { icon: "🧊", dark: "border-sky-500/40 bg-sky-500/10 text-sky-300",          light: "border-sky-300 bg-sky-50 text-sky-700",          warm: "border-sky-400 bg-sky-100 text-sky-800" },
+  por_kg:       { icon: "⚖️", dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
 
   // Verdulería
-  organico:        { icon: "🌿", text: "Orgánico",           dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
-  de_estacion:     { icon: "🍂", text: "De estación",        dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
-  por_atado:       { icon: "🌾", text: "Por atado",          dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",      light: "border-lime-300 bg-lime-50 text-lime-700",      warm: "border-lime-400 bg-lime-100 text-lime-800" },
-  oferta_del_dia:  { icon: "🔖", text: "Oferta del día",     dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
+  organico:        { icon: "🌿", dark: "border-green-500/40 bg-green-500/10 text-green-300",   light: "border-green-300 bg-green-50 text-green-700",   warm: "border-green-400 bg-green-100 text-green-800" },
+  de_estacion:     { icon: "🍂", dark: "border-amber-500/40 bg-amber-500/10 text-amber-300",   light: "border-amber-300 bg-amber-50 text-amber-700",   warm: "border-amber-400 bg-amber-100 text-amber-800" },
+  por_atado:       { icon: "🌾", dark: "border-lime-500/40 bg-lime-500/10 text-lime-300",      light: "border-lime-300 bg-lime-50 text-lime-700",      warm: "border-lime-400 bg-lime-100 text-lime-800" },
+  oferta_del_dia:  { icon: "🔖", dark: "border-red-500/40 bg-red-500/10 text-red-300",         light: "border-red-300 bg-red-50 text-red-700",         warm: "border-red-400 bg-red-100 text-red-800" },
 
   // Fiambrería
-  importado:    { icon: "🌍", text: "Importado",            dark: "border-blue-500/40 bg-blue-500/10 text-blue-300",       light: "border-blue-300 bg-blue-50 text-blue-700",       warm: "border-blue-400 bg-blue-100 text-blue-800" },
-  light:        { icon: "🪶", text: "Light",                dark: "border-teal-500/40 bg-teal-500/10 text-teal-300",       light: "border-teal-300 bg-teal-50 text-teal-700",       warm: "border-teal-400 bg-teal-100 text-teal-800" },
-  por_100g:     { icon: "⚖️", text: "Por 100g",             dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
+  importado:    { icon: "🌍", dark: "border-blue-500/40 bg-blue-500/10 text-blue-300",       light: "border-blue-300 bg-blue-50 text-blue-700",       warm: "border-blue-400 bg-blue-100 text-blue-800" },
+  light:        { icon: "🪶", dark: "border-teal-500/40 bg-teal-500/10 text-teal-300",       light: "border-teal-300 bg-teal-50 text-teal-700",       warm: "border-teal-400 bg-teal-100 text-teal-800" },
+  por_100g:     { icon: "⚖️", dark: "border-slate-500/40 bg-slate-500/10 text-slate-300",    light: "border-slate-300 bg-slate-50 text-slate-700",    warm: "border-stone-400 bg-stone-100 text-stone-800" },
 
   // Heladería
-  sin_azucar:   { icon: "🚫", text: "Sin azúcar",           dark: "border-purple-500/40 bg-purple-500/10 text-purple-300", light: "border-purple-300 bg-purple-50 text-purple-700", warm: "border-purple-400 bg-purple-100 text-purple-800" },
-  cremoso:      { icon: "🍦", text: "Cremoso",              dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
-  frutal:       { icon: "🍓", text: "Frutal",               dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
-  al_agua:      { icon: "💧", text: "Al agua",              dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
+  sin_azucar:   { icon: "🚫", dark: "border-purple-500/40 bg-purple-500/10 text-purple-300", light: "border-purple-300 bg-purple-50 text-purple-700", warm: "border-purple-400 bg-purple-100 text-purple-800" },
+  cremoso:      { icon: "🍦", dark: "border-pink-500/40 bg-pink-500/10 text-pink-300",       light: "border-pink-300 bg-pink-50 text-pink-700",       warm: "border-pink-400 bg-pink-100 text-pink-800" },
+  frutal:       { icon: "🍓", dark: "border-red-500/40 bg-red-500/10 text-red-300",          light: "border-red-300 bg-red-50 text-red-700",          warm: "border-red-400 bg-red-100 text-red-800" },
+  al_agua:      { icon: "💧", dark: "border-cyan-500/40 bg-cyan-500/10 text-cyan-300",       light: "border-cyan-300 bg-cyan-50 text-cyan-700",       warm: "border-cyan-400 bg-cyan-100 text-cyan-800" },
 };
 
 function LabelBadge({ lbl, theme, size = "sm" }: { lbl: string; theme: Theme; size?: "sm" | "md" }) {
+  const { t } = useTranslation();
   const def = LABEL_STYLES[lbl];
   const style = def
     ? def[theme] ?? def.dark
@@ -658,7 +664,7 @@ function LabelBadge({ lbl, theme, size = "sm" }: { lbl: string; theme: Theme; si
   const px = size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-xs";
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border font-semibold ${px} ${style}`}>
-      {def ? `${def.icon} ${def.text}` : lbl}
+      {def ? `${def.icon} ${t(`menu.label_${lbl}`)}` : lbl}
     </span>
   );
 }
@@ -690,6 +696,7 @@ function ProductRow({
   promo?: MenuPromotion;
   cartEnabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
   const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
   const rawPrice = p.price != null ? Number(p.price) : null;
@@ -746,7 +753,7 @@ function ProductRow({
           <div className="space-y-1">
             {p.isOnSale && (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold bg-red-500 text-white shadow-sm">
-                🔥 Oferta
+                {t("menu.on_sale_badge")}
               </span>
             )}
             <p className="font-bold text-sm sm:text-base leading-snug">{p.name}</p>
@@ -765,7 +772,7 @@ function ProductRow({
                   : theme === "light" ? "border-gray-300 bg-gray-100 text-gray-500"
                   : "border-stone-300 bg-stone-100 text-stone-600"
                 }`}>
-                  +{p.labels!.length - 2} más
+                  +{p.labels!.length - 2} {t("menu.more_suffix")}
                 </span>
               )}
             </div>
@@ -781,7 +788,7 @@ function ProductRow({
                 : "text-amber-700 hover:text-amber-900"
               }`}
             >
-              Ver detalle →
+              {t("menu.view_detail")} →
             </button>
           )}
 
@@ -824,7 +831,7 @@ function ProductRow({
           <button
             onClick={onViewDetail}
             className="w-28 sm:w-36 shrink-0 focus:outline-none relative overflow-hidden"
-            aria-label={`Ver detalle de ${p.name}`}
+            aria-label={t("menu.view_detail_aria", { name: p.name })}
           >
             {imgSrc ? (
               <img
@@ -867,6 +874,7 @@ function ProductDetailModal({
   currencySymbol: string;
   imageMode?: "auto" | "all" | "none";
 }) {
+  const { t } = useTranslation();
   const imgSrc = resolveMediaUrl(p.imageUrl);
   const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
   const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
@@ -912,7 +920,7 @@ function ProductDetailModal({
             <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/50 to-transparent sm:hidden" />
             {p.isOnSale && (
               <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
-                🔥 Oferta
+                {t("menu.on_sale_badge")}
               </span>
             )}
             {/* Close button on image */}
@@ -935,7 +943,7 @@ function ProductDetailModal({
             <div className="flex items-center justify-between px-5 pt-4 shrink-0">
               {p.isOnSale ? (
                 <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white">
-                  🔥 Oferta
+                  {t("menu.on_sale_badge")}
                 </span>
               ) : <span />}
               <button onClick={onClose} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${closeBtnCls}`}>
@@ -969,7 +977,7 @@ function ProductDetailModal({
               <div className="flex flex-wrap gap-1.5">
                 {p.deliveryModes!.map((mode) => (
                   <span key={mode} className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium border ${modeBadge}`}>
-                    {mode === "DELIVERY" ? "🚗 Envío a domicilio" : mode === "PICKUP" ? "🏃 Retiro en local" : "🍽️ Consumir en local"}
+                    {mode === "DELIVERY" ? t("menu.delivery_home") : mode === "PICKUP" ? t("menu.delivery_pickup") : t("menu.delivery_dinein")}
                   </span>
                 ))}
               </div>
@@ -988,7 +996,7 @@ function ProductDetailModal({
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
                   </svg>
-                  Agregar
+                  {t("menu.add")}
                 </button>
               </>
             ) : (
@@ -1002,7 +1010,7 @@ function ProductDetailModal({
                   onClick={onClose}
                   className={`text-xs font-semibold px-4 py-2 rounded-xl border ${isLight ? "border-gray-300 text-gray-600 hover:bg-gray-50" : isWarm ? "border-amber-300 text-amber-800 hover:bg-amber-100" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}
                 >
-                  Listo
+                  {t("menu.done")}
                 </button>
               </>
             )}
@@ -1033,6 +1041,7 @@ function ConfigureProductModal({
   theme: Theme;
   currencySymbol: string;
 }) {
+  const { t } = useTranslation();
   const unit = ((product as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
   const allowFlavors = !!(product as any).allowFlavorSelection;
   const maxFlavors = Math.max(1, Number((product as any).maxFlavors ?? 1));
@@ -1044,6 +1053,8 @@ function ConfigureProductModal({
     return f.category ? allowedCats.includes(f.category) : false;
   });
 
+  const docLabel = t("menu.unit_doz");
+
   const presets =
     unit === "UNIT"
       ? [{ label: "1", value: 1 }, { label: "2", value: 2 }, { label: "3", value: 3 }, { label: "5", value: 5 }]
@@ -1051,7 +1062,7 @@ function ConfigureProductModal({
         ? [{ label: "¼ kg", value: 0.25 }, { label: "½ kg", value: 0.5 }, { label: "1 kg", value: 1 }, { label: "1½ kg", value: 1.5 }, { label: "2 kg", value: 2 }]
         : unit === "G100"
           ? [{ label: "100g", value: 1 }, { label: "200g", value: 2 }, { label: "300g", value: 3 }, { label: "500g", value: 5 }]
-          : [{ label: "½ doc", value: 0.5 }, { label: "1 doc", value: 1 }, { label: "2 doc", value: 2 }];
+          : [{ label: `½ ${docLabel}`, value: 0.5 }, { label: `1 ${docLabel}`, value: 1 }, { label: `2 ${docLabel}`, value: 2 }];
 
   const step = unit === "KG" ? 0.05 : unit === "G100" ? 0.5 : unit === "DOCENA" ? 0.5 : 1;
   const min = step;
@@ -1087,7 +1098,7 @@ function ConfigureProductModal({
     if (unit === "UNIT") return String(q);
     if (unit === "KG") return q < 1 ? `${Math.round(q * 1000)}g` : `${q.toLocaleString("es-AR", { maximumFractionDigits: 2 })} kg`;
     if (unit === "G100") return `${Math.round(q * 100)}g`;
-    return q === 0.5 ? "½ doc" : `${q} doc`;
+    return q === 0.5 ? `½ ${docLabel}` : `${q} ${docLabel}`;
   }
 
   const unitPrice = product.price != null ? Number(product.price) : 0;
@@ -1164,7 +1175,7 @@ function ConfigureProductModal({
 
           {/* Quantity section */}
           <div className={`px-5 py-4 border-b ${borderCol}`}>
-            <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${textMuted}`}>Cantidad</p>
+            <p className={`text-xs font-bold uppercase tracking-widest mb-3 ${textMuted}`}>{t("menu.quantity_label")}</p>
             <div className="flex flex-wrap gap-2 mb-3">
               {presets.map(({ label, value }) => {
                 const active = Math.abs(qty - value) < 0.001;
@@ -1210,21 +1221,21 @@ function ConfigureProductModal({
               {/* Section header */}
               <div className={`flex items-start justify-between px-5 py-3.5 border-b ${borderCol}`}>
                 <div>
-                  <p className="font-extrabold text-base">Elegí {maxFlavors === 1 ? "1 Sabor" : `${maxFlavors} Sabores`}</p>
+                  <p className="font-extrabold text-base">{maxFlavors === 1 ? t("menu.choose_flavor_one") : t("menu.choose_flavors_n", { n: maxFlavors })}</p>
                   <p className={`text-xs mt-0.5 ${textMuted}`}>
-                    {selectedFlavors.length}/{maxFlavors} seleccionados
+                    {t("menu.flavors_selected", { count: selectedFlavors.length, max: maxFlavors })}
                   </p>
                 </div>
                 {flavorsRequired && (
                   <span className="rounded-full bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 shrink-0 mt-0.5">
-                    Obligatorio
+                    {t("menu.required")}
                   </span>
                 )}
               </div>
 
               {/* Flavor rows */}
               {applicableFlavors.length === 0 ? (
-                <p className={`px-5 py-4 text-sm ${textMuted}`}>El comercio aún no cargó sabores para este producto.</p>
+                <p className={`px-5 py-4 text-sm ${textMuted}`}>{t("menu.no_flavors_loaded")}</p>
               ) : (
                 <div>
                   {applicableFlavors.map((f, idx) => {
@@ -1279,7 +1290,7 @@ function ConfigureProductModal({
                   <p className={`text-xs font-bold mb-2 ${textMuted}`}>
                     {g.name}
                     {g.required && <span className="ml-1 text-red-400">*</span>}
-                    {g.multiSelect && <span className="ml-1 opacity-50">(podés elegir varios)</span>}
+                    {g.multiSelect && <span className="ml-1 opacity-50">{t("menu.multi_select_hint")}</span>}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {g.options.map((opt) => {
@@ -1306,7 +1317,7 @@ function ConfigureProductModal({
         {/* ── Footer: subtotal + add button ── */}
         <div className={`px-5 py-4 border-t ${borderCol} flex items-center justify-between gap-3 shrink-0`}>
           <div>
-            <p className={`text-xs ${textMuted}`}>Subtotal</p>
+            <p className={`text-xs ${textMuted}`}>{t("menu.subtotal")}</p>
             <p className="text-lg font-extrabold tabular-nums">{currencySymbol}{subtotal.toLocaleString("es-AR")}</p>
           </div>
           <button
@@ -1314,7 +1325,7 @@ function ConfigureProductModal({
             disabled={!canConfirm || qty < min}
             className="rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
           >
-            Agregar al carrito
+            {t("menu.add_to_cart")}
           </button>
         </div>
       </div>
@@ -1343,6 +1354,7 @@ export default function PublicMenuClient({
   promotions?: MenuPromotion[];
   variantGroups?: MenuVariantGroup[];
 }) {
+  const { t: tr } = useTranslation();
   const tracked = useRef(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -1947,7 +1959,7 @@ export default function PublicMenuClient({
               {businessInfo.website && (
                 <a href={businessInfo.website!.startsWith("http") ? businessInfo.website! : `https://${businessInfo.website}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white/10 hover:bg-white/20 transition-colors">
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
-                  Sitio web
+                  {tr("menu.website")}
                 </a>
               )}
             </div>
@@ -1966,18 +1978,18 @@ export default function PublicMenuClient({
                 style={customSecondary ? { backgroundColor: secondaryColor, color: secondaryTextColor } : undefined}
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                Pedir por WhatsApp
+                {tr("menu.order_whatsapp")}
               </a>
             )}
 
             <button onClick={() => setAll(!allOpen)} className={`inline-flex items-center justify-center rounded-xl border px-4 py-2 text-sm ${t.button} transition-colors`}>
-              {allOpen ? "Contraer todo" : "Expandir todo"}
+              {allOpen ? tr("menu.collapse_all") : tr("menu.expand_all")}
             </button>
 
             <div className="flex gap-1">
               {([
-                { th: "dark" as const, icon: "🌙", label: "Oscuro" },
-                { th: "light" as const, icon: "☀️", label: "Claro" },
+                { th: "dark" as const, icon: "🌙", label: tr("menu.theme_dark") },
+                { th: "light" as const, icon: "☀️", label: tr("menu.theme_light") },
               ]).map(({ th, icon, label }) => (
                 <button
                   key={th}
@@ -1991,7 +2003,7 @@ export default function PublicMenuClient({
                 onClick={() => setCustomAll((s) => !s)}
                 className={`flex items-center gap-1 px-4 py-2 rounded-xl border text-sm font-medium transition-colors ${customAll ? "bg-indigo-600/20 border-indigo-500/50 text-indigo-400" : t.button}`}
               >
-                🎨 Personalizado
+                🎨 {tr("menu.theme_custom")}
               </button>
             </div>
           </div>
@@ -2001,7 +2013,7 @@ export default function PublicMenuClient({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar productos..."
+            placeholder={tr("menu.search_placeholder")}
             className={`w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-emerald-500/50 ${t.input}`}
           />
 
@@ -2019,7 +2031,7 @@ export default function PublicMenuClient({
                       : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                   }`}
                 >
-                  🔥 En oferta
+                  {tr("menu.filter_on_sale")}
                 </button>
               )}
               {hasFeatured && (
@@ -2033,7 +2045,7 @@ export default function PublicMenuClient({
                       : "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                   }`}
                 >
-                  ⭐ Destacados
+                  {tr("menu.filter_featured")}
                 </button>
               )}
               {allLabels.map((lbl) => (
@@ -2060,7 +2072,7 @@ export default function PublicMenuClient({
                     : "border-amber-300 bg-amber-100 text-amber-700 hover:text-amber-900"
                   }`}
                 >
-                  ✕ Limpiar
+                  {tr("menu.clear_filters")}
                 </button>
               )}
             </div>
@@ -2116,7 +2128,7 @@ export default function PublicMenuClient({
                   onClick={goToUngrouped}
                   className={`shrink-0 border px-5 py-2.5 text-base font-semibold rounded-full whitespace-nowrap transition-colors duration-200 ${t.button}`}
                 >
-                  Otros
+                  {tr("menu.others")}
                 </button>
               )}
             </div>
@@ -2131,10 +2143,10 @@ export default function PublicMenuClient({
           <div className={`rounded-2xl border p-8 text-center ${t.card}`}>
             <p className="text-sm opacity-70">
               {searchQuery && activeFilters.size > 0
-                ? `No se encontraron productos con "${searchQuery}" y los filtros activos.`
+                ? tr("menu.no_results_search_and_filters", { query: searchQuery })
                 : searchQuery
-                ? `No se encontraron productos con "${searchQuery}".`
-                : "No hay productos que coincidan con los filtros activos."}
+                ? tr("menu.no_results_search", { query: searchQuery })
+                : tr("menu.no_results_filters")}
             </p>
           </div>
         )}
@@ -2167,7 +2179,7 @@ export default function PublicMenuClient({
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>
-                      {sc.categories.length} {sc.categories.length === 1 ? "categoría" : "categorías"}
+                      {sc.categories.length} {sc.categories.length === 1 ? tr("menu.category_singular") : tr("menu.category_plural")}
                     </span>
                     <svg className={`w-5 h-5 transition-transform ${scIsOpen ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -2220,7 +2232,7 @@ export default function PublicMenuClient({
                                 <>
                                   {cat.sections && cat.sections.length > 0 && (
                                     <div className={`px-5 py-3.5 border-b border-t border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
-                                      <h4 className="text-base font-bold">Sin subcategoría</h4>
+                                      <h4 className="text-base font-bold">{tr("menu.no_subcategory")}</h4>
                                     </div>
                                   )}
                                   <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
@@ -2244,7 +2256,7 @@ export default function PublicMenuClient({
           {filteredUngrouped.length > 0 && (
             <section id="cat-ungrouped" className={`scroll-mt-14 rounded-2xl border overflow-hidden ${t.card}`} style={customCard ? { backgroundColor: cardColor, color: cardTextColor, borderColor: cardColor } : undefined}>
               <button onClick={() => toggleCat(-1)} className={`w-full flex items-center justify-between px-5 py-4 border-b transition-colors ${theme === "dark" ? "border-slate-700/60 hover:bg-white/5" : theme === "light" ? "border-gray-200 hover:bg-gray-50" : "border-amber-200 hover:bg-amber-50"}`}>
-                <h2 className="text-xl font-bold">Otros</h2>
+                <h2 className="text-xl font-bold">{tr("menu.others")}</h2>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className={`text-xs ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`}>{filteredUngrouped.length}</span>
                   <svg className={`w-4 h-4 transition-transform ${open[-1] !== false ? "rotate-180" : ""} ${theme === "dark" ? "text-slate-500" : theme === "light" ? "text-gray-400" : "text-amber-600"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2310,7 +2322,7 @@ export default function PublicMenuClient({
                       <>
                         {cat.sections && cat.sections.length > 0 && (
                           <div className={`px-5 py-3.5 border-b border-t border-l-4 border-l-emerald-500/60 ${t.sectionHeader}`}>
-                            <h3 className="text-base font-bold">Sin subcategoría</h3>
+                            <h3 className="text-base font-bold">{tr("menu.no_subcategory")}</h3>
                           </div>
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
@@ -2331,25 +2343,25 @@ export default function PublicMenuClient({
         <footer className={`mt-10 border-t pt-6 text-sm opacity-80 ${t.footer}`}>
           {businessInfo.hours && (
             <div className="mb-6">
-              <div className="font-semibold mb-3 text-base">🕐 Horarios de atención</div>
+              <div className="font-semibold mb-3 text-base">{tr("menu.hours_title")}</div>
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm opacity-85">
                 {[
-                  { key: "monday", label: "Lunes" }, { key: "tuesday", label: "Martes" },
-                  { key: "wednesday", label: "Miércoles" }, { key: "thursday", label: "Jueves" },
-                  { key: "friday", label: "Viernes" }, { key: "saturday", label: "Sábado" },
-                  { key: "sunday", label: "Domingo" },
-                ].map(({ key, label }) => {
+                  { key: "monday", labelKey: "common.days.monday" }, { key: "tuesday", labelKey: "common.days.tuesday" },
+                  { key: "wednesday", labelKey: "common.days.wednesday" }, { key: "thursday", labelKey: "common.days.thursday" },
+                  { key: "friday", labelKey: "common.days.friday" }, { key: "saturday", labelKey: "common.days.saturday" },
+                  { key: "sunday", labelKey: "common.days.sunday" },
+                ].map(({ key, labelKey }) => {
                   const hours = (businessInfo.hours as any)[key];
                   let hoursLabel: string;
-                  if (typeof hours === "string") { hoursLabel = hours || "Cerrado"; }
+                  if (typeof hours === "string") { hoursLabel = hours || tr("menu.closed"); }
                   else if (hours && typeof hours === "object" && "open" in hours) {
-                    if (!(hours as any).open) { hoursLabel = "Cerrado"; }
-                    else { const ranges = (hours as any).ranges as Array<{ from: string; to: string }>; hoursLabel = ranges?.length ? ranges.map((r) => `${r.from} - ${r.to}`).join(" / ") : "Abierto"; }
-                  } else if (Array.isArray(hours)) { hoursLabel = hours.length ? hours.join(" - ") : "Cerrado"; }
-                  else { hoursLabel = "Cerrado"; }
+                    if (!(hours as any).open) { hoursLabel = tr("menu.closed"); }
+                    else { const ranges = (hours as any).ranges as Array<{ from: string; to: string }>; hoursLabel = ranges?.length ? ranges.map((r) => `${r.from} - ${r.to}`).join(" / ") : tr("menu.open_label"); }
+                  } else if (Array.isArray(hours)) { hoursLabel = hours.length ? hours.join(" - ") : tr("menu.closed"); }
+                  else { hoursLabel = tr("menu.closed"); }
                   return (
                     <div key={key}>
-                      <div className="font-medium">{label}</div>
+                      <div className="font-medium">{tr(labelKey)}</div>
                       <div className="opacity-70">{hoursLabel}</div>
                     </div>
                   );
@@ -2364,7 +2376,7 @@ export default function PublicMenuClient({
             if (!srcMatch) return null;
             return (
               <div className="mb-6">
-                <div className="font-semibold mb-3 text-base">📍 Ubicación</div>
+                <div className="font-semibold mb-3 text-base">{tr("menu.location_title")}</div>
                 <div className="rounded-xl overflow-hidden border border-white/10">
                   <iframe src={srcMatch[1]} width="100%" height="260" style={{ border: 0 }} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
                 </div>
@@ -2374,7 +2386,7 @@ export default function PublicMenuClient({
 
           {(businessInfo.cbu || businessInfo.alias) && (
             <div className="mb-6">
-              <div className="font-semibold mb-3 text-base">🏦 Datos para transferencia</div>
+              <div className="font-semibold mb-3 text-base">{tr("menu.transfer_title")}</div>
               <div className="space-y-2 text-sm opacity-85">
                 {businessInfo.cbu && <div className="flex flex-col gap-0.5"><span className="text-xs opacity-60 uppercase tracking-wide">CBU</span><span className="font-mono tracking-wider">{businessInfo.cbu}</span></div>}
                 {businessInfo.alias && <div className="flex flex-col gap-0.5"><span className="text-xs opacity-60 uppercase tracking-wide">Alias</span><span className="font-mono">{businessInfo.alias}</span></div>}
@@ -2387,7 +2399,7 @@ export default function PublicMenuClient({
           )}
 
           <p className="mt-6 text-xs text-center opacity-40">
-            Hecho con{" "}
+            {tr("menu.made_with")}{" "}
             <a href="https://nuviostudio.com/" target="_blank" rel="noreferrer" className="underline hover:opacity-70">Nuvio</a>
             {" "}· <span className="font-mono">/m/{slug}</span>
           </p>
@@ -2430,9 +2442,9 @@ export default function PublicMenuClient({
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
         </svg>
         {cartCount > 0 ? (
-          <span>{cartCount} {cartCount === 1 ? "producto" : "productos"}</span>
+          <span>{cartCount} {cartCount === 1 ? tr("menu.product_singular") : tr("menu.product_plural")}</span>
         ) : (
-          <span>Ver pedido</span>
+          <span>{tr("menu.view_order")}</span>
         )}
       </button>}
     </div>

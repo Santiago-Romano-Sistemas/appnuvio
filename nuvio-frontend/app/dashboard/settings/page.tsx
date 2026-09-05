@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 
 import { getMyBusiness, updateMyBusiness, changePassword } from "@/lib/api";
 import { notify } from "@/lib/notify";
+import { useTranslation } from "@/context/LanguageContext";
 
 // ── Monedas ──────────────────────────────────────────────────────────────────
 export const CURRENCIES = [
@@ -39,6 +40,7 @@ type StoredUser = { name: string; email: string; role?: string; hasPassword?: bo
 
 export default function AccountSettingsPage() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const [hydrated, setHydrated] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
@@ -115,9 +117,9 @@ export default function AccountSettingsPage() {
       await updateMyBusiness({
         menuConfig: { ...menuConfigRest, currency, reviewsEnabled },
       } as any);
-      notify.success("Guardado ✅");
+      notify.success(t("common.save") + " ✅");
     } catch (e: any) {
-      notify.error(e?.message || "Error guardando");
+      notify.error(e?.message || t("common.error"));
     } finally {
       setSaving(false);
     }
@@ -125,21 +127,21 @@ export default function AccountSettingsPage() {
 
   async function handleChangePassword() {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      notify.error("Completá todos los campos");
+      notify.error(t("account.complete_fields"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      notify.error("Las contraseñas nuevas no coinciden");
+      notify.error(t("account.passwords_not_match"));
       return;
     }
     if (newPassword.length < 6) {
-      notify.error("La nueva contraseña debe tener al menos 6 caracteres");
+      notify.error(t("account.password_min_6"));
       return;
     }
     setSavingPassword(true);
     try {
       const res = await changePassword(currentPassword, newPassword, confirmPassword);
-      notify.success(res.message);
+      notify.success(res.message || t("common.success"));
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -160,8 +162,8 @@ export default function AccountSettingsPage() {
   return (
     <PageShell>
       <PageHeader
-        title="Configuración de Cuenta"
-        subtitle="Datos de tu cuenta, preferencias y seguridad"
+        title={t("account.title")}
+        subtitle={t("account.subtitle")}
         user={user}
         onLogout={handleLogout}
       />
@@ -169,43 +171,43 @@ export default function AccountSettingsPage() {
       <main className="space-y-6">
         <div className="flex items-center justify-between gap-3">
           <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
-            🏠 Volver al Dashboard
+            {t("common.back_dashboard")}
           </Link>
           <Link href="/dashboard/settings/menu" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
-            🎨 Ir a Configurar el Menú
+            {t("account.go_menu_settings")}
           </Link>
         </div>
 
         {/* Info de la cuenta */}
         <Card>
-          <h2 className="text-sm font-semibold text-slate-100 mb-4">Información de la Cuenta</h2>
+          <h2 className="text-sm font-semibold text-slate-100 mb-4">{t("account.info_title")}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Nombre</label>
+              <label className="block text-xs text-slate-400 mb-1">{t("account.name_label")}</label>
               <div className="rounded-lg bg-slate-800/50 border border-slate-700 px-3 py-2 text-sm text-slate-200">
                 {user.name}
               </div>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Email</label>
+              <label className="block text-xs text-slate-400 mb-1">{t("account.email_label")}</label>
               <div className="rounded-lg bg-slate-800/50 border border-slate-700 px-3 py-2 text-sm text-slate-200">
                 {user.email}
               </div>
             </div>
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Usás tu email para iniciar sesión. La clave por defecto es <span className="font-mono">123456</span> si nunca la cambiaste.
+            {t("account.login_hint", { code: "123456" })}
           </p>
         </Card>
 
         {/* Preferencias */}
         {!loading && (
           <Card>
-            <h2 className="text-sm font-semibold text-slate-100 mb-4">Preferencias</h2>
+            <h2 className="text-sm font-semibold text-slate-100 mb-4">{t("account.preferences_title")}</h2>
 
             <div className="space-y-5">
               <div>
-                <label className="block text-sm text-slate-300 mb-1">Moneda de referencia</label>
+                <label className="block text-sm text-slate-300 mb-1">{t("account.currency_label")}</label>
                 <select
                   value={currency}
                   onChange={(e) => setCurrency(e.target.value)}
@@ -216,15 +218,15 @@ export default function AccountSettingsPage() {
                   ))}
                 </select>
                 <p className="mt-1 text-xs text-slate-500">
-                  Símbolo que aparece en los precios del menú público.
+                  {t("account.currency_hint")}
                 </p>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
                 <div>
-                  <div className="text-sm font-medium text-slate-100">Reseñas en el menú</div>
+                  <div className="text-sm font-medium text-slate-100">{t("account.reviews_label")}</div>
                   <div className="text-xs text-slate-400 mt-0.5">
-                    Permitir que los clientes dejen reseñas en tu menú público.
+                    {t("account.reviews_hint")}
                   </div>
                 </div>
                 <button
@@ -249,7 +251,7 @@ export default function AccountSettingsPage() {
                 disabled={saving}
                 className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-6 py-2 text-sm font-medium text-white"
               >
-                {saving ? "Guardando..." : "Guardar preferencias"}
+                {saving ? t("common.saving") : t("account.save_preferences")}
               </button>
             </div>
           </Card>
@@ -257,7 +259,7 @@ export default function AccountSettingsPage() {
 
         {/* Cambiar contraseña */}
         <Card>
-          <h2 className="text-sm font-semibold text-slate-100 mb-1">Cambiar contraseña</h2>
+          <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("account.password_title")}</h2>
           {user?.hasPassword === false ? (
             <div className="flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-3 text-sm text-slate-400">
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -266,21 +268,21 @@ export default function AccountSettingsPage() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
               </svg>
-              Cuenta de Google — la contraseña es administrada por Google.
+              {t("account.google_account")}
             </div>
           ) : (
           <>
           <p className="text-xs text-slate-400 mb-4">
-            Ingresá tu contraseña actual y luego la nueva dos veces para confirmar.
+            {t("account.password_hint")}
           </p>
 
           <div className="space-y-3">
             {(
               [
-                { label: "Contraseña actual", value: currentPassword, setter: setCurrentPassword, show: showCurrent, toggle: () => setShowCurrent((v) => !v), placeholder: "••••••••" },
-                { label: "Nueva contraseña", value: newPassword, setter: setNewPassword, show: showNew, toggle: () => setShowNew((v) => !v), placeholder: "Mínimo 6 caracteres" },
-                { label: "Confirmar nueva contraseña", value: confirmPassword, setter: setConfirmPassword, show: showConfirm, toggle: () => setShowConfirm((v) => !v), placeholder: "Repetí la nueva contraseña" },
-              ] as const
+                { label: t("account.current_password"), value: currentPassword, setter: setCurrentPassword, show: showCurrent, toggle: () => setShowCurrent((v) => !v), placeholder: "••••••••" },
+                { label: t("account.new_password"), value: newPassword, setter: setNewPassword, show: showNew, toggle: () => setShowNew((v) => !v), placeholder: t("reset.min_6") },
+                { label: t("account.confirm_new_password"), value: confirmPassword, setter: setConfirmPassword, show: showConfirm, toggle: () => setShowConfirm((v) => !v), placeholder: t("account.repeat_password") },
+              ]
             ).map(({ label, value, setter, show, toggle, placeholder }) => (
               <div key={label}>
                 <label className="block text-sm text-slate-300 mb-1">{label}</label>
@@ -320,7 +322,7 @@ export default function AccountSettingsPage() {
               disabled={savingPassword}
               className="rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-60 px-5 py-2 text-sm font-medium text-white border border-slate-600"
             >
-              {savingPassword ? "Guardando..." : "Cambiar contraseña"}
+              {savingPassword ? t("common.saving") : t("account.change_password_btn")}
             </button>
           </div>
         </>

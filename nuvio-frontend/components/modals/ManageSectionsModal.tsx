@@ -11,6 +11,7 @@ import {
   type Section,
 } from "@/lib/api";
 import { SortableList } from "@/components/ui/SortableList";
+import { useTranslation } from "@/context/LanguageContext";
 
 type Props = {
   categoryId: number;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose, allCategories = [] }: Props) {
+  const { t } = useTranslation();
   const [sections, setSections] = useState<Section[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -47,7 +49,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
       const data = await listSections(categoryId);
       setSections(data);
     } catch (err: any) {
-      notify.error(err.message || "Error cargando secciones");
+      notify.error(err.message || t("sections.load_error"));
     } finally {
       setLoading(false);
     }
@@ -55,7 +57,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
 
   async function handleCreate() {
     if (!newName.trim()) {
-      notify.error("El nombre es obligatorio");
+      notify.error(t("sections.name_required"));
       return;
     }
 
@@ -67,10 +69,10 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
       });
       setNewName("");
       setNewSortOrder("0");
-      notify.success("Subcategoría creada ✅");
+      notify.success(t("sections.created_success"));
       await loadSections();
     } catch (err: any) {
-      notify.error(err.message || "Error creando sección");
+      notify.error(err.message || t("sections.create_error"));
     } finally {
       setLoading(false);
     }
@@ -84,25 +86,25 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
         sortOrder: Number(editSortOrder) || 0,
       });
       setEditingId(null);
-      notify.success("Subcategoría actualizada ✅");
+      notify.success(t("sections.updated_success"));
       await loadSections();
     } catch (err: any) {
-      notify.error(err.message || "Error actualizando sección");
+      notify.error(err.message || t("sections.update_error"));
     } finally {
       setLoading(false);
     }
   }
 
   async function handleDelete(sectionId: number) {
-    if (!confirm("¿Eliminar esta sección? Los productos quedarán sin sección.")) return;
+    if (!confirm(t("sections.delete_confirm"))) return;
 
     try {
       setLoading(true);
       await deleteSection(sectionId);
-      notify.success("Subcategoría eliminada ✅");
+      notify.success(t("sections.deleted_success"));
       await loadSections();
     } catch (err: any) {
-      notify.error(err.message || "Error eliminando sección");
+      notify.error(err.message || t("sections.delete_error"));
     } finally {
       setLoading(false);
     }
@@ -123,10 +125,10 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
   async function quickMoveSection(sectionId: number, newCategoryId: string) {
     try {
       await updateSection(sectionId, { categoryId: Number(newCategoryId) });
-      notify.success("Subcategoría movida ✅");
+      notify.success(t("sections.moved_success"));
       await loadSections();
     } catch (err: any) {
-      notify.error(err.message || "Error al mover la subcategoría");
+      notify.error(err.message || t("sections.move_error"));
     } finally {
       setMovingId(null);
     }
@@ -142,9 +144,9 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
     if (changed.length === 0) return;
     try {
       await Promise.all(normalized.map(s => updateSection(s.id, { sortOrder: s.sortOrder })));
-      notify.success("Orden actualizado ✅");
+      notify.success(t("sections.order_success"));
     } catch (err: any) {
-      notify.error(err.message || "Error al guardar el orden");
+      notify.error(err.message || t("sections.order_error"));
     }
   }
 
@@ -163,8 +165,8 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
         <div className="px-6 py-4 border-b border-slate-700">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-slate-100">Gestionar Subcategorías</h2>
-              <p className="text-sm text-slate-400 mt-1">Categoría: {categoryName}</p>
+              <h2 className="text-xl font-bold text-slate-100">{t("sections.modal_title")}</h2>
+              <p className="text-sm text-slate-400 mt-1">{t("sections.category_prefix", { name: categoryName })}</p>
             </div>
             <button
               onClick={onClose}
@@ -179,20 +181,20 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Crear nueva sección */}
           <div className="bg-slate-800/50 rounded-lg border border-slate-700 p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-200">Nueva Subcategoría</h3>
+            <h3 className="text-sm font-semibold text-slate-200">{t("sections.new_section_title")}</h3>
             <div className="grid grid-cols-12 gap-3">
               <div className="col-span-8">
-                <label className="block text-xs text-slate-400 mb-1">Nombre</label>
+                <label className="block text-xs text-slate-400 mb-1">{t("sections.name_field_label")}</label>
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Ej: Gaseosas"
+                  placeholder={t("sections.name_placeholder")}
                   className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                 />
               </div>
               <div className="col-span-4">
-                <label className="block text-xs text-slate-400 mb-1">Orden</label>
+                <label className="block text-xs text-slate-400 mb-1">{t("sections.order_field_label")}</label>
                 <input
                   type="number"
                   value={newSortOrder}
@@ -206,19 +208,19 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
               disabled={loading || !newName.trim()}
               className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 px-4 py-2 text-sm font-medium text-white"
             >
-              {loading ? "Creando..." : "Crear Subcategoría"}
+              {loading ? t("sections.creating") : t("sections.create_btn")}
             </button>
           </div>
 
           {/* Lista de secciones */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-slate-200">
-              Subcategorías ({sections.length})
+              {t("sections.list_title", { count: sections.length })}
             </h3>
 
             {sections.length === 0 ? (
               <p className="text-sm text-slate-400 text-center py-8">
-                No hay secciones creadas. Creá una para organizar tus productos.
+                {t("sections.empty")}
               </p>
             ) : (
               <SortableList
@@ -258,13 +260,13 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
                             onClick={() => handleUpdate(section.id)}
                             className="flex-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-sm font-medium text-white"
                           >
-                            Guardar
+                            {t("common.save")}
                           </button>
                           <button
                             onClick={cancelEdit}
                             className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                           >
-                            Cancelar
+                            {t("common.cancel")}
                           </button>
                         </div>
                       </div>
@@ -284,11 +286,11 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
                                   : "bg-slate-900 text-slate-300 border border-slate-700"
                               }`}
                             >
-                              {section.isActive ? "ACTIVA" : "INACTIVA"}
+                              {section.isActive ? t("sections.active_badge") : t("sections.inactive_badge")}
                             </span>
                           </div>
                           <div className="text-xs text-slate-400 mt-1">
-                            Orden: {section.sortOrder} · ID: {section.id}
+                            {t("sections.order_id_label", { order: section.sortOrder, id: section.id })}
                           </div>
                         </div>
                         <div className="flex gap-2 flex-wrap justify-end">
@@ -296,7 +298,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
                             onClick={() => startEdit(section)}
                             className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
                           >
-                            Editar
+                            {t("sections.edit")}
                           </button>
                           {allCategories.length > 1 && (
                             movingId === section.id ? (
@@ -316,7 +318,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
                                 onClick={() => setMovingId(section.id)}
                                 className="rounded-lg border border-indigo-800/60 bg-indigo-950/30 px-3 py-1.5 text-sm text-indigo-300 hover:bg-indigo-950/60"
                               >
-                                📂 Mover a...
+                                {t("sections.move_to")}
                               </button>
                             )
                           )}
@@ -324,7 +326,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
                             onClick={() => handleDelete(section.id)}
                             className="rounded-lg border border-red-800 bg-red-950/40 px-3 py-1.5 text-sm text-red-200 hover:bg-red-950/60"
                           >
-                            Eliminar
+                            {t("sections.delete")}
                           </button>
                         </div>
                       </div>
@@ -342,7 +344,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
             onClick={onClose}
             className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
           >
-            Cerrar
+            {t("modal.close")}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function Modal({
   open,
@@ -14,6 +15,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => setMounted(true), []);
@@ -40,7 +42,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* overlay */}
       <button
-        aria-label="Cerrar"
+        aria-label={t("modal.close_aria")}
         onClick={onClose}
         className="absolute inset-0 bg-black/60"
       />
@@ -54,7 +56,7 @@ export function Modal({
               onClick={onClose}
               className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
             >
-              Cerrar
+              {t("modal.close")}
             </button>
           </div>
         )}

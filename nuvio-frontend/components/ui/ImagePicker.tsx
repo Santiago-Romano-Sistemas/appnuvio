@@ -4,13 +4,14 @@ import { useRef, useState, useMemo } from "react";
 import { notify } from "@/lib/notify";
 import { uploadImage } from "@/lib/upload";
 import { resolveMediaUrl } from "@/lib/media";
+import { useTranslation } from "@/context/LanguageContext";
 
 const MAX_SIZE_MB = 6;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 const TARGET_MAX_PX = 1200; // max width or height after resize
 const JPEG_QUALITY = 0.82;
 
-async function compressImage(file: File): Promise<File> {
+async function compressImage(file: File, readErrorMsg: string): Promise<File> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -41,7 +42,7 @@ async function compressImage(file: File): Promise<File> {
         JPEG_QUALITY
       );
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la imagen")); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(readErrorMsg)); };
     img.src = url;
   });
 }
@@ -57,6 +58,7 @@ export function ImagePicker({
   onChange: (next: string) => void;
   hint?: string;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState<"idle" | "compressing" | "uploading">("idle");
@@ -66,7 +68,7 @@ export function ImagePicker({
   async function onPickFile(file: File) {
     if (file.size > MAX_SIZE_BYTES) {
       const mb = (file.size / 1024 / 1024).toFixed(1);
-      notify.error(`La imagen pesa ${mb} MB. Máximo permitido: ${MAX_SIZE_MB} MB.`);
+      notify.error(t("image_picker.size_error", { mb, max: MAX_SIZE_MB }));
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
@@ -78,15 +80,15 @@ export function ImagePicker({
       // Compress if >300KB or dimensions might be large
       if (file.size > 300 * 1024) {
         setProgress("compressing");
-        fileToUpload = await compressImage(file);
+        fileToUpload = await compressImage(file, t("image_picker.read_error"));
       }
 
       setProgress("uploading");
       const url = await uploadImage(fileToUpload);
       onChange(url);
-      notify.success("Imagen subida ✅");
+      notify.success(t("media.image_uploaded"));
     } catch (e: any) {
-      notify.error(e?.message || "No se pudo subir la imagen.");
+      notify.error(e?.message || t("media.image_upload_error"));
     } finally {
       setLoading(false);
       setProgress("idle");
@@ -95,9 +97,9 @@ export function ImagePicker({
   }
 
   const progressLabel =
-    progress === "compressing" ? "Optimizando..." :
-    progress === "uploading" ? "Subiendo..." :
-    "Subir imagen";
+    progress === "compressing" ? t("image_picker.optimizing") :
+    progress === "uploading" ? t("image_picker.uploading") :
+    t("media.upload_image_btn");
 
   return (
     <div className="space-y-2">
@@ -107,7 +109,7 @@ export function ImagePicker({
         {previewSrc ? (
           <img
             src={previewSrc}
-            alt="imagen"
+            alt={t("image_picker.alt")}
             className="h-14 w-14 rounded-lg object-cover border border-slate-800"
           />
         ) : (
@@ -129,7 +131,7 @@ export function ImagePicker({
                 </svg>
                 {progressLabel}
               </span>
-            ) : "Subir imagen"}
+            ) : t("media.upload_image_btn")}
           </button>
 
           <button
@@ -138,13 +140,13 @@ export function ImagePicker({
             disabled={loading || !value}
             className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-60"
           >
-            Quitar
+            {t("image_picker.remove")}
           </button>
         </div>
       </div>
 
       <p className="text-xs text-slate-500">
-        {hint ?? `Máx. ${MAX_SIZE_MB} MB. Las imágenes se optimizan automáticamente antes de subir.`}
+        {hint ?? t("image_picker.default_hint", { max: MAX_SIZE_MB })}
       </p>
 
       <input

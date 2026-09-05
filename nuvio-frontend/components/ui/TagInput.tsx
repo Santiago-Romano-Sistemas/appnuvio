@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useTranslation } from "@/context/LanguageContext";
 
 export function TagInput({
   value,
   onChange,
   suggestions = [],
-  placeholder = "Escribí una etiqueta y presioná Enter...",
+  placeholder,
   maxTags = 20,
 }: {
   value: string[];
@@ -15,6 +16,8 @@ export function TagInput({
   placeholder?: string;
   maxTags?: number;
 }) {
+  const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t("taginput.default_placeholder");
   const [input, setInput] = useState("");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,7 +120,7 @@ export function TagInput({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKey}
             onFocus={() => setFocused(true)}
-            placeholder={value.length === 0 ? placeholder : ""}
+            placeholder={value.length === 0 ? resolvedPlaceholder : ""}
             className="flex-1 min-w-28 bg-transparent text-sm text-slate-200 placeholder:text-slate-500 outline-none"
           />
         )}
@@ -143,7 +146,7 @@ export function TagInput({
               >
                 {isCreate ? (
                   <>
-                    <span className="text-indigo-400 text-xs font-semibold rounded-md border border-indigo-500/40 bg-indigo-500/10 px-1.5 py-0.5">CREAR</span>
+                    <span className="text-indigo-400 text-xs font-semibold rounded-md border border-indigo-500/40 bg-indigo-500/10 px-1.5 py-0.5">{t("taginput.create_label")}</span>
                     <span className="font-medium">{label}</span>
                   </>
                 ) : (
@@ -159,7 +162,7 @@ export function TagInput({
       )}
 
       <p className="mt-1.5 text-xs text-slate-500">
-        Presioná <kbd className="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px]">Enter</kbd> para agregar · <kbd className="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px]">⌫</kbd> para eliminar la última
+        {t("taginput.hint_prefix")} <kbd className="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px]">Enter</kbd> {t("taginput.hint_add")} · <kbd className="px-1 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px]">⌫</kbd> {t("taginput.hint_remove")}
       </p>
     </div>
   );
