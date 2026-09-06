@@ -303,9 +303,16 @@ export default function AdminCartelesPage() {
 
   // El link que hay que pegar en el cartel (el mismo que va al QR y al NFC):
   // siempre https://<dominio>/r/{CODIGO}, nunca el destino final.
-  const CARTELES_BASE_URL = process.env.NEXT_PUBLIC_CARTELES_BASE_URL || "http://localhost:3000";
+  // Preferimos el dominio real donde está corriendo el panel: si el build de produccion
+  // no trae NEXT_PUBLIC_CARTELES_BASE_URL, igual sale app.nuviostudio.com y no localhost.
+  function cartelesBaseUrl() {
+    const fromEnv = process.env.NEXT_PUBLIC_CARTELES_BASE_URL?.trim();
+    if (fromEnv) return fromEnv.replace(/\/+$/, "");
+    if (typeof window !== "undefined") return window.location.origin.replace(/\/+$/, "");
+    return "http://localhost:3000";
+  }
   function linkParaPegar(codigo: string) {
-    return `${CARTELES_BASE_URL}/r/${codigo}`;
+    return `${cartelesBaseUrl()}/r/${codigo}`;
   }
 
   function handleCopiarLink(c: Cartel) {
