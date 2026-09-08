@@ -49,7 +49,7 @@ if (/localhost|127\.0\.0\.1/i.test(baseUrl) && !args["allow-localhost"]) {
 
 const templateName = args.template && TEMPLATES[args.template] ? args.template : "google_review";
 const template = TEMPLATES[templateName];
-if (!fs.existsSync(template.file)) fail(`No encuentro el template en ${template.file}`);
+if (!template.files.some((f) => fs.existsSync(f))) fail(`No encuentro el arte del cartel. Buscado en: ${template.files.join(" | ")}`);
 
 const dryRun = !!args["dry-run"];
 const outDir = args.out

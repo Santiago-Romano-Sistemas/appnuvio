@@ -53,17 +53,34 @@ const uploadDir = path.join(process.cwd(), "uploads");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(",")
-      : "http://localhost:3000",
-    credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  })
-);
-app.options(/.*/, cors());
+// Un solo objeto de opciones para request Y preflight: cuando el OPTIONS se
+// respondia con `cors()` por default, la lista de headers permitidos no era la
+// misma que la del middleware principal y el navegador rechazaba el preflight
+// de las descargas (que mandan Authorization).
+const ORIGINS_PERMITIDOS = (process.env.CORS_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, "")) // un espacio o una barra final en la env no puede tirar abajo el CORS
+  .filter(Boolean);
+
+const corsOptions = {
+  origin(origin, cb) {
+    // Sin Origin (curl, health checks, apps nativas) no hay nada que restringir:
+    // CORS es una proteccion del navegador, no del servidor.
+    if (!origin) return cb(null, true);
+    const limpio = origin.trim().replace(/\/+$/, "");
+    if (ORIGINS_PERMITIDOS.includes(limpio)) return cb(null, true);
+    console.warn(`CORS: origen no permitido -> ${origin}`);
+    return cb(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  // Sin esto el fetch de las descargas no puede leer el nombre de archivo.
+  exposedHeaders: ["Content-Disposition"],
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 // ✅ servir uploads
 app.use("/uploads", express.static(uploadDir));

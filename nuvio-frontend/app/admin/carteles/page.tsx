@@ -17,6 +17,8 @@ import {
   adminExportCartelesCsv,
   adminRegenerarPinCartel,
   adminDownloadCartelSvg,
+  MEDIDAS_CARTEL,
+  type MedidaCartel,
   adminDownloadCartelQrPng,
   type Cartel,
   type CartelTipo,
@@ -320,14 +322,15 @@ export default function AdminCartelesPage() {
     notify.success("Link copiado — es el que va en el QR y en el NFC");
   }
 
-  async function handleDescargarSvg(c: Cartel) {
+  async function handleDescargarSvg(c: Cartel, medida: MedidaCartel = "original") {
     try {
       setDescargando(c.codigo);
-      const svg = await adminDownloadCartelSvg(c.codigo);
+      const svg = await adminDownloadCartelSvg(c.codigo, medida);
       const blob = new Blob([svg], { type: "image/svg+xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `${c.codigo}.svg`; a.click();
+      const sufijo = medida === "original" ? "" : `-${medida}cm`;
+      a.href = url; a.download = `${c.codigo}${sufijo}.svg`; a.click();
       URL.revokeObjectURL(url);
     } catch (e: unknown) {
       notify.error((e as Error)?.message || "Error generando el cartel.");
@@ -562,9 +565,19 @@ export default function AdminCartelesPage() {
               <button onClick={closeAnd(() => handleCopiarLink(c))} className={itemCls}>
                 🔗 Copiar link para pegar
               </button>
-              <button onClick={closeAnd(() => handleDescargarSvg(c))} disabled={descargando === c.codigo} className={itemCls}>
-                🖼️ Descargar cartel (SVG, listo para imprenta)
-              </button>
+              <div className={`px-3.5 pt-2 pb-1 text-[11px] uppercase tracking-wide ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                🖼️ Descargar cartel (SVG, imprenta)
+              </div>
+              {MEDIDAS_CARTEL.map((m) => (
+                <button
+                  key={m.valor}
+                  onClick={closeAnd(() => handleDescargarSvg(c, m.valor))}
+                  disabled={descargando === c.codigo}
+                  className={itemCls}
+                >
+                  <span className="pl-3">{m.label}</span>
+                </button>
+              ))}
               <button onClick={closeAnd(() => handleDescargarQr(c))} disabled={descargando === c.codigo} className={itemCls}>
                 ⬇ Descargar solo el QR (PNG)
               </button>

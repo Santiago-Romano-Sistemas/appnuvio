@@ -14,7 +14,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // retocar si se cambia de diseño — todo lo demás es genérico.
 export const TEMPLATES = {
   google_review: {
-    file: path.join(__dirname, "..", "..", "nuvio-frontend", "img", "google_review.png"),
+    // El backend se despliega solo (Dockerfile: COPY . . desde backend/), asi
+    // que la copia canonica del arte vive DENTRO del backend. La ruta al
+    // frontend queda como fallback para el checkout de desarrollo, donde
+    // historicamente el png estaba unicamente ahi.
+    files: [
+      path.join(__dirname, "..", "assets", "carteles", "google_review.png"),
+      path.join(__dirname, "..", "..", "nuvio-frontend", "img", "google_review.png"),
+    ],
     width: 1506,
     height: 1045,
     qr: { x: 820, y: 505, size: 270 },
@@ -22,24 +29,78 @@ export const TEMPLATES = {
   },
 };
 
+function resolverArchivo(template) {
+  const encontrado = template.files.find((f) => fs.existsSync(f));
+  if (!encontrado) {
+    throw new Error(`No se encuentra el arte del cartel. Buscado en: ${template.files.join(" | ")}`);
+  }
+  return encontrado;
+}
+
+// ── Medidas de impresión ────────────────────────────────────────────────────
+// El arte es apaisado (1506×1045 ≈ 1.44:1) y las medidas de imprenta que se
+// piden son un poco más alargadas, así que el arte NO se estira ni se recorta:
+// entra completo y centrado, y la diferencia queda como margen blanco a los
+// lados. Un QR estirado escanea peor y un recorte se comería el marco azul.
+export const MEDIDAS = {
+  original: { label: "Tamaño original del arte", mm: null },
+  "13x8": { label: "13 × 8 cm", mm: { w: 130, h: 80 } },
+  "14x9": { label: "14 × 9 cm", mm: { w: 140, h: 90 } },
+};
+
+// El usuario piensa las medidas como "8x13" (lado corto primero) pero el arte
+// es apaisado: ambas formas apuntan a la misma hoja.
+const ALIAS_MEDIDAS = { "8x13": "13x8", "9x14": "14x9" };
+
+export function normalizarMedida(valor) {
+  if (!valor) return "original";
+  const k = String(valor).trim().toLowerCase().replace(/\s|cm/g, "").replace("×", "x");
+  const resuelta = ALIAS_MEDIDAS[k] || k;
+  return MEDIDAS[resuelta] ? resuelta : null; // null = pidió una medida que no existe
+}
+
+// Calcula el lienzo final en px y dónde cae el arte dentro de él.
+// Sin medida física, el lienzo ES el arte (comportamiento histórico).
+const round = (n) => Math.round(n * 100) / 100;
+
+function calcularLienzo(template, mm) {
+  if (!mm) {
+    return { w: template.width, h: template.height, dx: 0, dy: 0, mm: null };
+  }
+  const ratioHoja = mm.w / mm.h;
+  const ratioArte = template.width / template.height;
+
+  // Hoja más alargada que el arte → el alto es el límite, sobra ancho (y al
+  // revés). Es el clásico "contain", resuelto sobre el lado que se satura.
+  const [w, h] = ratioHoja > ratioArte
+    ? [template.height * ratioHoja, template.height]
+    : [template.width, template.width / ratioHoja];
+
+  return { w, h, dx: (w - template.width) / 2, dy: (h - template.height) / 2, mm };
+}
+
 // El template no cambia entre requests: se lee y cachea una sola vez.
 const templateCache = new Map();
 function templateBase64(template) {
-  if (!templateCache.has(template.file)) {
-    templateCache.set(template.file, fs.readFileSync(template.file).toString("base64"));
+  const file = resolverArchivo(template);
+  if (!templateCache.has(file)) {
+    templateCache.set(file, fs.readFileSync(file).toString("base64"));
   }
-  return templateCache.get(template.file);
+  return templateCache.get(file);
 }
 
 /**
  * Compone el SVG final de un cartel: template + QR vectorial + código legible.
  * @param {string} codigo
  * @param {string} baseUrl - dominio grabado en el QR/NFC (CARTELES_PUBLIC_BASE_URL)
- * @param {{ template?: string, qr?: {x,y,size}, codeY?: number }} [opts]
+ * @param {{ template?: string, qr?: {x,y,size}, codeY?: number, medida?: string }} [opts]
+ *   medida: clave de MEDIDAS ("13x8", "14x9") para que el SVG salga con el
+ *   tamaño físico de impresión. Sin medida sale al tamaño del arte.
  */
 export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   const template = TEMPLATES[opts.template] || TEMPLATES.google_review;
-  if (!fs.existsSync(template.file)) throw new Error(`No se encuentra el template en ${template.file}`);
+  const claveMedida = normalizarMedida(opts.medida) || "original";
+  const lienzo = calcularLienzo(template, MEDIDAS[claveMedida].mm);
 
   const qr = { ...template.qr, ...(opts.qr || {}) };
   const codeY = opts.codeY ?? template.code.y;
@@ -67,11 +128,23 @@ export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
     (_m, viewBox) => `<svg x="${qr.x}" y="${qr.y}" width="${qr.size}" height="${qr.size}" viewBox="${viewBox}" shape-rendering="crispEdges">`
   );
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${template.width} ${template.height}" width="${template.width}" height="${template.height}">
-  <image href="data:image/png;base64,${templateBase64(template)}" x="0" y="0" width="${template.width}" height="${template.height}" />
-  <rect x="${qr.x - margen}" y="${qr.y - margen}" width="${qr.size + margen * 2}" height="${qr.size + margen + margenAbajo}" fill="#ffffff" />
-  ${qrEmbebido}
-  <text x="${qr.x + qr.size / 2}" y="${codeY}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${template.code.size}" fill="${template.code.color}" letter-spacing="2">${codigo}</text>
+  // Con medida física el SVG lleva width/height en mm: así la imprenta (o
+  // Illustrator/Canva) lo abre ya en centímetros y no hay que adivinar DPI.
+  // El viewBox sigue en px, que es lo que usan todas las coordenadas de abajo.
+  const dims = lienzo.mm
+    ? `width="${lienzo.mm.w}mm" height="${lienzo.mm.h}mm"`
+    : `width="${lienzo.w}" height="${lienzo.h}"`;
+
+  // El arte va dentro de un <g> desplazado: si el lienzo es más grande que el
+  // arte, ese corrimiento es el que lo deja centrado sobre el fondo blanco.
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(lienzo.w)} ${round(lienzo.h)}" ${dims}>
+  <rect x="0" y="0" width="${round(lienzo.w)}" height="${round(lienzo.h)}" fill="#ffffff" />
+  <g transform="translate(${round(lienzo.dx)}, ${round(lienzo.dy)})">
+    <image href="data:image/png;base64,${templateBase64(template)}" x="0" y="0" width="${template.width}" height="${template.height}" />
+    <rect x="${qr.x - margen}" y="${qr.y - margen}" width="${qr.size + margen * 2}" height="${qr.size + margen + margenAbajo}" fill="#ffffff" />
+    ${qrEmbebido}
+    <text x="${qr.x + qr.size / 2}" y="${codeY}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${template.code.size}" fill="${template.code.color}" letter-spacing="2">${codigo}</text>
+  </g>
 </svg>`;
 }
 

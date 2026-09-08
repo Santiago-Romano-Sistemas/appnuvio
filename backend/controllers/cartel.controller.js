@@ -7,7 +7,7 @@ import {
   MAX_INTENTOS_PIN, BLOQUEO_PIN_MS,
 } from "../lib/carteles.js";
 import { sendCartelPinEmail } from "../services/email.service.js";
-import { svgDeUnCartel, qrPngDeUnCartel } from "../lib/cartelPrint.js";
+import { svgDeUnCartel, qrPngDeUnCartel, normalizarMedida, MEDIDAS } from "../lib/cartelPrint.js";
 
 const FRONT = () => process.env.FRONTEND_PUBLIC_URL ?? "http://localhost:3000";
 
@@ -253,12 +253,22 @@ export const descargarCartelSvg = async (req, res) => {
     const base = requireBaseUrl(res);
     if (!base) return;
 
+    // La medida de impresión es opcional: sin ella sale al tamaño del arte,
+    // que es como venía funcionando antes de que existiera el selector.
+    const medida = normalizarMedida(req.query.medida);
+    if (!medida) {
+      return res.status(400).json({
+        message: `Medida no soportada. Opciones: ${Object.keys(MEDIDAS).join(", ")}.`,
+      });
+    }
+
     const existe = await prisma.cartel.findUnique({ where: { codigo }, select: { codigo: true } });
     if (!existe) return res.status(404).json({ message: "Cartel no encontrado." });
 
-    const svg = await svgDeUnCartel(codigo, base);
+    const svg = await svgDeUnCartel(codigo, base, { medida });
+    const sufijo = medida === "original" ? "" : `-${medida}cm`;
     res.setHeader("Content-Type", "image/svg+xml");
-    res.setHeader("Content-Disposition", `attachment; filename="${codigo}.svg"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${codigo}${sufijo}.svg"`);
     return res.send(svg);
   } catch (e) {
     console.error("descargarCartelSvg error:", e);

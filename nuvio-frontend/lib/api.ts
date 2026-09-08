@@ -1153,10 +1153,22 @@ export async function adminRegenerarPinCartel(codigo: string): Promise<{ pin: st
   return apiFetch(`/api/carteles/${codigo}/pin/regenerar`, { method: "POST" });
 }
 
+// Medidas de impresión que soporta el backend (lib/cartelPrint.js → MEDIDAS).
+// El arte es apaisado, así que el lado largo va primero: "13x8" es la hoja de
+// 8×13 cm puesta horizontal.
+export const MEDIDAS_CARTEL = [
+  { valor: "original", label: "Tamaño original" },
+  { valor: "13x8", label: "8 × 13 cm" },
+  { valor: "14x9", label: "9 × 14 cm" },
+] as const;
+
+export type MedidaCartel = (typeof MEDIDAS_CARTEL)[number]["valor"];
+
 // SVG es texto plano (XML) — apiFetch ya lo devuelve tal cual cuando el
 // content-type no es JSON, así que alcanza con esto.
-export async function adminDownloadCartelSvg(codigo: string): Promise<string> {
-  return apiFetch(`/api/carteles/${codigo}/svg`);
+export async function adminDownloadCartelSvg(codigo: string, medida: MedidaCartel = "original"): Promise<string> {
+  const qs = medida && medida !== "original" ? `?medida=${encodeURIComponent(medida)}` : "";
+  return apiFetch(`/api/carteles/${codigo}/svg${qs}`);
 }
 
 // El PNG es binario: acá sí hace falta un fetch crudo pidiendo un Blob en
