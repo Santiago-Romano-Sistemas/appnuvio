@@ -1149,6 +1149,15 @@ export async function adminExportCartelesCsv(lote: string): Promise<string> {
   return apiFetch(`/api/carteles/export?lote=${encodeURIComponent(lote)}`);
 }
 
+// Borrado definitivo. Devuelve el cartel que se borró para poder mostrar en
+// el aviso qué se dio de baja.
+export async function adminDeleteCartel(codigo: string): Promise<{
+  ok: boolean;
+  cartel: { codigo: string; negocio: string | null; activado: boolean; escaneos: number; lote: string | null };
+}> {
+  return apiFetch(`/api/carteles/${codigo}`, { method: "DELETE" });
+}
+
 export async function adminRegenerarPinCartel(codigo: string): Promise<{ pin: string; email: string | null }> {
   return apiFetch(`/api/carteles/${codigo}/pin/regenerar`, { method: "POST" });
 }

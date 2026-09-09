@@ -387,6 +387,39 @@ export const actualizarCartel = async (req, res) => {
   }
 };
 
+// DELETE /api/carteles/:codigo — borra el cartel de la base.
+//
+// El código está impreso en un acrílico y grabado en un chip NFC: si el
+// cartel ya salió a la calle, borrarlo deja ese objeto físico apuntando a la
+// nada (/r/:codigo cae en /activar). Por eso el endpoint devuelve el estado
+// que tenía y el panel avisa antes de confirmar. Sirve sobre todo para
+// limpiar los códigos de prueba.
+export const eliminarCartel = async (req, res) => {
+  try {
+    const codigo = normalizarCodigo(req.params.codigo);
+    if (!esCodigoValido(codigo)) return res.status(400).json({ message: "Código inválido." });
+
+    const cartel = await prisma.cartel.findUnique({
+      where: { codigo },
+      select: { codigo: true, negocio: true, activado: true, escaneos: true, lote: true },
+    });
+    if (!cartel) return res.status(404).json({ message: "Cartel no encontrado." });
+
+    await prisma.cartel.delete({ where: { codigo } });
+
+    // Queda en el log del servidor: es una accion destructiva y sin papeles
+    // no hay forma de reconstruir que codigo se dio de baja ni cuando.
+    console.warn(
+      `cartel eliminado: ${codigo} (lote=${cartel.lote ?? "-"}, activado=${cartel.activado}, escaneos=${cartel.escaneos}) por userId=${req.user?.id ?? "?"}`
+    );
+
+    return res.json({ ok: true, cartel });
+  } catch (e) {
+    console.error("eliminarCartel error:", e);
+    return res.status(500).json({ message: "Error eliminando el cartel." });
+  }
+};
+
 // POST /api/carteles/:codigo/pin/regenerar — soporte: reemite el PIN a mano
 export const regenerarPinAdmin = async (req, res) => {
   try {

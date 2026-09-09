@@ -17,6 +17,7 @@ import {
   adminExportCartelesCsv,
   adminRegenerarPinCartel,
   adminDownloadCartelSvg,
+  adminDeleteCartel,
   MEDIDAS_CARTEL,
   type MedidaCartel,
   adminDownloadCartelQrPng,
@@ -127,6 +128,11 @@ export default function AdminCartelesPage() {
 
   const [exporting, setExporting] = useState(false);
   const [regenerandoPin, setRegenerandoPin] = useState<string | null>(null);
+
+  // Borrado: el modal guarda el cartel entero para poder mostrar en el aviso
+  // qué se está por dar de baja (si está activado, cuántos escaneos tiene).
+  const [borrarModal, setBorrarModal] = useState<Cartel | null>(null);
+  const [borrando, setBorrando] = useState(false);
   const [descargando, setDescargando] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<{ codigo: string; top: number; right: number } | null>(null);
 
@@ -320,6 +326,24 @@ export default function AdminCartelesPage() {
   function handleCopiarLink(c: Cartel) {
     navigator.clipboard.writeText(linkParaPegar(c.codigo));
     notify.success("Link copiado — es el que va en el QR y en el NFC");
+  }
+
+  async function handleBorrar() {
+    if (!borrarModal) return;
+    try {
+      setBorrando(true);
+      await adminDeleteCartel(borrarModal.codigo);
+      notify.success(`Cartel ${borrarModal.codigo} eliminado`);
+      setBorrarModal(null);
+      // Si era el último de la página, quedarse ahí mostraría una tabla vacía
+      // con paginador: retrocedemos una página y el efecto de `page` recarga.
+      if (carteles.length === 1 && page > 1) setPage(page - 1);
+      else await cargar();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error eliminando el cartel.");
+    } finally {
+      setBorrando(false);
+    }
   }
 
   async function handleDescargarSvg(c: Cartel, medida: MedidaCartel = "original") {
@@ -585,10 +609,60 @@ export default function AdminCartelesPage() {
               <button onClick={closeAnd(() => handleRegenerarPin(c))} disabled={regenerandoPin === c.codigo} className={itemCls}>
                 🔑 Regenerar PIN
               </button>
+              <button
+                onClick={closeAnd(() => setBorrarModal(c))}
+                className={`block w-full text-left px-3.5 py-2 text-sm transition-colors ${
+                  isLight ? "text-red-600 hover:bg-red-50" : "text-red-400 hover:bg-red-950/40"
+                }`}
+              >
+                🗑️ Eliminar cartel
+              </button>
             </div>
           </>
         );
       })()}
+
+      {/* Modal: confirmar borrado */}
+      {borrarModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+              Eliminar cartel {borrarModal.codigo}
+            </h3>
+            <p className={`text-sm mt-1.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+              Lote {borrarModal.lote ?? "—"}
+              {borrarModal.negocio ? ` · ${borrarModal.negocio}` : ""}
+              {` · ${borrarModal.escaneos} ${borrarModal.escaneos === 1 ? "escaneo" : "escaneos"}`}
+            </p>
+
+            {/* El acrilico y el chip NFC ya estan impresos con este codigo: si
+                el cartel esta en la calle, borrarlo lo deja apuntando a la nada. */}
+            {(borrarModal.activado || borrarModal.escaneos > 0) && (
+              <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-500">
+                ⚠️ Este cartel {borrarModal.activado ? "está activado" : "ya tuvo escaneos"}: puede estar impreso y en uso.
+                Si lo borrás, el QR y el NFC dejan de llevar al destino.
+              </div>
+            )}
+
+            <p className={`text-sm mt-4 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+              Se borra de la base para siempre. El código queda libre para volver a generarse.
+            </p>
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button onClick={() => setBorrarModal(null)} disabled={borrando} className={btnNeutral}>
+                Cancelar
+              </button>
+              <button
+                onClick={handleBorrar}
+                disabled={borrando}
+                className="rounded-xl px-3 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-500 disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {borrando ? "Eliminando…" : "Eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: generar lote */}
       {genOpen && (
