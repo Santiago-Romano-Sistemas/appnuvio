@@ -86,7 +86,8 @@ export function QrMenuCard({ slug, businessName, clientLogo, logoChoice = "clien
 
   useEffect(() => {
     if (!slug || typeof window === "undefined") return;
-    const publicUrl = `${window.location.origin}/m/${slug}`;
+    // ?src=qr viaja dentro del código: separa los escaneos de las visitas por link.
+    const publicUrl = `${window.location.origin}/m/${slug}?src=qr`;
     const logoSrc = logoChoice === "client" && clientLogo ? clientLogo : "/nuvio-icon-100.png";
     buildQrWithLogo(publicUrl, logoSrc).then(setQrUrl).catch(console.error);
   }, [slug, clientLogo, logoChoice]);

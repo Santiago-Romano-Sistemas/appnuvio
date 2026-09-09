@@ -17,7 +17,9 @@ import {
   getMyShareInfo,
   updateMyBusiness,
   getSubscription,
+  getAnalyticsSummary,
   type ShareInfo,
+  type AnalyticsSummaryData,
 } from "@/lib/api";
 import {
   ALL_BUSINESS_TYPES,
@@ -112,6 +114,7 @@ export default function DashboardPage() {
   const [business, setBusiness] = useState<Business | null>(null);
   const [menu, setMenu] = useState<any>(null);
   const [share, setShare] = useState<ShareInfo | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsSummaryData | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -190,6 +193,15 @@ export default function DashboardPage() {
         setSubscriptionPending(sub.status === "PENDING");
       } catch {
         // silencioso — no bloqueamos el dashboard si falla
+      }
+
+      try {
+        setAnalytics(await getAnalyticsSummary(b.id));
+      } catch (e) {
+        // Mismo criterio que share info: el contador es informativo, si falla
+        // el dashboard tiene que seguir cargando igual.
+        console.warn("No se pudieron cargar los escaneos del QR:", e);
+        setAnalytics(null);
       }
 
       // ✅ inicializar editor
@@ -535,6 +547,46 @@ export default function DashboardPage() {
         <ShareAndQrSection business={business} share={share} />
 
         <CartelStatusCard businessName={business?.name ?? ""} />
+
+        {/* ── Escaneos del QR ── */}
+        {analytics && (
+          <Card>
+            <div className="flex items-center gap-2.5 mb-4">
+              <div className="h-9 w-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-lg shrink-0">
+                📱
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-slate-100">{t("dashboard.qr_scans_title")}</h2>
+                <p className="text-sm text-slate-500">{t("dashboard.qr_scans_subtitle")}</p>
+              </div>
+              <Link
+                href="/dashboard/analytics"
+                className="ml-auto shrink-0 text-sm text-indigo-400 hover:text-indigo-300 hover:underline"
+              >
+                {t("dashboard.qr_scans_link")} →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { valor: analytics.qrScansToday, label: t("dashboard.qr_scans_today") },
+                { valor: analytics.qrScansLast7Days, label: t("dashboard.qr_scans_7d") },
+                { valor: analytics.qrScansTotal, label: t("dashboard.qr_scans_total") },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-3 py-5 text-center">
+                  <div className="text-4xl font-bold text-white mb-1">{item.valor.toLocaleString("es-AR")}</div>
+                  <div className="text-sm text-slate-400">{item.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Un cero total no es un error: es un cartel que todavia no salio
+                a la mesa. Decirlo evita que parezca que el contador no anda. */}
+            {analytics.qrScansTotal === 0 && (
+              <p className="mt-3 text-sm text-slate-500">{t("dashboard.qr_scans_empty")}</p>
+            )}
+          </Card>
+        )}
 
         {/* ── Estado del menú ── */}
         <Card>

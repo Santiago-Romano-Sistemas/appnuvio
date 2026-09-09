@@ -1361,7 +1361,14 @@ export default function PublicMenuClient({
   useEffect(() => {
     if (tracked.current || !slug) return;
     tracked.current = true;
-    fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, { method: "POST" }).catch(() => {});
+    // El QR impreso apunta a /m/<slug>?src=qr: ese parámetro es lo único que
+    // distingue un escaneo de una visita por link, redes o dirección tipeada.
+    const esQr = new URLSearchParams(window.location.search).get("src") === "qr";
+    fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: esQr ? "QR" : "DIRECT" }),
+    }).catch(() => {});
   }, [slug]);
 
   // ── Cart persistente (localStorage, expira a las 4 h) ──

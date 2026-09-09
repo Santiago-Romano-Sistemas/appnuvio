@@ -211,7 +211,9 @@ export default function QRPage() {
   // ── Generar QR + composición con logo ────────────────────────────────────
   useEffect(() => {
     if (!slug) return;
-    const publicUrl = `${window.location.origin}/m/${slug}`;
+    // ?src=qr viaja dentro del código impreso: es lo que después deja contar
+    // los escaneos aparte de las visitas que llegan por link o redes.
+    const publicUrl = `${window.location.origin}/m/${slug}?src=qr`;
     const px = QR_SIZES[size].px;
 
     const logoSrc = logoChoice === "client" && clientLogo ? clientLogo : "/nuvio-icon-100.png";
@@ -238,7 +240,9 @@ export default function QRPage() {
   const handleDownloadSVG = async () => {
     if (!slug) return;
     try {
-      const publicUrl = `${window.location.origin}/m/${slug}`;
+      // ?src=qr viaja dentro del código impreso: es lo que después deja contar
+    // los escaneos aparte de las visitas que llegan por link o redes.
+    const publicUrl = `${window.location.origin}/m/${slug}?src=qr`;
       const svg = await QRCode.toString(publicUrl, {
         type: "svg", errorCorrectionLevel: "H", margin: 2,
         width: QR_SIZES[size].px, color: { dark: color, light: bgColor },
@@ -256,7 +260,12 @@ export default function QRPage() {
     const w = window.open("", "_blank");
     if (!w) { notify.error(t("qr.print_error")); return; }
 
-    const publicUrl = `${window.location.origin}/m/${slug}`;
+    // ?src=qr viaja dentro del código impreso: es lo que después deja contar
+    // los escaneos aparte de las visitas que llegan por link o redes.
+    const publicUrl = `${window.location.origin}/m/${slug}?src=qr`;
+    // Debajo del QR va la URL sin el parámetro: es la que alguien puede llegar
+    // a tipear a mano, y ?src=qr ahí solo ensucia el cartel.
+    const urlVisible = `${window.location.origin}/m/${slug}`;
     // Compute text colors based on card background (= color)
     const cardIsLight = isLightHex(color);
     const textColor = cardIsLight ? "#1e293b" : "#ffffff";
@@ -314,7 +323,7 @@ export default function QRPage() {
     <div class="divider"></div>
     <div class="info">
       ${t("qr.scan_instructions").replace("\n", "<br/>")}<br/>
-      <span class="url">${publicUrl}</span><br/>
+      <span class="url">${urlVisible}</span><br/>
       ${t("qr.scan_or")}
     </div>
   </div>

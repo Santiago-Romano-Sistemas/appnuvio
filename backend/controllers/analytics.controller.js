@@ -20,12 +20,18 @@ export async function trackMenuView(req, res) {
     const ipAddress = req.ip || req.connection.remoteAddress || null;
     const referer = req.headers.referer || req.headers.referrer || null;
 
+    // El menu publico manda source: "QR" cuando la URL traia ?src=qr, que es
+    // lo que codifica el QR impreso. Cualquier otro valor cae en DIRECT: el
+    // parametro viene del cliente y no se puede confiar a ciegas.
+    const source = String(req.body?.source || "").toUpperCase() === "QR" ? "QR" : "DIRECT";
+
     await prisma.menuView.create({
       data: {
         businessId: business.id,
         userAgent,
         ipAddress,
         referer,
+        source,
       },
     });
 
@@ -184,6 +190,16 @@ export async function getAnalyticsSummary(req, res) {
       count: Number(row.count),
     }));
 
+    // Escaneos del QR: el subconjunto de vistas que entraron por el codigo
+    // impreso (?src=qr). Se cuentan aparte para poder responder "¿el cartel
+    // sirve?" sin que las visitas por link contaminen el numero.
+    const [qrScansTotal, qrScansToday, qrScansLast7Days, qrScansLast30Days] = await Promise.all([
+      prisma.menuView.count({ where: { businessId, source: "QR" } }),
+      prisma.menuView.count({ where: { businessId, source: "QR", viewedAt: { gte: today } } }),
+      prisma.menuView.count({ where: { businessId, source: "QR", viewedAt: { gte: last7Days } } }),
+      prisma.menuView.count({ where: { businessId, source: "QR", viewedAt: { gte: last30Days } } }),
+    ]);
+
     return res.json({
       summary: {
         totalViews,
@@ -192,6 +208,10 @@ export async function getAnalyticsSummary(req, res) {
         viewsLast30Days,
         totalClicks,
         clicksLast7Days,
+        qrScansTotal,
+        qrScansToday,
+        qrScansLast7Days,
+        qrScansLast30Days,
       },
       topProducts: topProductsWithNames,
       viewsByDay,

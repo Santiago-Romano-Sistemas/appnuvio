@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { sendAIChat, type AIChatMessage, type AIAction } from "@/lib/api";
+import { sendAIChat, PLAN_LIMITS, type AIChatMessage, type AIAction, type PlanType } from "@/lib/api";
+import Link from "next/link";
 import { useTheme } from "@/context/ThemeContext";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -92,6 +93,10 @@ export default function AIDashboardPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const [user, setUser] = useState<StoredUser | null>(null);
+  // El asistente es exclusivo de Premium. Esto es la puerta visible; la real
+  // está en el backend (requirePlan("PREMIUM") sobre /api/ai/chat), asi que
+  // entrar por URL directa tampoco sirve de nada.
+  const [plan, setPlan] = useState<PlanType | null>(null);
 
   const QUICK_ACTIONS = [
     { label: t("ai.quick_audit_menu"), prompt: t("ai.quick_audit_menu_prompt") },
@@ -114,6 +119,7 @@ export default function AIDashboardPage() {
       const u = JSON.parse(raw);
       if (u?.role === "SUPERADMIN") { router.replace("/admin"); return; }
       setUser({ name: u.name, email: u.email });
+      setPlan((u.plan as PlanType) ?? "BASICO");
     } catch {
       router.replace("/login");
     }
@@ -216,6 +222,42 @@ export default function AIDashboardPage() {
   const aiBubble = isLight
     ? "bg-slate-200 text-slate-900"
     : "bg-slate-800 text-slate-100";
+
+  // Pantalla de upsell en lugar del chat cuando el plan no llega a Premium.
+  // Mientras `plan` es null todavía no se leyó el usuario: no mostramos ni el
+  // chat ni el bloqueo para no hacer parpadear la pantalla.
+  if (plan && !PLAN_LIMITS[plan].hasAiAssistant) {
+    return (
+      <PageShell>
+        <div className="flex flex-col gap-3">
+          <PageHeader title={t("nav.ai_assistant")} subtitle={t("ai.header_subtitle")} user={user ?? undefined} onLogout={handleLogout} />
+
+          <div className={`max-w-xl w-full mx-auto mt-6 rounded-2xl border p-8 text-center ${
+            isLight ? "border-slate-200 bg-white shadow-sm" : "border-slate-700/50 bg-slate-900"
+          }`}>
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/30 text-3xl">
+              ✨
+            </div>
+            <h2 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
+              {t("ai.premium_title")}
+            </h2>
+            <p className={`mt-2 text-sm leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+              {t("ai.premium_body")}
+            </p>
+            <p className={`mt-4 text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+              {t("ai.premium_current_plan")}: <strong>{PLAN_LIMITS[plan].label}</strong>
+            </p>
+            <Link
+              href="/dashboard/subscription"
+              className="mt-6 inline-block rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-medium text-white transition-colors"
+            >
+              {t("ai.premium_cta")}
+            </Link>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>

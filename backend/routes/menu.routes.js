@@ -22,7 +22,10 @@ const qrDeMenu = async (req, res) => {
     }
 
     const FRONTEND_PUBLIC_URL = process.env.FRONTEND_PUBLIC_URL ?? "http://localhost:3000";
-    const publicUrl = `${FRONTEND_PUBLIC_URL}/m/${business.slug}`;
+    // ?src=qr es lo que despues permite separar "escaneos del QR" de las
+    // visitas que llegan por link o redes. Va en el QR impreso, asi que el
+    // parametro no se puede cambiar sin reimprimir: tratarlo como estable.
+    const publicUrl = `${FRONTEND_PUBLIC_URL}/m/${business.slug}?src=qr`;
 
     const pngBuffer = await QRCode.toBuffer(publicUrl, {
       type: "png",

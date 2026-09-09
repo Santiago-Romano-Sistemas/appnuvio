@@ -297,11 +297,14 @@ export const PLAN_LIMITS: Record<PlanType, {
   hasImages: boolean;
   hasFeatured: boolean;
   hasBulkEditor: boolean;
+  // El asistente IA es exclusivo de Premium. El backend lo valida igual en
+  // /api/ai/chat (requirePlan("PREMIUM")): esto es solo para la UI.
+  hasAiAssistant: boolean;
   label: string;
 }> = {
-  BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, label: "Básico" },
-  PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Profesional" },
-  PREMIUM:     { maxProducts: 1000, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  label: "Premium" },
+  BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, hasAiAssistant: false, label: "Básico" },
+  PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: false, label: "Profesional" },
+  PREMIUM:     { maxProducts: 1000, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: true,  label: "Premium" },
 };
 
 export async function adminListUsers(): Promise<AdminUser[]> {
@@ -1160,6 +1163,30 @@ export async function adminDeleteCartel(codigo: string): Promise<{
 
 export async function adminRegenerarPinCartel(codigo: string): Promise<{ pin: string; email: string | null }> {
   return apiFetch(`/api/carteles/${codigo}/pin/regenerar`, { method: "POST" });
+}
+
+// ── Analytics ───────────────────────────────────────────────────────────────
+// qrScans* es el subconjunto de vistas que entró escaneando el código impreso
+// (el QR codifica /m/<slug>?src=qr). Las visitas por link o redes quedan
+// fuera, así el número responde "¿el cartel sirve?" y no otra cosa.
+export type AnalyticsSummaryData = {
+  totalViews: number;
+  viewsToday: number;
+  viewsLast7Days: number;
+  viewsLast30Days: number;
+  totalClicks: number;
+  clicksLast7Days: number;
+  qrScansTotal: number;
+  qrScansToday: number;
+  qrScansLast7Days: number;
+  qrScansLast30Days: number;
+};
+
+export async function getAnalyticsSummary(businessId: number): Promise<AnalyticsSummaryData> {
+  const data = await apiFetch<{ summary: AnalyticsSummaryData }>(
+    `/api/analytics/business/${businessId}/summary`
+  );
+  return data.summary;
 }
 
 // Medidas de impresión que soporta el backend (lib/cartelPrint.js → MEDIDAS).

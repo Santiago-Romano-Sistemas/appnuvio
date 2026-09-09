@@ -19,6 +19,14 @@ enum Plan {
   PREMIUM
 }
 
+// De dónde vino la visita al menú público. QR = el comensal escaneó el
+// código impreso (la URL del QR lleva ?src=qr); DIRECT = entró por un link,
+// por redes o escribiendo la dirección.
+enum MenuViewSource {
+  DIRECT
+  QR
+}
+
 enum UserStatus {
   ACTIVE
   INACTIVE
@@ -366,10 +374,15 @@ model MenuView {
   ipAddress String? @db.VarChar(45)
   referer   String? @db.Text
 
+  // Las vistas viejas quedan como DIRECT: antes de esto no se distinguía el
+  // origen, y contarlas como escaneos inflaría el numero del QR.
+  source MenuViewSource @default(DIRECT)
+
   viewedAt DateTime @default(now())
 
   @@index([businessId])
   @@index([viewedAt])
+  @@index([businessId, source])
   @@map("menu_views")
 }
 

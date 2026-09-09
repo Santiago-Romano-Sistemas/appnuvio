@@ -11,9 +11,14 @@ export function useMenuViewTracking(slug: string, businessId: number) {
 
     tracked.current = true;
 
-    // Registrar vista del menú
+    // Registrar vista del menú. El QR impreso apunta a /m/<slug>?src=qr, y ese
+    // parámetro es lo único que separa un escaneo de una visita por link.
+    const esQr = new URLSearchParams(window.location.search).get("src") === "qr";
+
     fetch(`${API_BASE}/api/analytics/menu-view/${slug}`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: esQr ? "QR" : "DIRECT" }),
     }).catch((err) => console.error("Error tracking view:", err));
   }, [slug]);
 }

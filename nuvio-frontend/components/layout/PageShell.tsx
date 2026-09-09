@@ -12,16 +12,19 @@ interface PageShellProps {
   children: ReactNode;
 }
 
+// `gate` dice qué capability del plan habilita el link. Antes era un booleano
+// que solo servía para el editor masivo; ahora cada feature paga nombra la
+// suya, y el badge cambia según desde qué plan se desbloquea.
 const NAV_LINK_DEFS = [
-  { key: "nav.dashboard",    href: "/dashboard",               icon: "🏠",  planGated: false },
-  { key: "nav.products",     href: "/dashboard/products",      icon: "📦",  planGated: false },
-  { key: "nav.categories",   href: "/dashboard/categories",    icon: "🏷️", planGated: false },
-  { key: "nav.bulk_editor",  href: "/dashboard/products/bulk", icon: "📝",  planGated: true  },
-  { key: "nav.analytics",    href: "/dashboard/analytics",     icon: "📊",  planGated: false },
-  { key: "nav.orders",       href: "/dashboard/orders",        icon: "📋",  planGated: false },
-  { key: "nav.promotions",   href: "/dashboard/promotions",    icon: "🎁",  planGated: false },
-  { key: "nav.qr",           href: "/dashboard/qr",            icon: "📱",  planGated: false },
-  { key: "nav.ai_assistant", href: "/dashboard/ai",            icon: "✨",  planGated: false },
+  { key: "nav.dashboard",    href: "/dashboard",               icon: "🏠",  gate: null },
+  { key: "nav.products",     href: "/dashboard/products",      icon: "📦",  gate: null },
+  { key: "nav.categories",   href: "/dashboard/categories",    icon: "🏷️", gate: null },
+  { key: "nav.bulk_editor",  href: "/dashboard/products/bulk", icon: "📝",  gate: "bulk" },
+  { key: "nav.analytics",    href: "/dashboard/analytics",     icon: "📊",  gate: null },
+  { key: "nav.orders",       href: "/dashboard/orders",        icon: "📋",  gate: null },
+  { key: "nav.promotions",   href: "/dashboard/promotions",    icon: "🎁",  gate: null },
+  { key: "nav.qr",           href: "/dashboard/qr",            icon: "📱",  gate: null },
+  { key: "nav.ai_assistant", href: "/dashboard/ai",            icon: "✨",  gate: "ai" },
 ] as const;
 
 const NAV_CONFIG_STATIC_DEF = { key: "nav.my_account", href: "/dashboard/settings", icon: "⚙️" };
@@ -134,6 +137,15 @@ export function PageShell({ children }: PageShellProps) {
     : "my-3 border-t border-slate-800/60";
 
   const canUseBulk = plan ? PLAN_LIMITS[plan].hasBulkEditor : true;
+  const canUseAi = plan ? PLAN_LIMITS[plan].hasAiAssistant : true;
+
+  // Mientras el plan no cargó (null) nada se bloquea: es preferible mostrar de
+  // más un instante que hacer parpadear el candado en cada navegación.
+  const isLocked = (gate: string | null) =>
+    gate === "bulk" ? !canUseBulk : gate === "ai" ? !canUseAi : false;
+  const gateBadge = (gate: string | null) => (gate === "ai" ? "Premium" : "Pro");
+  const gateHint = (gate: string | null) =>
+    gate === "ai" ? t("shell.premium_locked_hint") : t("shell.pro_locked_hint");
 
   if (subscriptionBlocked) {
     return (
@@ -223,18 +235,17 @@ export function PageShell({ children }: PageShellProps) {
 
               {/* Nav principal */}
               <nav className="flex flex-col gap-0.5">
-                {NAV_LINKS.map(({ label, href, icon, planGated }) => {
-                  const locked = planGated && !canUseBulk;
-                  if (locked) {
+                {NAV_LINKS.map(({ label, href, icon, gate }) => {
+                  if (isLocked(gate)) {
                     return (
-                      <div key={href} className={lockedLinkClass} title={t("shell.pro_locked_hint")}>
+                      <div key={href} className={lockedLinkClass} title={gateHint(gate)}>
                         <span className="text-base leading-none opacity-40">{icon}</span>
                         <span className="opacity-40">{label}</span>
                         <span className={`ml-auto text-xs rounded-full px-1.5 py-0.5 font-semibold ${
                           isLight
                             ? "bg-amber-100 text-amber-600 border border-amber-200"
                             : "bg-amber-950/40 text-amber-400 border border-amber-800/40"
-                        }`}>Pro</span>
+                        }`}>{gateBadge(gate)}</span>
                       </div>
                     );
                   }
@@ -353,18 +364,17 @@ export function PageShell({ children }: PageShellProps) {
           </Link>
 
           <nav className="flex flex-col gap-0.5">
-            {NAV_LINKS.map(({ label, href, icon, planGated }) => {
-              const locked = planGated && !canUseBulk;
-              if (locked) {
+            {NAV_LINKS.map(({ label, href, icon, gate }) => {
+              if (isLocked(gate)) {
                 return (
-                  <div key={href} className={lockedLinkClass} title="Disponible desde el plan Profesional">
+                  <div key={href} className={lockedLinkClass} title={gateHint(gate)}>
                     <span className="text-base leading-none opacity-40">{icon}</span>
                     <span className="opacity-40">{label}</span>
                     <span className={`ml-auto text-xs rounded-full px-1.5 py-0.5 font-semibold ${
                       isLight
                         ? "bg-amber-100 text-amber-600 border border-amber-200"
                         : "bg-amber-950/40 text-amber-400 border border-amber-800/40"
-                    }`}>Pro</span>
+                    }`}>{gateBadge(gate)}</span>
                   </div>
                 );
               }

@@ -1702,5 +1702,19 @@
   "manual.faq16_q": "Do I need support?",
   "manual.faq16_a": "Click the green \"Support\" button in the dashboard's top bar to contact us via WhatsApp.",
   "manual.footer_version": "User Manual v1.4 · 2026",
-  "manual.footer_support": "Questions? Contact us via WhatsApp from the Support button in the dashboard."
+  "manual.footer_support": "Questions? Contact us via WhatsApp from the Support button in the dashboard.",
+  "analytics.kpi_qr_scans": "QR scans",
+  "analytics.qr_scans_hint": "Came in by scanning the code",
+  "dashboard.qr_scans_title": "QR scans",
+  "dashboard.qr_scans_subtitle": "How many people opened the menu by scanning the code",
+  "dashboard.qr_scans_today": "Today",
+  "dashboard.qr_scans_7d": "Last 7 days",
+  "dashboard.qr_scans_total": "Total",
+  "dashboard.qr_scans_empty": "Nobody has scanned the QR yet. Print it and put it on the tables.",
+  "dashboard.qr_scans_link": "View analytics",
+  "shell.premium_locked_hint": "Premium plan only",
+  "ai.premium_title": "The AI Assistant is Premium-only",
+  "ai.premium_body": "Upgrade to Premium and let the AI help you write descriptions, organize your menu and answer questions about your products.",
+  "ai.premium_cta": "See plans",
+  "ai.premium_current_plan": "Your current plan"
 }

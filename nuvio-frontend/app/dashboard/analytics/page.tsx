@@ -19,6 +19,12 @@ type AnalyticsSummary = {
   viewsLast30Days: number;
   totalClicks: number;
   clicksLast7Days: number;
+  // Subconjunto de las visitas: sólo las que entraron por el código impreso
+  // (el QR codifica /m/<slug>?src=qr).
+  qrScansTotal: number;
+  qrScansToday: number;
+  qrScansLast7Days: number;
+  qrScansLast30Days: number;
 };
 
 type TopProduct = {
@@ -192,6 +198,14 @@ export default function AnalyticsPage() {
     return summary.totalViews;
   }, [summary, period]);
 
+  const periodQrScans = useMemo(() => {
+    if (!summary) return 0;
+    if (period === "today") return summary.qrScansToday;
+    if (period === "7d") return summary.qrScansLast7Days;
+    if (period === "30d") return summary.qrScansLast30Days;
+    return summary.qrScansTotal;
+  }, [summary, period]);
+
   const periodClicks = useMemo(() => {
     if (!summary) return null;
     if (period === "7d") return summary.clicksLast7Days;
@@ -318,7 +332,7 @@ export default function AnalyticsPage() {
         ) : (
           <>
             {/* KPI Cards */}
-            <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
               {/* Visitas */}
               <div className={`rounded-2xl border p-5 flex flex-col gap-2 ${
                 isLight ? "border-slate-200 bg-white shadow-sm" : "border-slate-700/50 bg-slate-900"
@@ -335,6 +349,24 @@ export default function AnalyticsPage() {
                   {period === "7d" && t("analytics.period_7d_label")}
                   {period === "30d" && t("analytics.period_30d_label")}
                   {period === "all" && t("analytics.period_all_label")}
+                </div>
+              </div>
+
+              {/* Escaneos del QR — subconjunto de las visitas de arriba */}
+              <div className={`rounded-2xl border p-5 flex flex-col gap-2 ${
+                isLight
+                  ? "border-sky-200 bg-sky-50"
+                  : "border-sky-900/40 bg-sky-950/20"
+              }`}>
+                <div className="flex items-center justify-between">
+                  <span className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-sky-600/80" : "text-sky-400/70"}`}>{t("analytics.kpi_qr_scans")}</span>
+                  <span className="text-2xl">📱</span>
+                </div>
+                <div className={`text-3xl font-bold ${isLight ? "text-sky-600" : "text-sky-400"}`}>
+                  {periodQrScans.toLocaleString("es-AR")}
+                </div>
+                <div className={`text-xs ${isLight ? "text-slate-400" : "text-slate-500"}`}>
+                  {t("analytics.qr_scans_hint")}
                 </div>
               </div>
 
