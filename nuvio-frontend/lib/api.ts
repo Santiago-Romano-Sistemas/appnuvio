@@ -1176,7 +1176,10 @@ export async function adminDownloadCartelSvg(codigo: string, medida: MedidaCarte
 // la imagen).
 export async function adminDownloadCartelQrPng(codigo: string): Promise<Blob> {
   const token = getToken();
-  const res = await fetch(`${API_BASE}/api/carteles/${codigo}/qr.png`, {
+  // Sin ".png" a proposito: el CDN se queda con las URLs que terminan en una
+  // extension de imagen y responde el preflight por su cuenta, sin permitir el
+  // header Authorization. Sin extension, el request llega al backend.
+  const res = await fetch(`${API_BASE}/api/carteles/${codigo}/qr`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {

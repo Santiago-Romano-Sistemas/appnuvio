@@ -5,8 +5,10 @@ import QRCode from "qrcode";
 
 const router = Router();
 
-// ✅ QR público (no auth): /api/menu/:slug/qr.png
-router.get("/:slug/qr.png", async (req, res) => {
+// ✅ QR público (no auth): /api/menu/:slug/qr
+// Sin extension como ruta principal (el CDN se queda con las URLs .png antes
+// de que lleguen a Express); .png sigue respondiendo por compatibilidad.
+const qrDeMenu = async (req, res) => {
   try {
     const { slug } = req.params;
 
@@ -36,7 +38,10 @@ router.get("/:slug/qr.png", async (req, res) => {
     console.error("Error generando QR:", e);
     return res.status(500).json({ message: "Error generando QR" });
   }
-});
+};
+
+router.get("/:slug/qr", qrDeMenu);
+router.get("/:slug/qr.png", qrDeMenu);
 
 
 // ✨ Endpoint público: menú por slug de negocio (CON MÓDULO 5)

@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/menu/:slug/qr.png",
-        destination: `${apiBase}/api/menu/:slug/qr.png`,
+        destination: `${apiBase}/api/menu/:slug/qr`,
       },
       // ✅ Upload proxy
       {

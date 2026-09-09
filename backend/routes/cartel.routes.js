@@ -40,6 +40,12 @@ router.get("/carteles", requireAuth, requireRole("SUPERADMIN"), listarCarteles);
 router.patch("/carteles/:codigo", requireAuth, requireRole("SUPERADMIN"), validateBody(cartelUpdateSchema), actualizarCartel);
 router.post("/carteles/:codigo/pin/regenerar", requireAuth, requireRole("SUPERADMIN"), regenerarPinAdmin);
 router.get("/carteles/:codigo/svg", requireAuth, requireRole("SUPERADMIN"), descargarCartelSvg);
+// ⚠️ SIN extension: el CDN de Hostinger intercepta toda URL que termina en
+// .png, la trata como archivo estatico y responde el preflight por su cuenta
+// (sin Access-Control-Allow-Headers), asi que el navegador rechazaba el
+// fetch con Authorization. Con la URL sin extension el request llega a
+// Express. La ruta con .png queda como alias para no romper links viejos.
+router.get("/carteles/:codigo/qr", requireAuth, requireRole("SUPERADMIN"), descargarCartelQr);
 router.get("/carteles/:codigo/qr.png", requireAuth, requireRole("SUPERADMIN"), descargarCartelQr);
 
 // ── Dashboard del comercio (cualquier usuario logueado, no solo admin) ─────
