@@ -567,11 +567,15 @@ export default function DashboardPage() {
               </Link>
             </div>
 
+            {/* El numero grande cuenta TODA entrada al menu: el QR escaneado, el
+                NFC apoyado y el link compartido. El cartel graba la misma URL
+                en el QR y en el chip, asi que un escaneo y un tap son la misma
+                cosa a nivel HTTP y no tiene sentido separarlos. */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { valor: analytics.qrScansToday, label: t("dashboard.qr_scans_today") },
-                { valor: analytics.qrScansLast7Days, label: t("dashboard.qr_scans_7d") },
-                { valor: analytics.qrScansTotal, label: t("dashboard.qr_scans_total") },
+                { valor: analytics.viewsToday, label: t("dashboard.qr_scans_today") },
+                { valor: analytics.viewsLast7Days, label: t("dashboard.qr_scans_7d") },
+                { valor: analytics.totalViews, label: t("dashboard.qr_scans_total") },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl bg-slate-950/60 border border-slate-700/50 px-3 py-5 text-center">
                   <div className="text-4xl font-bold text-white mb-1">{item.valor.toLocaleString("es-AR")}</div>
@@ -580,10 +584,16 @@ export default function DashboardPage() {
               ))}
             </div>
 
-            {/* Un cero total no es un error: es un cartel que todavia no salio
-                a la mesa. Decirlo evita que parezca que el contador no anda. */}
-            {analytics.qrScansTotal === 0 && (
+            {/* Un cero total no es un error: es un menu que todavia no circulo.
+                Decirlo evita que parezca que el contador no anda. */}
+            {analytics.totalViews === 0 ? (
               <p className="mt-3 text-sm text-slate-500">{t("dashboard.qr_scans_empty")}</p>
+            ) : (
+              analytics.qrScansTotal > 0 && (
+                <p className="mt-3 text-sm text-slate-500">
+                  {t("dashboard.qr_scans_breakdown", { qr: analytics.qrScansTotal.toLocaleString("es-AR") })}
+                </p>
+              )
             )}
           </Card>
         )}

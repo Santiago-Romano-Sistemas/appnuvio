@@ -50,6 +50,20 @@ export const cargarCartelParaRedirect = async (req, _res, next) => {
   next();
 };
 
+// Los carteles que apuntan al menú de Nuvio suman al contador de entradas del
+// menú, pero eso depende de que la URL final lleve ?src=qr. Los carteles
+// activados ANTES de que existiera ese parámetro tienen el destino viejo
+// guardado en la base, así que se lo agregamos acá al vuelo: es una
+// comparación de strings, no agrega ninguna consulta al camino caliente.
+//
+// Vale igual para el QR y para el NFC: los dos llevan la misma URL.
+function marcarOrigenCartel(destino) {
+  const front = FRONT().replace(/\/+$/, "");
+  if (!destino.startsWith(`${front}/m/`)) return destino; // no es un menú propio
+  if (/[?&]src=/.test(destino)) return destino; // ya viene marcado
+  return destino + (destino.includes("?") ? "&" : "?") + "src=qr";
+}
+
 // GET /r/:codigo — pública, sin auth, camino caliente del producto físico.
 export const redirigirCartel = async (req, res) => {
   try {
@@ -84,7 +98,7 @@ export const redirigirCartel = async (req, res) => {
     if (!cartel.activado || !cartel.destino) {
       return res.redirect(302, `${FRONT()}/activar?c=${codigo}`);
     }
-    return res.redirect(302, cartel.destino);
+    return res.redirect(302, marcarOrigenCartel(cartel.destino));
   } catch (e) {
     console.error("redirigirCartel error:", e);
     // Nunca un JSON de error acá: del otro lado hay un cliente esperando que

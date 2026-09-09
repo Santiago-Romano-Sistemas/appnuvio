@@ -165,7 +165,11 @@ export function construirDestino({ tipo, valorRaw, mensajeRaw, businessSlug, bas
   if (tipo === "MENU") {
     if (!businessSlug) return error("Elegí el negocio de Nuvio al que apunta el cartel.");
     if (!baseUrl) return error("Falta configurar la URL pública del menú.");
-    return ok(`${String(baseUrl).replace(/\/+$/, "")}/m/${businessSlug}`);
+    // ?src=qr marca la entrada como "vino del cartel". El QR y el chip NFC
+    // llevan la MISMA URL, asi que un escaneo y un tap son indistinguibles a
+    // nivel HTTP: los dos caen en este mismo contador, que es justamente lo
+    // que interesa medir (cuanta gente uso el cartel).
+    return ok(`${String(baseUrl).replace(/\/+$/, "")}/m/${businessSlug}?src=qr`);
   }
 
   if (!valor) return error("Completá el dato de tu cartel.");
