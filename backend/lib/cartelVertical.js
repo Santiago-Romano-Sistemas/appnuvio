@@ -60,40 +60,52 @@ function altoPara(nombre, ancho) {
 }
 
 /**
- * Decoración de color de las esquinas, como el arte apaisado: una banda
- * superior partida en azul y amarillo, cuñas verde y roja en los laterales, y
- * un óvalo blanco enorme que las recorta y deja el arco cóncavo del centro.
- * Abajo, dos cuartos de disco chicos en las esquinas.
+ * Un cuarto de disco en una esquina, partido en dos colores por un radio.
+ * Es la forma de las manchas del arte original, pero acotada a la esquina:
+ * así decora sin comerse el espacio del logo ni de las estrellas.
+ *
+ * @param {number} cx,cy   centro (la esquina del lienzo)
+ * @param {number} r       radio
+ * @param {1|-1} dirX      hacia dónde abre en horizontal
+ * @param {1|-1} dirY      hacia dónde abre en vertical
+ * @param {string} colorA  el sector pegado al lado horizontal
+ * @param {string} colorB  el sector pegado al lado vertical (null = un solo color)
+ */
+function cuartoDeDisco(cx, cy, r, dirX, dirY, colorA, colorB = null) {
+  const px = (a) => r2(cx + dirX * r * Math.cos(a));
+  const py = (a) => r2(cy + dirY * r * Math.sin(a));
+  // barrido: el sentido del arco depende de hacia dónde abre el cuarto.
+  const sweep = dirX * dirY > 0 ? 1 : 0;
+
+  if (!colorB) {
+    return `<path d="M ${r2(cx)} ${r2(cy)} L ${px(0)} ${py(0)} A ${r2(r)} ${r2(r)} 0 0 ${sweep} ${px(Math.PI / 2)} ${py(Math.PI / 2)} Z" fill="${colorA}" />`;
+  }
+
+  // 60° para el color principal y 30° para el secundario: la misma proporción
+  // que tienen el azul y el verde en el arte apaisado.
+  const corte = (Math.PI / 180) * 60;
+  return `<path d="M ${r2(cx)} ${r2(cy)} L ${px(0)} ${py(0)} A ${r2(r)} ${r2(r)} 0 0 ${sweep} ${px(corte)} ${py(corte)} Z" fill="${colorA}" />
+    <path d="M ${r2(cx)} ${r2(cy)} L ${px(corte)} ${py(corte)} A ${r2(r)} ${r2(r)} 0 0 ${sweep} ${px(Math.PI / 2)} ${py(Math.PI / 2)} Z" fill="${colorB}" />`;
+}
+
+/**
+ * Decoración de color: cuatro manchas en las esquinas y nada más. Antes era una
+ * banda de color a todo el ancho recortada por una curva, y por más que se
+ * ajustara la curva el color terminaba corriendo al logo y a las estrellas.
+ * Acotarla a las esquinas deja el centro entero libre para el contenido.
  */
 function decoracion(W, H) {
-  // Banda de color arriba (azul+verde a la izquierda, amarillo+rojo a la
-  // derecha) y, encima, una curva blanca que se la come por el centro. La
-  // curva es una Bézier cuadrática y no un óvalo porque hace falta control
-  // fino: el blanco tiene que subir casi hasta el borde en el medio (para que
-  // el logo respire) y a la vez dejar bastante color pegado a los laterales.
-  //
-  // La curva es CÚBICA y no cuadrática: con los dos controles adentro (en 0.3W
-  // y 0.7W) el arco queda plano en el centro y cae rápido contra los bordes.
-  // Una cuadrática, con un solo control, daba una carpa puntiaguda que dejaba
-  // el logo pegado al color.
-  // Los valores están calculados, no elegidos a ojo: con tope = -0.22H la
-  // curva pasa por y≈0.07H a la altura del borde del logo, que arranca en
-  // 0.10H. Subirla menos dejaba la "G" metida adentro del azul.
-  const bordeIzq = H * 0.38;
-  const bordeDer = H * 0.42;
-  const tope = -H * 0.22;
+  // r está calculado contra el ancho del logo: con 0.23W el color llega a
+  // y≈0.04H a la altura del borde del logo, que arranca en 0.08H.
+  const rArriba = W * 0.23;
+  const rAbajo = W * 0.13;
 
   return `
   <g clip-path="url(#marco)">
-    <rect x="0" y="0" width="${r2(W / 2)}" height="${r2(H * 0.22)}" fill="${AZUL}" />
-    <rect x="${r2(W / 2)}" y="0" width="${r2(W / 2)}" height="${r2(H * 0.24)}" fill="${AMARILLO}" />
-    <rect x="0" y="${r2(H * 0.22)}" width="${r2(W * 0.45)}" height="${r2(H * 0.17)}" fill="${VERDE}" />
-    <rect x="${r2(W * 0.55)}" y="${r2(H * 0.24)}" width="${r2(W * 0.45)}" height="${r2(H * 0.19)}" fill="${ROJO}" />
-
-    <path d="M 0 ${r2(H)} L 0 ${r2(bordeIzq)} C ${r2(W * 0.3)} ${r2(tope)} ${r2(W * 0.7)} ${r2(tope)} ${r2(W)} ${r2(bordeDer)} L ${r2(W)} ${r2(H)} Z" fill="#ffffff" />
-
-    <circle cx="0" cy="${r2(H)}" r="${r2(W * 0.15)}" fill="${ROJO}" />
-    <circle cx="${r2(W)}" cy="${r2(H)}" r="${r2(W * 0.15)}" fill="${AZUL}" />
+    ${cuartoDeDisco(0, 0, rArriba, 1, 1, AZUL, VERDE)}
+    ${cuartoDeDisco(W, 0, rArriba, -1, 1, AMARILLO, ROJO)}
+    ${cuartoDeDisco(0, H, rAbajo, 1, -1, ROJO)}
+    ${cuartoDeDisco(W, H, rAbajo, -1, -1, AZUL)}
   </g>`;
 }
 
@@ -121,9 +133,9 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   const cx = W / 2;
 
   // ── Bloque de arriba, apilado hacia abajo ──
-  let y = H * 0.1;
+  let y = H * 0.08;
 
-  const altoLogo = altoPara("logoGoogle", W * 0.58);
+  const altoLogo = altoPara("logoGoogle", W * 0.56);
   y += altoLogo;
   const yLogo = y - altoLogo;
 
@@ -157,19 +169,22 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   const huecoAbajo = yInstruccion - H * 0.015;
 
   const altoBloqueFila = altoLeyenda + H * 0.01 + tamCodigo + H * 0.014;
-  const ladoFila = Math.min(W * 0.4, huecoAbajo - huecoArriba - altoBloqueFila);
+  const ladoFila = Math.min(W * 0.43, huecoAbajo - huecoArriba - altoBloqueFila);
   // El sobrante se reparte arriba y abajo: el bloque queda ópticamente
   // centrado en su hueco en vez de dejar un vacío suelto contra el pie.
   const yFila = huecoArriba + (huecoAbajo - huecoArriba - ladoFila - altoBloqueFila) / 2;
 
-  const cxIzq = W * 0.275;
-  const cxDer = W * 0.725;
+  const cxIzq = W * 0.285;
+  const cxDer = W * 0.715;
   const yLeyendas = yFila + ladoFila + H * 0.01;
   const baseCodigo = yLeyendas + altoLeyenda + H * 0.014 + tamCodigo * 0.8;
 
-  // El ícono lleva un poco menos de alto que el QR: en el arte original el
-  // marco de escaneo es más alto que ancho y si se igualan se ve desbalanceado.
-  const ladoIcono = ladoFila * 0.94;
+  // El ícono se acota por ANCHO, no por alto: en el arte original es más ancho
+  // que alto (298×248), así que igualarlo al lado del QR lo hacía desbordar el
+  // marco por la izquierda. Se limita a la mitad de columna y se centra
+  // verticalmente contra el QR.
+  const anchoMaxIcono = W * 0.4;
+  const altoIcono = Math.min(ladoFila, anchoMaxIcono * (PIEZAS.iconoNfc.h / PIEZAS.iconoNfc.w));
 
   const qrSize = ladoFila;
   const qrX = cxDer - qrSize / 2;
@@ -201,7 +216,7 @@ ${decoracion(W, H)}
   ${pieza("estrellas", cx, yEstrellas, altoEstrellas)}
   ${pieza("opinion", cx, yOpinion, altoOpinion)}
 
-  ${pieza("iconoNfc", cxIzq, yFila + (ladoFila - ladoIcono) / 2, ladoIcono)}
+  ${pieza("iconoNfc", cxIzq, yFila + (ladoFila - altoIcono) / 2, altoIcono)}
 
   <rect x="${r2(qrX - W * 0.018)}" y="${r2(yFila - W * 0.018)}" width="${r2(qrSize + W * 0.036)}" height="${r2(qrSize + W * 0.036)}" rx="${r2(W * 0.016)}" fill="#ffffff" />
   ${qrEmbebido}
