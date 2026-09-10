@@ -19,6 +19,10 @@ const ROJO = "#EA4335";
 const AMARILLO = "#FBBC05";
 const VERDE = "#34A853";
 const GRIS_TEXTO = "#5F6368";
+// El fondo del arte original NO es blanco puro: medido sobre el PNG da 252,252,252.
+// Si el cartel se pinta de blanco puro, cada pieza recortada se ve como un
+// recuadro gris flotando. Pintando el mismo tono, las piezas se funden.
+const FONDO = "#FCFCFC";
 
 const FUENTE = "Arial, Helvetica, 'Helvetica Neue', sans-serif";
 
@@ -26,8 +30,11 @@ const FUENTE = "Arial, Helvetica, 'Helvetica Neue', sans-serif";
 // Si alguna vez se cambia el arte, esto es lo único que hay que recalibrar.
 export const ARTE = { w: 1506, h: 1045 };
 const PIEZAS = {
-  logoGoogle: { x: 435, y: 62, w: 655, h: 172 },
-  resenas: { x: 505, y: 245, w: 485, h: 112 },
+  // "Google" y "Reseñas" van JUNTOS y no como dos piezas: la cola de la "g"
+  // baja hasta y=275 y se cruza con el alto de "Reseñas" (que arranca en 257),
+  // así que no hay ninguna línea horizontal que los separe sin cortar una de
+  // las dos. Separarlos era lo que dejaba la "g" mochada y un resto azul suelto.
+  titulo: { x: 425, y: 66, w: 662, h: 280 },
   estrellas: { x: 538, y: 356, w: 384, h: 50 },
   opinion: { x: 445, y: 412, w: 615, h: 64 },
   iconoNfc: { x: 362, y: 488, w: 298, h: 248 },
@@ -50,7 +57,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 function pieza(nombre, cx, y, alto) {
   const p = PIEZAS[nombre];
   const ancho = (p.w / p.h) * alto;
-  return `<svg x="${r2(cx - ancho / 2)}" y="${r2(y)}" width="${r2(ancho)}" height="${r2(alto)}" viewBox="${p.x} ${p.y} ${p.w} ${p.h}"><use href="#arte" /></svg>`;
+  return `<svg x="${r2(cx - ancho / 2)}" y="${r2(y)}" width="${r2(ancho)}" height="${r2(alto)}" viewBox="${p.x} ${p.y} ${p.w} ${p.h}"><use xlink:href="#arte" href="#arte" /></svg>`;
 }
 
 /** Alto que ocupa una pieza si se la escala a un ancho dado. */
@@ -95,9 +102,9 @@ function cuartoDeDisco(cx, cy, r, dirX, dirY, colorA, colorB = null) {
  * Acotarla a las esquinas deja el centro entero libre para el contenido.
  */
 function decoracion(W, H) {
-  // r está calculado contra el ancho del logo: con 0.23W el color llega a
-  // y≈0.04H a la altura del borde del logo, que arranca en 0.08H.
-  const rArriba = W * 0.23;
+  // r está calculado contra el ancho del título: con 0.22W el color llega a
+  // y≈0.03H a la altura de su borde, y el título arranca en 0.075H.
+  const rArriba = W * 0.22;
   const rAbajo = W * 0.13;
 
   return `
@@ -133,18 +140,17 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   const cx = W / 2;
 
   // ── Bloque de arriba, apilado hacia abajo ──
-  let y = H * 0.08;
+  let y = H * 0.075;
 
-  const altoLogo = altoPara("logoGoogle", W * 0.56);
-  y += altoLogo;
-  const yLogo = y - altoLogo;
-
-  const altoResenas = altoPara("resenas", W * 0.46);
-  const yResenas = y + H * 0.008;
-  y = yResenas + altoResenas;
+  // "Google Reseñas" es un solo bloque: se achica entero y la relación entre
+  // las dos líneas queda como en el arte original.
+  const anchoTitulo = W * 0.56;
+  const altoTitulo = altoPara("titulo", anchoTitulo);
+  const yTitulo = y;
+  y += altoTitulo;
 
   const altoEstrellas = altoPara("estrellas", W * 0.36);
-  const yEstrellas = y + H * 0.006;
+  const yEstrellas = y + H * 0.012;
   y = yEstrellas + altoEstrellas;
 
   const altoOpinion = altoPara("opinion", W * 0.62);
@@ -199,26 +205,28 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${mm.w}mm" height="${mm.h}mm">
   <defs>
-    <image id="arte" href="data:image/png;base64,${arteBase64}" x="0" y="0" width="${ARTE.w}" height="${ARTE.h}" />
+    <!-- xlink:href y no href: el base64 va una sola vez (duplicarlo duplica el
+         peso del archivo) y xlink lo entienden tanto los navegadores como los
+         visores viejos y los RIP de imprenta. -->
+    <image id="arte" xlink:href="data:image/png;base64,${arteBase64}" x="0" y="0" width="${ARTE.w}" height="${ARTE.h}" />
     <clipPath id="marco">
       <rect x="${r2(margen)}" y="${r2(margen)}" width="${r2(W - margen * 2)}" height="${r2(H - margen * 2)}" rx="${r2(radioMarco)}" />
     </clipPath>
   </defs>
 
-  <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />
+  <rect x="0" y="0" width="${W}" height="${H}" fill="${FONDO}" />
 ${decoracion(W, H)}
 
   <rect x="${r2(margen)}" y="${r2(margen)}" width="${r2(W - margen * 2)}" height="${r2(H - margen * 2)}" rx="${r2(radioMarco)}"
         fill="none" stroke="${AZUL}" stroke-width="${r2(W * 0.007)}" />
 
-  ${pieza("logoGoogle", cx, yLogo, altoLogo)}
-  ${pieza("resenas", cx, yResenas, altoResenas)}
+  ${pieza("titulo", cx, yTitulo, altoTitulo)}
   ${pieza("estrellas", cx, yEstrellas, altoEstrellas)}
   ${pieza("opinion", cx, yOpinion, altoOpinion)}
 
   ${pieza("iconoNfc", cxIzq, yFila + (ladoFila - altoIcono) / 2, altoIcono)}
 
-  <rect x="${r2(qrX - W * 0.018)}" y="${r2(yFila - W * 0.018)}" width="${r2(qrSize + W * 0.036)}" height="${r2(qrSize + W * 0.036)}" rx="${r2(W * 0.016)}" fill="#ffffff" />
+  <rect x="${r2(qrX - W * 0.018)}" y="${r2(yFila - W * 0.018)}" width="${r2(qrSize + W * 0.036)}" height="${r2(qrSize + W * 0.036)}" rx="${r2(W * 0.016)}" fill="${FONDO}" />
   ${qrEmbebido}
 
   ${pieza("leyendaNfc", cxIzq, yLeyendas, altoLeyenda)}
