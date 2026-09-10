@@ -10,6 +10,7 @@ import {
   type CartelTipo,
   type CartelPropio,
 } from "@/lib/api";
+import { BuscadorGoogle } from "@/components/carteles/BuscadorGoogle";
 
 const CODIGO_RE = /^[A-Z0-9]{6}$/;
 function limpiarCodigo(v: string) {
@@ -77,7 +78,10 @@ function MiCartelContent() {
       const r = await accederCartelPublic(codigo, pin);
       setToken(r.token);
       setCartel(r.cartel);
-      setValor(r.cartel.valorRaw ?? "");
+      // En GOOGLE el campo arranca vacío a propósito: el buscador espera que
+      // se elija un negocio, y precargarlo con el Place ID viejo haría creer
+      // que ese texto es editable a mano.
+      setValor(r.cartel.tipo === "GOOGLE" ? "" : (r.cartel.valorRaw ?? ""));
       setMensaje(r.cartel.mensajeRaw ?? "");
       setNegocio(r.cartel.negocio ?? "");
       setPagina("editando");
@@ -93,7 +97,10 @@ function MiCartelContent() {
     if (!token || !cartel) return;
     setError(null);
     setGuardadoOk(false);
-    if (!valor.trim()) { setError("Completá este dato."); return; }
+    if (!valor.trim()) {
+      setError(cartel.tipo === "GOOGLE" ? "Buscá y elegí tu negocio." : "Completá este dato.");
+      return;
+    }
     if (!negocio.trim()) { setError("Contanos el nombre de tu negocio."); return; }
     try {
       setGuardando(true);
@@ -131,6 +138,7 @@ function MiCartelContent() {
       : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20"
   }`;
   const labelCls = `block text-sm font-medium mb-1.5 ${dark ? "text-slate-300" : "text-slate-700"}`;
+  const hintCls = `mt-1.5 text-xs ${dark ? "text-slate-500" : "text-slate-400"}`;
 
   return (
     <div className={`min-h-screen flex items-center justify-center relative overflow-hidden py-10 ${dark ? "bg-slate-950" : "bg-slate-100"}`}>
@@ -242,16 +250,31 @@ function MiCartelContent() {
               <p className="text-2xl font-bold text-indigo-400">{cartel.escaneos} {cartel.escaneos === 1 ? "vez" : "veces"}</p>
             </div>
 
-            <div>
-              <label className={labelCls}>{CAMPO_POR_TIPO[cartel.tipo].emoji} {CAMPO_POR_TIPO[cartel.tipo].label}</label>
-              <input
-                className={inputCls}
-                inputMode={CAMPO_POR_TIPO[cartel.tipo].inputMode}
-                value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                placeholder={CAMPO_POR_TIPO[cartel.tipo].placeholder}
+            {/* Google tiene su propio buscador — el mismo de la activación.
+                Antes acá había un input suelto donde había que pegar el Place
+                ID a mano, que es justo el dato que la búsqueda resuelve sola. */}
+            {cartel.tipo === "GOOGLE" ? (
+              <BuscadorGoogle
+                codigo={codigo}
+                valorActual={cartel.valorRaw ?? undefined}
+                onChange={setValor}
+                dark={dark}
+                inputCls={inputCls}
+                labelCls={labelCls}
+                hintCls={hintCls}
               />
-            </div>
+            ) : (
+              <div>
+                <label className={labelCls}>{CAMPO_POR_TIPO[cartel.tipo].emoji} {CAMPO_POR_TIPO[cartel.tipo].label}</label>
+                <input
+                  className={inputCls}
+                  inputMode={CAMPO_POR_TIPO[cartel.tipo].inputMode}
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  placeholder={CAMPO_POR_TIPO[cartel.tipo].placeholder}
+                />
+              </div>
+            )}
 
             {cartel.tipo === "WHATSAPP" && (
               <div>

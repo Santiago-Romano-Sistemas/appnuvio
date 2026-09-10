@@ -16,6 +16,8 @@ import {
   buscarNegocios,
   actualizarCartel,
   eliminarCartel,
+  resetearCartel,
+  accionesEnLote,
   regenerarPinAdmin,
   descargarCartelSvg,
   descargarCartelQr,
@@ -38,8 +40,10 @@ router.get("/carteles/lotes", requireAuth, requireRole("SUPERADMIN"), listarLote
 router.get("/carteles/export", requireAuth, requireRole("SUPERADMIN"), exportarCsv);
 router.get("/carteles/negocios", requireAuth, requireRole("SUPERADMIN"), buscarNegocios);
 router.get("/carteles", requireAuth, requireRole("SUPERADMIN"), listarCarteles);
+router.post("/carteles/acciones-lote", requireAuth, requireRole("SUPERADMIN"), accionesEnLote);
 router.patch("/carteles/:codigo", requireAuth, requireRole("SUPERADMIN"), validateBody(cartelUpdateSchema), actualizarCartel);
 router.delete("/carteles/:codigo", requireAuth, requireRole("SUPERADMIN"), eliminarCartel);
+router.post("/carteles/:codigo/resetear", requireAuth, requireRole("SUPERADMIN"), resetearCartel);
 router.post("/carteles/:codigo/pin/regenerar", requireAuth, requireRole("SUPERADMIN"), regenerarPinAdmin);
 router.get("/carteles/:codigo/svg", requireAuth, requireRole("SUPERADMIN"), descargarCartelSvg);
 // ⚠️ SIN extension: el CDN de Hostinger intercepta toda URL que termina en

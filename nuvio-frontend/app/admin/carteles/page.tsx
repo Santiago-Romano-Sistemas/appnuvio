@@ -18,6 +18,8 @@ import {
   adminRegenerarPinCartel,
   adminDownloadCartelSvg,
   adminDeleteCartel,
+  adminResetearCartel,
+  adminAccionesEnLote,
   MEDIDAS_CARTEL,
   type MedidaCartel,
   adminDownloadCartelQrPng,
@@ -133,6 +135,17 @@ export default function AdminCartelesPage() {
   // qué se está por dar de baja (si está activado, cuántos escaneos tiene).
   const [borrarModal, setBorrarModal] = useState<Cartel | null>(null);
   const [borrando, setBorrando] = useState(false);
+
+  // Reset: deja el cartel como recién salido del lote sin borrarlo, para poder
+  // reutilizar el acrílico después de probarlo.
+  const [resetModal, setResetModal] = useState<Cartel | null>(null);
+  const [reseteando, setReseteando] = useState(false);
+
+  // Selección múltiple. Guarda códigos y no índices: la lista se recarga con
+  // cada filtro y una posición no significa lo mismo entre dos cargas.
+  const [seleccion, setSeleccion] = useState<string[]>([]);
+  const [accionLote, setAccionLote] = useState<"eliminar" | "resetear" | null>(null);
+  const [aplicandoLote, setAplicandoLote] = useState(false);
   const [descargando, setDescargando] = useState<string | null>(null);
   const [rowMenu, setRowMenu] = useState<{ codigo: string; top: number; right: number } | null>(null);
 
@@ -328,6 +341,60 @@ export default function AdminCartelesPage() {
     notify.success("Link copiado — es el que va en el QR y en el NFC");
   }
 
+  async function handleResetear() {
+    if (!resetModal) return;
+    try {
+      setReseteando(true);
+      await adminResetearCartel(resetModal.codigo);
+      notify.success(`Cartel ${resetModal.codigo} reseteado — quedó libre para activar de nuevo`);
+      setResetModal(null);
+      await cargar();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error reseteando el cartel.");
+    } finally {
+      setReseteando(false);
+    }
+  }
+
+  // ── Selección múltiple ────────────────────────────────────────────────────
+  const codigosPagina = carteles.map((c) => c.codigo);
+  const seleccionEnPagina = seleccion.filter((c) => codigosPagina.includes(c));
+  const todosSeleccionados = codigosPagina.length > 0 && seleccionEnPagina.length === codigosPagina.length;
+
+  function toggleUno(codigo: string) {
+    setSeleccion((prev) => (prev.includes(codigo) ? prev.filter((c) => c !== codigo) : [...prev, codigo]));
+  }
+
+  function toggleTodosPagina() {
+    // Sólo toca los de la página visible: lo seleccionado en otras páginas se
+    // conserva, que es lo que espera alguien que va limpiando lote por lote.
+    setSeleccion((prev) =>
+      todosSeleccionados
+        ? prev.filter((c) => !codigosPagina.includes(c))
+        : [...new Set([...prev, ...codigosPagina])]
+    );
+  }
+
+  async function handleAccionLote() {
+    if (!accionLote || seleccion.length === 0) return;
+    try {
+      setAplicandoLote(true);
+      const r = await adminAccionesEnLote(accionLote, seleccion);
+      const verbo = accionLote === "eliminar" ? "eliminados" : "reseteados";
+      notify.success(`${r.afectados} ${r.afectados === 1 ? "cartel" : "carteles"} ${verbo}`);
+      setAccionLote(null);
+      setSeleccion([]);
+      // Si se vació la página y no era la primera, retrocedemos: quedarse
+      // mostraría una tabla vacía con paginador.
+      if (accionLote === "eliminar" && r.afectados >= carteles.length && page > 1) setPage(page - 1);
+      else await cargar();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error aplicando la acción.");
+    } finally {
+      setAplicandoLote(false);
+    }
+  }
+
   async function handleBorrar() {
     if (!borrarModal) return;
     try {
@@ -470,12 +537,51 @@ export default function AdminCartelesPage() {
           </label>
         </div>
 
+        {/* Barra de acciones en lote — sólo aparece con algo seleccionado */}
+        {seleccion.length > 0 && (
+          <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 ${
+            isLight ? "border-indigo-200 bg-indigo-50" : "border-indigo-800/40 bg-indigo-950/30"
+          }`}>
+            <span className={`text-sm font-medium ${isLight ? "text-indigo-700" : "text-indigo-300"}`}>
+              {seleccion.length} {seleccion.length === 1 ? "seleccionado" : "seleccionados"}
+            </span>
+            <button onClick={() => setSeleccion([])} className={`text-xs ${isLight ? "text-slate-500 hover:text-slate-700" : "text-slate-400 hover:text-slate-200"} hover:underline`}>
+              Limpiar
+            </button>
+            <div className="ml-auto flex gap-2">
+              <button
+                onClick={() => setAccionLote("resetear")}
+                className={`rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                  isLight ? "border-slate-200 bg-white text-slate-600 hover:bg-slate-50" : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                ♻️ Resetear
+              </button>
+              <button
+                onClick={() => setAccionLote("eliminar")}
+                className="rounded-xl px-3 py-1.5 text-sm font-medium text-white bg-red-600 hover:bg-red-500 transition-colors"
+              >
+                🗑️ Eliminar
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Tabla */}
         <div className={cardCls + " overflow-hidden"}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className={isLight ? "border-b border-slate-200" : "border-b border-slate-800"}>
+                  <th className={`${thCls} w-10`}>
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar todos los de esta página"
+                      checked={todosSeleccionados}
+                      onChange={toggleTodosPagina}
+                      className="cursor-pointer accent-indigo-500"
+                    />
+                  </th>
                   <th className={thCls}>Código</th>
                   <th className={thCls}>Lote</th>
                   <th className={thCls}>Tipo</th>
@@ -489,11 +595,20 @@ export default function AdminCartelesPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={9} className={`${tdCls} text-center ${isLight ? "text-slate-400" : "text-slate-500"}`}>Cargando...</td></tr>
+                  <tr><td colSpan={10} className={`${tdCls} text-center ${isLight ? "text-slate-400" : "text-slate-500"}`}>Cargando...</td></tr>
                 ) : carteles.length === 0 ? (
-                  <tr><td colSpan={9} className={`${tdCls} text-center ${isLight ? "text-slate-400" : "text-slate-500"}`}>No hay carteles con estos filtros.</td></tr>
+                  <tr><td colSpan={10} className={`${tdCls} text-center ${isLight ? "text-slate-400" : "text-slate-500"}`}>No hay carteles con estos filtros.</td></tr>
                 ) : carteles.map((c) => (
                   <tr key={c.codigo} className={rowCls}>
+                    <td className={tdCls}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Seleccionar ${c.codigo}`}
+                        checked={seleccion.includes(c.codigo)}
+                        onChange={() => toggleUno(c.codigo)}
+                        className="cursor-pointer accent-indigo-500"
+                      />
+                    </td>
                     <td className={tdCls}>
                       <button
                         className="font-mono text-xs font-bold cursor-pointer hover:underline"
@@ -610,6 +725,12 @@ export default function AdminCartelesPage() {
                 🔑 Regenerar PIN
               </button>
               <button
+                onClick={closeAnd(() => setResetModal(c))}
+                className={itemCls}
+              >
+                ♻️ Resetear (dejar sin activar)
+              </button>
+              <button
                 onClick={closeAnd(() => setBorrarModal(c))}
                 className={`block w-full text-left px-3.5 py-2 text-sm transition-colors ${
                   isLight ? "text-red-600 hover:bg-red-50" : "text-red-400 hover:bg-red-950/40"
@@ -621,6 +742,106 @@ export default function AdminCartelesPage() {
           </>
         );
       })()}
+
+      {/* Modal: confirmar reset individual */}
+      {resetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+              Resetear cartel {resetModal.codigo}
+            </h3>
+            <p className={`text-sm mt-1.5 ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+              Lote {resetModal.lote ?? "—"}
+              {resetModal.negocio ? ` · ${resetModal.negocio}` : ""}
+            </p>
+
+            <p className={`text-sm mt-4 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+              Vuelve al estado de recién salido del lote: se borran destino, negocio, email y PIN,
+              y los escaneos vuelven a cero. El código sigue existiendo, así que el mismo acrílico
+              se puede volver a activar.
+            </p>
+
+            {(resetModal.activado || resetModal.escaneos > 0) && (
+              <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-500">
+                ⚠️ Se pierden {resetModal.escaneos} {resetModal.escaneos === 1 ? "escaneo" : "escaneos"}
+                {resetModal.activado ? " y el comercio deja de poder entrar con su PIN" : ""}.
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button onClick={() => setResetModal(null)} disabled={reseteando} className={btnNeutral}>
+                Cancelar
+              </button>
+              <button
+                onClick={handleResetear}
+                disabled={reseteando}
+                className="rounded-xl px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm"
+              >
+                {reseteando ? "Reseteando…" : "Resetear"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: confirmar acción en lote */}
+      {accionLote && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className={modalCls}>
+            <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
+              {accionLote === "eliminar" ? "Eliminar" : "Resetear"} {seleccion.length}{" "}
+              {seleccion.length === 1 ? "cartel" : "carteles"}
+            </h3>
+
+            <p className={`text-sm mt-3 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+              {accionLote === "eliminar"
+                ? "Se borran de la base para siempre. Los códigos quedan libres para volver a generarse."
+                : "Vuelven al estado de recién salidos del lote: se borran destino, negocio, email y PIN, y los escaneos vuelven a cero. Los códigos siguen existiendo."}
+            </p>
+
+            {/* Nombrar los códigos evita el clásico "creí que tenía otra cosa
+                seleccionada" justo antes de una acción que no se deshace. */}
+            <div className={`mt-4 max-h-32 overflow-y-auto rounded-xl border px-3 py-2 font-mono text-xs ${
+              isLight ? "border-slate-200 bg-slate-50 text-slate-600" : "border-slate-800 bg-slate-900/60 text-slate-400"
+            }`}>
+              {seleccion.join(", ")}
+            </div>
+
+            {/* Entre lo seleccionado puede haber carteles que ya estan en la calle. */}
+            {(() => {
+              const enUso = carteles.filter((c) => seleccion.includes(c.codigo) && (c.activado || c.escaneos > 0));
+              if (enUso.length === 0) return null;
+              return (
+                <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-500">
+                  ⚠️ {enUso.length} de los seleccionados {enUso.length === 1 ? "está activado o tuvo escaneos" : "están activados o tuvieron escaneos"}:
+                  {accionLote === "eliminar"
+                    ? " si los borrás, esos QR y NFC dejan de llevar al destino."
+                    : " el comercio deja de poder entrar con su PIN."}
+                </div>
+              );
+            })()}
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button onClick={() => setAccionLote(null)} disabled={aplicandoLote} className={btnNeutral}>
+                Cancelar
+              </button>
+              <button
+                onClick={handleAccionLote}
+                disabled={aplicandoLote}
+                className={`rounded-xl px-3 py-2 text-sm font-medium text-white disabled:opacity-50 transition-colors shadow-sm ${
+                  accionLote === "eliminar" ? "bg-red-600 hover:bg-red-500" : "bg-indigo-600 hover:bg-indigo-500"
+                }`}
+              >
+                {aplicandoLote
+                  ? "Aplicando…"
+                  : accionLote === "eliminar"
+                    ? `Eliminar ${seleccion.length}`
+                    : `Resetear ${seleccion.length}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: confirmar borrado */}
       {borrarModal && (

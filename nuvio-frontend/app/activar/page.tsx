@@ -1,15 +1,14 @@
 "use client";
 
-import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   getCartelEstado,
   activarCartelPublic,
-  buscarGoogleLugarPublic,
   type CartelTipo,
-  type CartelGoogleResultado,
 } from "@/lib/api";
+import { BuscadorGoogle } from "@/components/carteles/BuscadorGoogle";
 
 const CODIGO_RE = /^[A-Z0-9]{6}$/;
 function limpiarCodigo(v: string) {
@@ -40,14 +39,6 @@ function ActivarContent() {
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Búsqueda de Google
-  const [googleQuery, setGoogleQuery] = useState("");
-  const [googleResultados, setGoogleResultados] = useState<CartelGoogleResultado[]>([]);
-  const [googleSeleccionado, setGoogleSeleccionado] = useState<CartelGoogleResultado | null>(null);
-  const [googleDisponible, setGoogleDisponible] = useState(true);
-  const [pegarLinkGoogle, setPegarLinkGoogle] = useState(false);
-  const [buscandoGoogle, setBuscandoGoogle] = useState(false);
 
   const [resultado, setResultado] = useState<{ pin: string; destino: string } | null>(null);
 
@@ -80,33 +71,14 @@ function ActivarContent() {
     consultarEstado(c);
   }
 
-  // Autocompletar de Google (debounced)
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (tipo !== "GOOGLE" || pegarLinkGoogle || googleQuery.trim().length < 2) { setGoogleResultados([]); return; }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
-      setBuscandoGoogle(true);
-      try {
-        const r = await buscarGoogleLugarPublic(codigo, googleQuery.trim());
-        setGoogleResultados(r.resultados);
-      } catch {
-        // La búsqueda no está disponible (todavía no hay API key, o falló) — caemos al link pegado sin romper el flujo.
-        setGoogleDisponible(false);
-        setPegarLinkGoogle(true);
-      } finally {
-        setBuscandoGoogle(false);
-      }
-    }, 350);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [googleQuery, tipo, pegarLinkGoogle, codigo]);
-
   async function handleActivar(e: FormEvent) {
     e.preventDefault();
     setError(null);
 
-    const valorFinal = tipo === "GOOGLE" && !pegarLinkGoogle ? (googleSeleccionado?.placeId ?? "") : valor.trim();
-    if (!valorFinal) { setError(tipo === "GOOGLE" && !pegarLinkGoogle ? "Buscá y elegí tu negocio." : "Completá este dato."); return; }
+    // BuscadorGoogle deja en `valor` el Place ID elegido (o el link pegado, si
+    // se usó esa vía), así que todos los tipos leen del mismo lugar.
+    const valorFinal = valor.trim();
+    if (!valorFinal) { setError(tipo === "GOOGLE" ? "Buscá y elegí tu negocio." : "Completá este dato."); return; }
     if (!negocio.trim()) { setError("Contanos el nombre de tu negocio."); return; }
     if (!email.trim()) { setError("Dejanos tu email — lo vas a necesitar si perdés el PIN."); return; }
 
@@ -227,61 +199,14 @@ function ActivarContent() {
             </div>
 
             {tipo === "GOOGLE" ? (
-              <div>
-                <label className={labelCls}>⭐ Buscá tu negocio en Google</label>
-                {googleSeleccionado ? (
-                  <div className={`flex items-center justify-between rounded-xl border px-4 py-3 ${dark ? "border-emerald-700/50 bg-emerald-950/30" : "border-emerald-300 bg-emerald-50"}`}>
-                    <div>
-                      <p className={`text-sm font-semibold ${dark ? "text-emerald-300" : "text-emerald-700"}`}>{googleSeleccionado.nombre}</p>
-                      {googleSeleccionado.direccion && <p className={`text-xs mt-0.5 ${dark ? "text-slate-400" : "text-slate-500"}`}>{googleSeleccionado.direccion}</p>}
-                    </div>
-                    <button type="button" onClick={() => setGoogleSeleccionado(null)} className="text-xs text-red-400 hover:underline shrink-0 ml-2">Cambiar</button>
-                  </div>
-                ) : pegarLinkGoogle ? (
-                  <>
-                    <input
-                      className={inputCls}
-                      value={valor}
-                      onChange={(e) => setValor(e.target.value)}
-                      placeholder="Pegá el link de tu negocio en Google Maps"
-                    />
-                    <p className={hintCls}>
-                      Buscalo en Google Maps, tocá &quot;Compartir&quot; y copiá el link.
-                      {googleDisponible && (
-                        <button type="button" onClick={() => setPegarLinkGoogle(false)} className="text-indigo-400 hover:underline ml-1">Volver a buscar</button>
-                      )}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <input
-                      className={inputCls}
-                      value={googleQuery}
-                      onChange={(e) => setGoogleQuery(e.target.value)}
-                      placeholder="Escribí el nombre de tu negocio..."
-                    />
-                    {buscandoGoogle && <p className={hintCls}>Buscando...</p>}
-                    {googleResultados.length > 0 && (
-                      <div className={`mt-1.5 rounded-xl border overflow-hidden ${dark ? "border-slate-700" : "border-slate-200"}`}>
-                        {googleResultados.map((r) => (
-                          <button
-                            key={r.placeId}
-                            type="button"
-                            onClick={() => { setGoogleSeleccionado(r); setGoogleResultados([]); }}
-                            className={`block w-full text-left px-4 py-3 border-b last:border-b-0 ${dark ? "border-slate-800 hover:bg-slate-800" : "border-slate-100 hover:bg-slate-50"}`}
-                          >
-                            <p className={`text-sm font-medium ${dark ? "text-slate-100" : "text-slate-800"}`}>{r.nombre}</p>
-                            {r.direccion && <p className={`text-xs ${dark ? "text-slate-500" : "text-slate-400"}`}>{r.direccion}</p>}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <button type="button" onClick={() => setPegarLinkGoogle(true)} className={`${hintCls} text-indigo-400 hover:underline`}>
-                      ¿No lo encontrás? Pegá el link de tu Google Maps
-                    </button>
-                  </>
-                )}
-              </div>
+              <BuscadorGoogle
+                codigo={codigo}
+                onChange={setValor}
+                dark={dark}
+                inputCls={inputCls}
+                labelCls={labelCls}
+                hintCls={hintCls}
+              />
             ) : tipo !== "MENU" ? (
               <div>
                 <label className={labelCls}>{CAMPO_POR_TIPO[tipo].emoji} {CAMPO_POR_TIPO[tipo].label}</label>

@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
+import { svgVerticalDeUnCartel } from "./cartelVertical.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,25 +39,28 @@ function resolverArchivo(template) {
 }
 
 // ── Medidas de impresión ────────────────────────────────────────────────────
-// El arte es apaisado (1506×1045 ≈ 1.44:1) y las medidas de imprenta que se
-// piden son un poco más alargadas, así que el arte NO se estira ni se recorta:
-// entra completo y centrado, y la diferencia queda como margen blanco a los
-// lados. Un QR estirado escanea peor y un recorte se comería el marco azul.
+// Hay dos familias de cartel, y la clave dice cuál es porque el orden de los
+// lados no es decorativo: "8x13" es una hoja PARADA y "13x8" una acostada.
+//
+//  · vertical  → se dibuja entero en SVG (lib/cartelVertical.js). El arte
+//    apaisado es un bitmap con el texto quemado adentro: rotarlo dejaría el
+//    título de costado, así que un cartel parado necesita su propio diseño.
+//  · apaisado  → usa el PNG de siempre. Como las hojas pedidas son un poco
+//    más alargadas que el arte (1.44:1), este NO se estira ni se recorta:
+//    entra completo y centrado, con margen blanco a los lados. Un QR estirado
+//    escanea peor y un recorte se comería el marco azul.
 export const MEDIDAS = {
-  original: { label: "Tamaño original del arte", mm: null },
-  "13x8": { label: "13 × 8 cm", mm: { w: 130, h: 80 } },
-  "14x9": { label: "14 × 9 cm", mm: { w: 140, h: 90 } },
+  original: { label: "Tamaño original del arte", mm: null, orientacion: "apaisado" },
+  "8x13": { label: "8 × 13 cm (vertical)", mm: { w: 80, h: 130 }, orientacion: "vertical" },
+  "9x14": { label: "9 × 14 cm (vertical)", mm: { w: 90, h: 140 }, orientacion: "vertical" },
+  "13x8": { label: "13 × 8 cm (apaisado)", mm: { w: 130, h: 80 }, orientacion: "apaisado" },
+  "14x9": { label: "14 × 9 cm (apaisado)", mm: { w: 140, h: 90 }, orientacion: "apaisado" },
 };
-
-// El usuario piensa las medidas como "8x13" (lado corto primero) pero el arte
-// es apaisado: ambas formas apuntan a la misma hoja.
-const ALIAS_MEDIDAS = { "8x13": "13x8", "9x14": "14x9" };
 
 export function normalizarMedida(valor) {
   if (!valor) return "original";
   const k = String(valor).trim().toLowerCase().replace(/\s|cm/g, "").replace("×", "x");
-  const resuelta = ALIAS_MEDIDAS[k] || k;
-  return MEDIDAS[resuelta] ? resuelta : null; // null = pidió una medida que no existe
+  return MEDIDAS[k] ? k : null; // null = pidió una medida que no existe
 }
 
 // Calcula el lienzo final en px y dónde cae el arte dentro de él.
@@ -100,7 +104,14 @@ function templateBase64(template) {
 export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   const template = TEMPLATES[opts.template] || TEMPLATES.google_review;
   const claveMedida = normalizarMedida(opts.medida) || "original";
-  const lienzo = calcularLienzo(template, MEDIDAS[claveMedida].mm);
+  const medida = MEDIDAS[claveMedida];
+
+  // Las hojas paradas son otro cartel, no el mismo reencuadrado.
+  if (medida.orientacion === "vertical") {
+    return svgVerticalDeUnCartel(codigo, baseUrl, medida.mm);
+  }
+
+  const lienzo = calcularLienzo(template, medida.mm);
 
   const qr = { ...template.qr, ...(opts.qr || {}) };
   const codeY = opts.codeY ?? template.code.y;

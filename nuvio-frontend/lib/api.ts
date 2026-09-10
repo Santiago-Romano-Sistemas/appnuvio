@@ -1152,6 +1152,25 @@ export async function adminExportCartelesCsv(lote: string): Promise<string> {
   return apiFetch(`/api/carteles/export?lote=${encodeURIComponent(lote)}`);
 }
 
+// Deja el cartel como recién salido del lote (sin activar, sin destino, sin
+// PIN y con los escaneos en cero) sin borrarlo: el código sigue impreso en el
+// acrílico, así que tiene que seguir existiendo para poder reactivarlo.
+export async function adminResetearCartel(codigo: string): Promise<{ cartel: Cartel }> {
+  return apiFetch(`/api/carteles/${codigo}/resetear`, { method: "POST" });
+}
+
+// Eliminar o resetear varios de una. Va por POST porque manda una lista en el
+// body y los proxies tratan mal el body en DELETE.
+export async function adminAccionesEnLote(
+  accion: "eliminar" | "resetear",
+  codigos: string[]
+): Promise<{ ok: boolean; accion: string; afectados: number; pedidos: number }> {
+  return apiFetch(`/api/carteles/acciones-lote`, {
+    method: "POST",
+    body: JSON.stringify({ accion, codigos }),
+  });
+}
+
 // Borrado definitivo. Devuelve el cartel que se borró para poder mostrar en
 // el aviso qué se dio de baja.
 export async function adminDeleteCartel(codigo: string): Promise<{
@@ -1192,10 +1211,14 @@ export async function getAnalyticsSummary(businessId: number): Promise<Analytics
 // Medidas de impresión que soporta el backend (lib/cartelPrint.js → MEDIDAS).
 // El arte es apaisado, así que el lado largo va primero: "13x8" es la hoja de
 // 8×13 cm puesta horizontal.
+// El orden de los lados no es decorativo: "8x13" es una hoja PARADA (plantilla
+// vertical propia) y "13x8" una acostada (el arte apaisado de siempre).
 export const MEDIDAS_CARTEL = [
   { valor: "original", label: "Tamaño original" },
-  { valor: "13x8", label: "8 × 13 cm" },
-  { valor: "14x9", label: "9 × 14 cm" },
+  { valor: "8x13", label: "8 × 13 cm (vertical)" },
+  { valor: "9x14", label: "9 × 14 cm (vertical)" },
+  { valor: "13x8", label: "13 × 8 cm (apaisado)" },
+  { valor: "14x9", label: "14 × 9 cm (apaisado)" },
 ] as const;
 
 export type MedidaCartel = (typeof MEDIDAS_CARTEL)[number]["valor"];

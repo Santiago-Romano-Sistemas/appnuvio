@@ -434,6 +434,109 @@ export const eliminarCartel = async (req, res) => {
   }
 };
 
+// Todo lo que carga el comercio al activar. Resetear = volver el cartel al
+// estado de recién salido del lote, conservando lo único que no se puede
+// cambiar porque está impreso: el código, su lote y el tipo.
+const CAMPOS_RESET = {
+  valorRaw: null,
+  mensajeRaw: null,
+  destino: null,
+  negocio: null,
+  businessId: null,
+  revisar: false,
+  email: null,
+  pinHash: null,
+  pinIntentos: 0,
+  pinBloqueadoAt: null,
+  activado: false,
+  activadoAt: null,
+  activadoIp: null,
+  editadoAt: null,
+  escaneos: 0,
+};
+
+// POST /api/carteles/:codigo/resetear — deja el cartel como si nunca se hubiera
+// activado, para poder reutilizar el acrílico después de una prueba.
+//
+// No se borra el cartel: el código sigue impreso en el objeto físico, así que
+// tiene que seguir existiendo (si no, /r/:codigo cae en "no encontrado" en vez
+// de ofrecer activarlo).
+export const resetearCartel = async (req, res) => {
+  try {
+    const codigo = normalizarCodigo(req.params.codigo);
+    if (!esCodigoValido(codigo)) return res.status(400).json({ message: "Código inválido." });
+
+    const existe = await prisma.cartel.findUnique({
+      where: { codigo },
+      select: { codigo: true, activado: true, escaneos: true },
+    });
+    if (!existe) return res.status(404).json({ message: "Cartel no encontrado." });
+
+    const cartel = await prisma.cartel.update({
+      where: { codigo },
+      data: CAMPOS_RESET,
+      select: {
+        codigo: true, tipo: true, valorRaw: true, mensajeRaw: true, destino: true,
+        negocio: true, revisar: true, businessId: true, email: true,
+        activado: true, activadoAt: true, editadoAt: true,
+        escaneos: true, lote: true, createdAt: true,
+      },
+    });
+
+    console.warn(
+      `cartel reseteado: ${codigo} (venia activado=${existe.activado}, escaneos=${existe.escaneos}) por userId=${req.user?.id ?? "?"}`
+    );
+
+    return res.json({ cartel });
+  } catch (e) {
+    console.error("resetearCartel error:", e);
+    return res.status(500).json({ message: "Error reseteando el cartel." });
+  }
+};
+
+// POST /api/carteles/acciones-lote — eliminar o resetear varios de una.
+//
+// Va por POST y no por DELETE porque manda una lista en el body, y los proxies
+// tratan mal el body en DELETE. El tope de 200 evita que un click accidental
+// se lleve puesto medio lote.
+const MAX_ACCION_LOTE = 200;
+
+export const accionesEnLote = async (req, res) => {
+  try {
+    const { accion, codigos } = req.body ?? {};
+
+    if (accion !== "eliminar" && accion !== "resetear") {
+      return res.status(400).json({ message: "Acción inválida. Usá 'eliminar' o 'resetear'." });
+    }
+    if (!Array.isArray(codigos) || codigos.length === 0) {
+      return res.status(400).json({ message: "Elegí al menos un cartel." });
+    }
+    if (codigos.length > MAX_ACCION_LOTE) {
+      return res.status(400).json({ message: `De a ${MAX_ACCION_LOTE} como máximo.` });
+    }
+
+    // Normalizamos y descartamos duplicados y basura antes de tocar la base.
+    const validos = [...new Set(codigos.map(normalizarCodigo))].filter(esCodigoValido);
+    if (validos.length === 0) {
+      return res.status(400).json({ message: "Ninguno de los códigos es válido." });
+    }
+
+    const where = { codigo: { in: validos } };
+    const { count } = accion === "eliminar"
+      ? await prisma.cartel.deleteMany({ where })
+      : await prisma.cartel.updateMany({ where, data: CAMPOS_RESET });
+
+    console.warn(
+      `carteles ${accion} en lote: ${count} de ${validos.length} pedidos (${validos.join(",")}) por userId=${req.user?.id ?? "?"}`
+    );
+
+    return res.json({ ok: true, accion, afectados: count, pedidos: validos.length });
+  } catch (e) {
+    console.error("accionesEnLote error:", e);
+    return res.status(500).json({ message: "Error aplicando la acción en lote." });
+  }
+};
+
 // POST /api/carteles/:codigo/pin/regenerar — soporte: reemite el PIN a mano
 export const regenerarPinAdmin = async (req, res) => {
   try {
