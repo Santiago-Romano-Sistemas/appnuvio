@@ -42,7 +42,7 @@ export const TEMPLATES = {
     ],
     width: 984,
     height: 1599,
-    fondo: "#fcfbfb",
+    fondo: "#fcfcfb", // medido sobre el PNG
     qr: { x: 558, y: 790, size: 337 },
     // Acá el "Escaneá el código" del arte queda: está bien puesto y no molesta,
     // así que la tapa cubre sólo el QR de muestra.
