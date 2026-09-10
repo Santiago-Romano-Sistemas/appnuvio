@@ -6,7 +6,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
-import { svgVerticalDeUnCartel } from "./cartelVertical.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -25,8 +24,32 @@ export const TEMPLATES = {
     ],
     width: 1506,
     height: 1045,
+    fondo: "#fcfcfc", // medido sobre el PNG: NO es blanco puro
     qr: { x: 820, y: 505, size: 270 },
+    // El arte trae su propio "Escaneá el código" pegado abajo del QR de
+    // muestra, y ahí es donde va el código del cartel: la tapa se estira para
+    // abajo para no dejar dos textos compitiendo.
+    tapaQr: { margen: 10, abajo: 45 },
     code: { x: 955, y: 820, size: 26, color: "#5f6368" },
+  },
+
+  // Arte vertical propio (984×1599). Su proporción es 0.6154, que es
+  // exactamente 80/130: entra clavado en una hoja de 8×13 cm sin margen.
+  google_review_vertical: {
+    files: [
+      path.join(__dirname, "..", "assets", "carteles", "google_review_vertical.png"),
+      path.join(__dirname, "..", "..", "nuvio-frontend", "img", "google_review_vertical.png"),
+    ],
+    width: 984,
+    height: 1599,
+    fondo: "#fcfbfb",
+    qr: { x: 558, y: 790, size: 337 },
+    // Acá el "Escaneá el código" del arte queda: está bien puesto y no molesta,
+    // así que la tapa cubre sólo el QR de muestra.
+    tapaQr: { margen: 8, abajo: 8 },
+    // El código va abajo de todo, en la franja libre entre las estrellas del
+    // pie y las manchas de las esquinas.
+    code: { x: 492, y: 1520, size: 30, color: "#5f6368" },
   },
 };
 
@@ -39,22 +62,20 @@ function resolverArchivo(template) {
 }
 
 // ── Medidas de impresión ────────────────────────────────────────────────────
-// Hay dos familias de cartel, y la clave dice cuál es porque el orden de los
-// lados no es decorativo: "8x13" es una hoja PARADA y "13x8" una acostada.
+// El orden de los lados no es decorativo: "8x13" es una hoja PARADA y "13x8"
+// una acostada, y cada una usa su propio arte. No son la misma imagen
+// reencuadrada: el arte es un bitmap con el texto adentro, así que rotarlo
+// dejaría el título de costado.
 //
-//  · vertical  → se dibuja entero en SVG (lib/cartelVertical.js). El arte
-//    apaisado es un bitmap con el texto quemado adentro: rotarlo dejaría el
-//    título de costado, así que un cartel parado necesita su propio diseño.
-//  · apaisado  → usa el PNG de siempre. Como las hojas pedidas son un poco
-//    más alargadas que el arte (1.44:1), este NO se estira ni se recorta:
-//    entra completo y centrado, con margen blanco a los lados. Un QR estirado
-//    escanea peor y un recorte se comería el marco azul.
+// Ninguno de los dos se estira ni se recorta. Cuando la hoja no tiene la misma
+// proporción que el arte, este entra completo y centrado y la diferencia queda
+// como margen. Un QR estirado escanea peor y un recorte se comería el borde.
 export const MEDIDAS = {
-  original: { label: "Tamaño original del arte", mm: null, orientacion: "apaisado" },
-  "8x13": { label: "8 × 13 cm (vertical)", mm: { w: 80, h: 130 }, orientacion: "vertical" },
-  "9x14": { label: "9 × 14 cm (vertical)", mm: { w: 90, h: 140 }, orientacion: "vertical" },
-  "13x8": { label: "13 × 8 cm (apaisado)", mm: { w: 130, h: 80 }, orientacion: "apaisado" },
-  "14x9": { label: "14 × 9 cm (apaisado)", mm: { w: 140, h: 90 }, orientacion: "apaisado" },
+  original: { label: "Tamaño original del arte", mm: null, template: "google_review" },
+  "8x13": { label: "8 × 13 cm (vertical)", mm: { w: 80, h: 130 }, template: "google_review_vertical" },
+  "9x14": { label: "9 × 14 cm (vertical)", mm: { w: 90, h: 140 }, template: "google_review_vertical" },
+  "13x8": { label: "13 × 8 cm (apaisado)", mm: { w: 130, h: 80 }, template: "google_review" },
+  "14x9": { label: "14 × 9 cm (apaisado)", mm: { w: 140, h: 90 }, template: "google_review" },
 };
 
 export function normalizarMedida(valor) {
@@ -102,21 +123,17 @@ function templateBase64(template) {
  *   tamaño físico de impresión. Sin medida sale al tamaño del arte.
  */
 export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
-  const template = TEMPLATES[opts.template] || TEMPLATES.google_review;
   const claveMedida = normalizarMedida(opts.medida) || "original";
   const medida = MEDIDAS[claveMedida];
-
-  // Las hojas paradas son otro cartel, no el mismo reencuadrado. Recompone las
-  // piezas del MISMO arte (logo, ícono, textos) en vertical, así que necesita
-  // el PNG: se lo pasamos ya cacheado en base64.
-  if (medida.orientacion === "vertical") {
-    return svgVerticalDeUnCartel(codigo, baseUrl, medida.mm, templateBase64(template));
-  }
+  // La medida manda sobre el arte (una hoja parada usa el arte vertical), pero
+  // opts.template sigue teniendo la última palabra para el script de CLI.
+  const template = TEMPLATES[opts.template] || TEMPLATES[medida.template] || TEMPLATES.google_review;
 
   const lienzo = calcularLienzo(template, medida.mm);
 
   const qr = { ...template.qr, ...(opts.qr || {}) };
   const codeY = opts.codeY ?? template.code.y;
+  const codeX = template.code.x ?? qr.x + qr.size / 2;
 
   // Mayúsculas en TODO el contenido del QR (esquema, host y path): con URLs
   // en minúsculas el QR usa modo "byte"; en mayúsculas puede usar modo
@@ -134,8 +151,8 @@ export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   // trae su propio texto "Escaneá el código" pegado abajo del QR de
   // muestra: el margen inferior es más grande a propósito para taparlo
   // entero (si no, queda un texto viejo compitiendo con el código nuevo).
-  const margen = 10;
-  const margenAbajo = 45;
+  const margen = template.tapaQr?.margen ?? 10;
+  const margenAbajo = template.tapaQr?.abajo ?? 45;
   const qrEmbebido = qrSvg.replace(
     /^<svg[^>]*viewBox="([^"]+)"[^>]*>/,
     (_m, viewBox) => `<svg x="${qr.x}" y="${qr.y}" width="${qr.size}" height="${qr.size}" viewBox="${viewBox}" shape-rendering="crispEdges">`
@@ -144,6 +161,10 @@ export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   // Con medida física el SVG lleva width/height en mm: así la imprenta (o
   // Illustrator/Canva) lo abre ya en centímetros y no hay que adivinar DPI.
   // El viewBox sigue en px, que es lo que usan todas las coordenadas de abajo.
+  // El fondo del arte no es blanco puro (medido sobre los PNG): pintar el
+  // lienzo y la tapa del QR de blanco dejaba un recuadro visible alrededor.
+  const fondo = template.fondo ?? "#ffffff";
+
   const dims = lienzo.mm
     ? `width="${lienzo.mm.w}mm" height="${lienzo.mm.h}mm"`
     : `width="${lienzo.w}" height="${lienzo.h}"`;
@@ -151,12 +172,12 @@ export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   // El arte va dentro de un <g> desplazado: si el lienzo es más grande que el
   // arte, ese corrimiento es el que lo deja centrado sobre el fondo blanco.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(lienzo.w)} ${round(lienzo.h)}" ${dims}>
-  <rect x="0" y="0" width="${round(lienzo.w)}" height="${round(lienzo.h)}" fill="#ffffff" />
+  <rect x="0" y="0" width="${round(lienzo.w)}" height="${round(lienzo.h)}" fill="${fondo}" />
   <g transform="translate(${round(lienzo.dx)}, ${round(lienzo.dy)})">
     <image href="data:image/png;base64,${templateBase64(template)}" x="0" y="0" width="${template.width}" height="${template.height}" />
-    <rect x="${qr.x - margen}" y="${qr.y - margen}" width="${qr.size + margen * 2}" height="${qr.size + margen + margenAbajo}" fill="#ffffff" />
+    <rect x="${qr.x - margen}" y="${qr.y - margen}" width="${qr.size + margen * 2}" height="${qr.size + margen + margenAbajo}" fill="${fondo}" />
     ${qrEmbebido}
-    <text x="${qr.x + qr.size / 2}" y="${codeY}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${template.code.size}" fill="${template.code.color}" letter-spacing="2">${codigo}</text>
+    <text x="${codeX}" y="${codeY}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${template.code.size}" fill="${template.code.color}" letter-spacing="2">${codigo}</text>
   </g>
 </svg>`;
 }
