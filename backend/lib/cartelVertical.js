@@ -1,100 +1,99 @@
-// lib/cartelVertical.js — cartel de reseñas en formato VERTICAL (8×13, 9×14 cm),
-// dibujado enteramente en SVG.
+// lib/cartelVertical.js — cartel de reseñas en formato VERTICAL (8×13, 9×14 cm).
 //
-// Por qué no se reusa el arte apaisado: google_review.png es un bitmap
-// horizontal (1506×1045) con el texto quemado adentro. Rotarlo dejaría el
-// título de costado y encajarlo en una hoja parada deja media hoja en blanco.
-// Un cartel vertical de verdad necesita otro diseño, y hacerlo en SVG lo deja
-// vectorial: escala a cualquier medida sin perder nitidez en imprenta.
+// Replica el diseño del cartel apaisado en una hoja parada. El arte original
+// (google_review.png) no se puede rotar ni reencuadrar: es un bitmap con el
+// texto quemado adentro. Pero tampoco hace falta redibujarlo, y NO conviene:
+// el logo de Google usa una tipografía propia (Product Sans) que no está en
+// ninguna imprenta, así que un "Google" escrito en Arial se nota al toque.
 //
-// Todo el layout se calcula sobre proporciones del lienzo (W, H), así el mismo
-// código sirve para 8×13 y para 9×14 sin bandas blancas ni recortes.
+// Solución: se recortan las piezas del PNG original con <svg viewBox> y se
+// vuelven a componer en vertical. El logo, el ícono NFC, los textos y las
+// estrellas quedan idénticos al arte aprobado; lo único dibujado en código es
+// la decoración de color (geometría simple) y el código del cartel, que es
+// dinámico. El PNG se embebe UNA vez en <defs> y cada pieza lo referencia.
 
 import QRCode from "qrcode";
 
-// Paleta oficial de Google, en el orden de las letras del logo.
 const AZUL = "#4285F4";
 const ROJO = "#EA4335";
 const AMARILLO = "#FBBC05";
 const VERDE = "#34A853";
 const GRIS_TEXTO = "#5F6368";
-const NEGRO = "#202124";
-
-const LETRAS_GOOGLE = [
-  { c: "G", color: AZUL },
-  { c: "o", color: ROJO },
-  { c: "o", color: AMARILLO },
-  { c: "g", color: AZUL },
-  { c: "l", color: VERDE },
-  { c: "e", color: ROJO },
-];
 
 const FUENTE = "Arial, Helvetica, 'Helvetica Neue', sans-serif";
 
+// Recortes del arte original (1506×1045), medidos sobre el propio PNG.
+// Si alguna vez se cambia el arte, esto es lo único que hay que recalibrar.
+export const ARTE = { w: 1506, h: 1045 };
+const PIEZAS = {
+  logoGoogle: { x: 435, y: 62, w: 655, h: 172 },
+  resenas: { x: 505, y: 245, w: 485, h: 112 },
+  estrellas: { x: 538, y: 356, w: 384, h: 50 },
+  opinion: { x: 445, y: 412, w: 615, h: 64 },
+  iconoNfc: { x: 362, y: 488, w: 298, h: 248 },
+  leyendaNfc: { x: 383, y: 742, w: 262, h: 52 },
+  leyendaQr: { x: 826, y: 752, w: 266, h: 46 },
+  instruccion: { x: 376, y: 822, w: 752, h: 76 },
+  estrellasPie: { x: 506, y: 900, w: 452, h: 70 },
+};
+
 const r2 = (n) => Math.round(n * 100) / 100;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Escapa lo que va dentro de un nodo de texto SVG. */
-function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/**
+ * Coloca una pieza del arte original en el lienzo.
+ *
+ * El <svg> anidado recorta con su viewBox la región pedida del PNG y la escala
+ * al rect destino. preserveAspectRatio la centra sin deformarla, así que basta
+ * con dar el alto y un ancho holgado.
+ */
+function pieza(nombre, cx, y, alto) {
+  const p = PIEZAS[nombre];
+  const ancho = (p.w / p.h) * alto;
+  return `<svg x="${r2(cx - ancho / 2)}" y="${r2(y)}" width="${r2(ancho)}" height="${r2(alto)}" viewBox="${p.x} ${p.y} ${p.w} ${p.h}"><use href="#arte" /></svg>`;
+}
+
+/** Alto que ocupa una pieza si se la escala a un ancho dado. */
+function altoPara(nombre, ancho) {
+  const p = PIEZAS[nombre];
+  return (p.h / p.w) * ancho;
 }
 
 /**
- * Una estrella de 5 puntas centrada en (cx, cy).
- * Se dibuja con path en vez de usar el carácter ★: el glifo depende de la
- * fuente que tenga la imprenta y puede no existir; un path siempre se ve igual.
+ * Decoración de color de las esquinas, como el arte apaisado: una banda
+ * superior partida en azul y amarillo, cuñas verde y roja en los laterales, y
+ * un óvalo blanco enorme que las recorta y deja el arco cóncavo del centro.
+ * Abajo, dos cuartos de disco chicos en las esquinas.
  */
-function estrella(cx, cy, radio, color) {
-  const puntos = [];
-  for (let i = 0; i < 10; i++) {
-    // Arranca en la punta de arriba (-90°) y alterna radio externo/interno.
-    const ang = (Math.PI / 5) * i - Math.PI / 2;
-    const rad = i % 2 === 0 ? radio : radio * 0.42;
-    puntos.push(`${r2(cx + rad * Math.cos(ang))},${r2(cy + rad * Math.sin(ang))}`);
-  }
-  return `<polygon points="${puntos.join(" ")}" fill="${color}" />`;
-}
+function decoracion(W, H) {
+  // Banda de color arriba (azul+verde a la izquierda, amarillo+rojo a la
+  // derecha) y, encima, una curva blanca que se la come por el centro. La
+  // curva es una Bézier cuadrática y no un óvalo porque hace falta control
+  // fino: el blanco tiene que subir casi hasta el borde en el medio (para que
+  // el logo respire) y a la vez dejar bastante color pegado a los laterales.
+  //
+  // La curva es CÚBICA y no cuadrática: con los dos controles adentro (en 0.3W
+  // y 0.7W) el arco queda plano en el centro y cae rápido contra los bordes.
+  // Una cuadrática, con un solo control, daba una carpa puntiaguda que dejaba
+  // el logo pegado al color.
+  // Los valores están calculados, no elegidos a ojo: con tope = -0.22H la
+  // curva pasa por y≈0.07H a la altura del borde del logo, que arranca en
+  // 0.10H. Subirla menos dejaba la "G" metida adentro del azul.
+  const bordeIzq = H * 0.38;
+  const bordeDer = H * 0.42;
+  const tope = -H * 0.22;
 
-/** Fila de 5 estrellas centrada horizontalmente en cx. */
-function filaDeEstrellas(cx, cy, radio, color = AMARILLO) {
-  const paso = radio * 2.5;
-  const inicio = cx - paso * 2;
-  return Array.from({ length: 5 }, (_, i) => estrella(inicio + paso * i, cy, radio, color)).join("\n  ");
-}
-
-/**
- * "Google" con cada letra en su color. Se posiciona letra por letra en vez de
- * usar <tspan> sobre un texto centrado: así el ancho no depende de cómo la
- * imprenta resuelva el kerning y el bloque queda siempre centrado.
- */
-function logoGoogle(cx, y, tamano) {
-  // Anchos relativos medidos sobre Arial bold: las redondas son más anchas
-  // que la "l", y sin esto el conjunto se ve desbalanceado.
-  const anchos = { G: 0.78, o: 0.62, g: 0.62, l: 0.24, e: 0.58 };
-  const total = LETRAS_GOOGLE.reduce((acc, { c }) => acc + anchos[c] * tamano, 0);
-
-  let x = cx - total / 2;
-  const nodos = LETRAS_GOOGLE.map(({ c, color }) => {
-    const ancho = anchos[c] * tamano;
-    const nodo = `<text x="${r2(x + ancho / 2)}" y="${r2(y)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamano)}" font-weight="bold" fill="${color}">${c}</text>`;
-    x += ancho;
-    return nodo;
-  });
-  return nodos.join("\n  ");
-}
-
-/**
- * Manchas de color en las esquinas, como el arte apaisado. Son cuartos de
- * círculo recortados contra el marco, para que el cartel se reconozca como
- * "el de Google" de lejos.
- */
-function esquinas(W, H, margen, radio) {
-  const r = radio;
   return `
   <g clip-path="url(#marco)">
-    <path d="M ${margen} ${margen + r} A ${r} ${r} 0 0 1 ${margen + r} ${margen} L ${margen} ${margen} Z" fill="${AZUL}" />
-    <path d="M ${W - margen - r} ${margen} A ${r} ${r} 0 0 1 ${W - margen} ${margen + r} L ${W - margen} ${margen} Z" fill="${AMARILLO}" />
-    <path d="M ${margen} ${H - margen - r} A ${r} ${r} 0 0 0 ${margen + r} ${H - margen} L ${margen} ${H - margen} Z" fill="${ROJO}" />
-    <path d="M ${W - margen - r} ${H - margen} A ${r} ${r} 0 0 0 ${W - margen} ${H - margen - r} L ${W - margen} ${H - margen} Z" fill="${VERDE}" />
+    <rect x="0" y="0" width="${r2(W / 2)}" height="${r2(H * 0.22)}" fill="${AZUL}" />
+    <rect x="${r2(W / 2)}" y="0" width="${r2(W / 2)}" height="${r2(H * 0.24)}" fill="${AMARILLO}" />
+    <rect x="0" y="${r2(H * 0.22)}" width="${r2(W * 0.45)}" height="${r2(H * 0.17)}" fill="${VERDE}" />
+    <rect x="${r2(W * 0.55)}" y="${r2(H * 0.24)}" width="${r2(W * 0.45)}" height="${r2(H * 0.19)}" fill="${ROJO}" />
+
+    <path d="M 0 ${r2(H)} L 0 ${r2(bordeIzq)} C ${r2(W * 0.3)} ${r2(tope)} ${r2(W * 0.7)} ${r2(tope)} ${r2(W)} ${r2(bordeDer)} L ${r2(W)} ${r2(H)} Z" fill="#ffffff" />
+
+    <circle cx="0" cy="${r2(H)}" r="${r2(W * 0.15)}" fill="${ROJO}" />
+    <circle cx="${r2(W)}" cy="${r2(H)}" r="${r2(W * 0.15)}" fill="${AZUL}" />
   </g>`;
 }
 
@@ -102,12 +101,12 @@ function esquinas(W, H, margen, radio) {
  * Compone el cartel vertical completo.
  *
  * @param {string} codigo
- * @param {string} baseUrl  dominio grabado en el QR/NFC
+ * @param {string} baseUrl        dominio grabado en el QR/NFC
  * @param {{ w: number, h: number }} mm  medida física de la hoja (vertical)
+ * @param {string} arteBase64     el PNG del arte original, ya en base64
  */
-export async function svgVerticalDeUnCartel(codigo, baseUrl, mm) {
-  // Lienzo en px proporcional a la hoja: 10 px por mm deja números redondos
-  // y un QR con módulos bien definidos.
+export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
+  // 10 px por mm: números redondos y un QR con módulos bien definidos.
   const W = mm.w * 10;
   const H = mm.h * 10;
 
@@ -117,91 +116,102 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm) {
   const url = `${baseUrl.toUpperCase().replace(/\/+$/, "")}/R/${codigo}`;
   const qrSvg = await QRCode.toString(url, { type: "svg", errorCorrectionLevel: "H", margin: 0 });
 
-  const margen = W * 0.035;
-  const radioMarco = W * 0.07;
-  const radioEstrella = W * 0.04;
+  const margen = W * 0.03;
+  const radioMarco = W * 0.06;
+  const cx = W / 2;
 
-  // Los cuerpos de texto salen de cuánto ancho ocupa cada frase: con Arial
-  // bold un carácter mide ~0.55 em, así que el cuerpo máximo para que una
-  // línea entre en el ancho útil es (ancho útil) / (0.55 · nº de caracteres).
-  // Sin esto, "Apoyá tu móvil o escaneá" se sale del marco en 8×13.
-  const anchoUtil = W * 0.82;
-  const cuerpoQueEntra = (texto, maximo) => Math.min(maximo, anchoUtil / (texto.length * 0.55));
+  // ── Bloque de arriba, apilado hacia abajo ──
+  let y = H * 0.1;
 
-  const tamGoogle = W * 0.19;
-  const tamResenas = cuerpoQueEntra("Reseñas", W * 0.15);
-  const tamOpinion = cuerpoQueEntra("Tu opinión nos importa", W * 0.058);
-  const tamCodigo = W * 0.045;
-  const tamInstruccion = cuerpoQueEntra("Apoyá tu móvil o escaneá", W * 0.062);
+  const altoLogo = altoPara("logoGoogle", W * 0.58);
+  y += altoLogo;
+  const yLogo = y - altoLogo;
 
-  // ── Bloque de arriba: se apila hacia abajo desde el margen ──
-  let y = H * 0.058;
+  const altoResenas = altoPara("resenas", W * 0.46);
+  const yResenas = y + H * 0.008;
+  y = yResenas + altoResenas;
 
-  const baseGoogle = y + tamGoogle * 0.75;
-  y = baseGoogle + tamGoogle * 0.22;
+  const altoEstrellas = altoPara("estrellas", W * 0.36);
+  const yEstrellas = y + H * 0.006;
+  y = yEstrellas + altoEstrellas;
 
-  const baseResenas = y + tamResenas * 0.78;
-  y = baseResenas + tamResenas * 0.2;
+  const altoOpinion = altoPara("opinion", W * 0.62);
+  const yOpinion = y + H * 0.012;
+  y = yOpinion + altoOpinion;
 
-  const cyEstrellasArriba = y + H * 0.012 + radioEstrella;
-  y = cyEstrellasArriba + radioEstrella;
+  // ── Bloque de abajo, apilado hacia arriba desde el pie ──
+  const altoEstrellasPie = altoPara("estrellasPie", W * 0.42);
+  const yEstrellasPie = H - H * 0.055 - altoEstrellasPie;
 
-  const baseOpinion = y + H * 0.02 + tamOpinion * 0.8;
-  y = baseOpinion + tamOpinion * 0.25;
+  const altoInstruccion = altoPara("instruccion", W * 0.76);
+  const yInstruccion = yEstrellasPie - H * 0.012 - altoInstruccion;
 
-  // ── Bloque de abajo: se apila hacia arriba desde el pie ──
-  const cyEstrellasAbajo = H - H * 0.055 - radioEstrella;
+  const tamCodigo = W * 0.042;
 
-  const baseInstruccion = cyEstrellasAbajo - radioEstrella - H * 0.02;
-  const baseCodigo = baseInstruccion - tamInstruccion * 0.8 - H * 0.025;
+  // ── Fila del medio: ícono NFC a la izquierda, QR a la derecha ──
+  // Es el corazón del cartel, así que se queda con todo el espacio que sobra
+  // entre los dos bloques. Se calcula contra el hueco real, para que nunca
+  // pise nada por más que cambie la proporción de la hoja.
+  const altoLeyenda = altoPara("leyendaQr", W * 0.34);
+  const huecoArriba = yOpinion + altoOpinion + H * 0.02;
+  const huecoAbajo = yInstruccion - H * 0.015;
 
-  // ── El QR se queda con todo el espacio libre que queda en el medio ──
-  // Se calcula último, contra el hueco real, para que nunca pise ni el texto
-  // de arriba ni el código de abajo por más que cambie la proporción de la hoja.
-  const huecoArriba = y + H * 0.022;
-  const huecoAbajo = baseCodigo - tamCodigo - H * 0.022;
-  const qrSize = Math.min(W * 0.62, huecoAbajo - huecoArriba);
-  const qrX = (W - qrSize) / 2;
-  const qrY = huecoArriba + (huecoAbajo - huecoArriba - qrSize) / 2;
+  const altoBloqueFila = altoLeyenda + H * 0.01 + tamCodigo + H * 0.014;
+  const ladoFila = Math.min(W * 0.4, huecoAbajo - huecoArriba - altoBloqueFila);
+  // El sobrante se reparte arriba y abajo: el bloque queda ópticamente
+  // centrado en su hueco en vez de dejar un vacío suelto contra el pie.
+  const yFila = huecoArriba + (huecoAbajo - huecoArriba - ladoFila - altoBloqueFila) / 2;
 
-  // El QR sale con su propio viewBox: se reescribe el nodo raíz para
-  // incrustarlo como <svg> anidado en la posición y el tamaño calculados.
+  const cxIzq = W * 0.275;
+  const cxDer = W * 0.725;
+  const yLeyendas = yFila + ladoFila + H * 0.01;
+  const baseCodigo = yLeyendas + altoLeyenda + H * 0.014 + tamCodigo * 0.8;
+
+  // El ícono lleva un poco menos de alto que el QR: en el arte original el
+  // marco de escaneo es más alto que ancho y si se igualan se ve desbalanceado.
+  const ladoIcono = ladoFila * 0.94;
+
+  const qrSize = ladoFila;
+  const qrX = cxDer - qrSize / 2;
+
   const qrEmbebido = qrSvg
     .replace(/^<\?xml[^>]*\?>\s*/, "")
     .replace(
       /<svg[^>]*viewBox="([^"]+)"[^>]*>/,
       (_m, viewBox) =>
-        `<svg x="${r2(qrX)}" y="${r2(qrY)}" width="${r2(qrSize)}" height="${r2(qrSize)}" viewBox="${viewBox}" shape-rendering="crispEdges">`
+        `<svg x="${r2(qrX)}" y="${r2(yFila)}" width="${r2(qrSize)}" height="${r2(qrSize)}" viewBox="${viewBox}" shape-rendering="crispEdges">`
     );
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${mm.w}mm" height="${mm.h}mm">
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" width="${mm.w}mm" height="${mm.h}mm">
   <defs>
+    <image id="arte" href="data:image/png;base64,${arteBase64}" x="0" y="0" width="${ARTE.w}" height="${ARTE.h}" />
     <clipPath id="marco">
       <rect x="${r2(margen)}" y="${r2(margen)}" width="${r2(W - margen * 2)}" height="${r2(H - margen * 2)}" rx="${r2(radioMarco)}" />
     </clipPath>
   </defs>
 
   <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" />
-${esquinas(W, H, margen, W * 0.2)}
+${decoracion(W, H)}
 
   <rect x="${r2(margen)}" y="${r2(margen)}" width="${r2(W - margen * 2)}" height="${r2(H - margen * 2)}" rx="${r2(radioMarco)}"
-        fill="none" stroke="${AZUL}" stroke-width="${r2(W * 0.008)}" />
+        fill="none" stroke="${AZUL}" stroke-width="${r2(W * 0.007)}" />
 
-  ${logoGoogle(W / 2, baseGoogle, tamGoogle)}
+  ${pieza("logoGoogle", cx, yLogo, altoLogo)}
+  ${pieza("resenas", cx, yResenas, altoResenas)}
+  ${pieza("estrellas", cx, yEstrellas, altoEstrellas)}
+  ${pieza("opinion", cx, yOpinion, altoOpinion)}
 
-  <text x="${W / 2}" y="${r2(baseResenas)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamResenas)}" font-weight="bold" fill="${NEGRO}">Reseñas</text>
+  ${pieza("iconoNfc", cxIzq, yFila + (ladoFila - ladoIcono) / 2, ladoIcono)}
 
-  ${filaDeEstrellas(W / 2, cyEstrellasArriba, radioEstrella)}
-
-  <text x="${W / 2}" y="${r2(baseOpinion)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamOpinion)}" font-weight="bold" fill="${NEGRO}">Tu opinión nos importa</text>
-
-  <rect x="${r2(qrX - W * 0.022)}" y="${r2(qrY - W * 0.022)}" width="${r2(qrSize + W * 0.044)}" height="${r2(qrSize + W * 0.044)}" rx="${r2(W * 0.02)}" fill="#ffffff" />
+  <rect x="${r2(qrX - W * 0.018)}" y="${r2(yFila - W * 0.018)}" width="${r2(qrSize + W * 0.036)}" height="${r2(qrSize + W * 0.036)}" rx="${r2(W * 0.016)}" fill="#ffffff" />
   ${qrEmbebido}
 
-  <text x="${W / 2}" y="${r2(baseCodigo)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamCodigo)}" fill="${GRIS_TEXTO}" letter-spacing="${r2(W * 0.008)}">${esc(codigo)}</text>
+  ${pieza("leyendaNfc", cxIzq, yLeyendas, altoLeyenda)}
+  ${pieza("leyendaQr", cxDer, yLeyendas, altoLeyenda)}
 
-  <text x="${W / 2}" y="${r2(baseInstruccion)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamInstruccion)}" font-weight="bold" fill="${NEGRO}">Apoyá tu móvil o escaneá</text>
+  <text x="${cx}" y="${r2(baseCodigo)}" text-anchor="middle" font-family="${FUENTE}" font-size="${r2(tamCodigo)}" fill="${GRIS_TEXTO}" letter-spacing="${r2(W * 0.008)}">${esc(codigo)}</text>
 
-  ${filaDeEstrellas(W / 2, cyEstrellasAbajo, radioEstrella)}
+  ${pieza("instruccion", cx, yInstruccion, altoInstruccion)}
+  ${pieza("estrellasPie", cx, yEstrellasPie, altoEstrellasPie)}
 </svg>`;
 }

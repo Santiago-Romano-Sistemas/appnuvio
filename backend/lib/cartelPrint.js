@@ -106,9 +106,11 @@ export async function svgDeUnCartel(codigo, baseUrl, opts = {}) {
   const claveMedida = normalizarMedida(opts.medida) || "original";
   const medida = MEDIDAS[claveMedida];
 
-  // Las hojas paradas son otro cartel, no el mismo reencuadrado.
+  // Las hojas paradas son otro cartel, no el mismo reencuadrado. Recompone las
+  // piezas del MISMO arte (logo, ícono, textos) en vertical, así que necesita
+  // el PNG: se lo pasamos ya cacheado en base64.
   if (medida.orientacion === "vertical") {
-    return svgVerticalDeUnCartel(codigo, baseUrl, medida.mm);
+    return svgVerticalDeUnCartel(codigo, baseUrl, medida.mm, templateBase64(template));
   }
 
   const lienzo = calcularLienzo(template, medida.mm);
