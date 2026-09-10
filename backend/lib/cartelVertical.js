@@ -149,12 +149,12 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   const yTitulo = y;
   y += altoTitulo;
 
-  const altoEstrellas = altoPara("estrellas", W * 0.36);
-  const yEstrellas = y + H * 0.012;
+  const altoEstrellas = altoPara("estrellas", W * 0.4);
+  const yEstrellas = y + H * 0.024;
   y = yEstrellas + altoEstrellas;
 
-  const altoOpinion = altoPara("opinion", W * 0.62);
-  const yOpinion = y + H * 0.012;
+  const altoOpinion = altoPara("opinion", W * 0.66);
+  const yOpinion = y + H * 0.026;
   y = yOpinion + altoOpinion;
 
   // ── Bloque de abajo, apilado hacia arriba desde el pie ──
@@ -171,17 +171,17 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   // entre los dos bloques. Se calcula contra el hueco real, para que nunca
   // pise nada por más que cambie la proporción de la hoja.
   const altoLeyenda = altoPara("leyendaQr", W * 0.34);
-  const huecoArriba = yOpinion + altoOpinion + H * 0.02;
+  const huecoArriba = yOpinion + altoOpinion + H * 0.03;
   const huecoAbajo = yInstruccion - H * 0.015;
 
   const altoBloqueFila = altoLeyenda + H * 0.01 + tamCodigo + H * 0.014;
-  const ladoFila = Math.min(W * 0.43, huecoAbajo - huecoArriba - altoBloqueFila);
+  const ladoFila = Math.min(W * 0.4, huecoAbajo - huecoArriba - altoBloqueFila);
   // El sobrante se reparte arriba y abajo: el bloque queda ópticamente
   // centrado en su hueco en vez de dejar un vacío suelto contra el pie.
   const yFila = huecoArriba + (huecoAbajo - huecoArriba - ladoFila - altoBloqueFila) / 2;
 
-  const cxIzq = W * 0.285;
-  const cxDer = W * 0.715;
+  const cxIzq = W * 0.28;
+  const cxDer = W * 0.72;
   const yLeyendas = yFila + ladoFila + H * 0.01;
   const baseCodigo = yLeyendas + altoLeyenda + H * 0.014 + tamCodigo * 0.8;
 
@@ -189,7 +189,7 @@ export async function svgVerticalDeUnCartel(codigo, baseUrl, mm, arteBase64) {
   // que alto (298×248), así que igualarlo al lado del QR lo hacía desbordar el
   // marco por la izquierda. Se limita a la mitad de columna y se centra
   // verticalmente contra el QR.
-  const anchoMaxIcono = W * 0.4;
+  const anchoMaxIcono = W * 0.38;
   const altoIcono = Math.min(ladoFila, anchoMaxIcono * (PIEZAS.iconoNfc.h / PIEZAS.iconoNfc.w));
 
   const qrSize = ladoFila;
