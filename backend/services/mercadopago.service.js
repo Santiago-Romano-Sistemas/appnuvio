@@ -19,6 +19,11 @@ export const LINKS_PLAN_PRICES = {
 
 export const SETUP_FEE = 40000;
 
+// Actualización semanal de productos: fotos, precios, altas y bajas, SÓLO los
+// lunes. Mensual y aparte de la cuota del plan: no se suma a la preapproval,
+// se marca en el negocio y se cobra por fuera, igual que el armado.
+export const ACTUALIZACION_SEMANAL_PRECIO = 20000;
+
 export function getMpClient() {
   return new MercadoPagoConfig({
     accessToken: process.env.MP_ACCESS_TOKEN,

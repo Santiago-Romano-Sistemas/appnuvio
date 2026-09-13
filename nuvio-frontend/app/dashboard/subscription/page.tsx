@@ -889,6 +889,12 @@ export default function SubscriptionPage() {
                   { label: "Monto",          value: formatMoney(currentPrice) + (sub?.cycle === "annual" ? "/año" : "/mes") },
                   { label: "Próximo cobro",  value: isActive && sub?.nextPaymentDate ? formatDate(sub.nextPaymentDate) : "—" },
                   { label: "Pago por setup", value: sub?.setupFeePaid ? "✅ Pagado" : "—" },
+                  {
+                    label: "Actualización semanal",
+                    value: sub?.weeklyUpdates
+                      ? `✅ Sólo los lunes · ${formatMoney(sub.weeklyUpdatesPrice ?? 20000)}/mes`
+                      : "—",
+                  },
                 ].map(({ label, value, colored }) => (
                   <div key={label} className="flex items-center justify-between py-2.5 border-b border-slate-800/60 last:border-0">
                     <span className="text-sm text-slate-400">{label}</span>

@@ -8,7 +8,8 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 
-import { getMyBusiness, updateMyBusiness, changePassword } from "@/lib/api";
+import { getMyBusiness, updateMyBusiness, changePassword, buscarGoogleLugarDueno } from "@/lib/api";
+import { BuscadorGoogle } from "@/components/carteles/BuscadorGoogle";
 import { notify } from "@/lib/notify";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -51,6 +52,12 @@ export default function AccountSettingsPage() {
   // Account-level settings (stored in menuConfig)
   const [currency, setCurrency] = useState<string>("PESOS ARGENTINOS ($)");
   const [reviewsEnabled, setReviewsEnabled] = useState(true);
+  // Lugar de Google vinculado: de acá salen el puntaje que muestra el menú y
+  // el botón para dejar la reseña. Sin lugar vinculado el menú no muestra nada.
+  const [googlePlace, setGooglePlace] = useState<{ placeId: string; nombre: string } | null>(null);
+  const [cambiandoGoogle, setCambiandoGoogle] = useState(false);
+  // Lo último guardado, para avisar sólo cuando hay un cambio pendiente.
+  const [googlePlaceGuardado, setGooglePlaceGuardado] = useState<string | null>(null);
   // Keep track of other menuConfig fields so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -88,6 +95,9 @@ export default function AccountSettingsPage() {
         const mc = (b as any).menuConfig ?? {};
         setCurrency(mc.currency || "PESOS ARGENTINOS ($)");
         setReviewsEnabled(mc.reviewsEnabled !== false);
+        const bb = b as any;
+        setGooglePlace(bb.googlePlaceId ? { placeId: bb.googlePlaceId, nombre: bb.googlePlaceName || bb.googlePlaceId } : null);
+        setGooglePlaceGuardado(bb.googlePlaceId ?? null);
         // Store the rest of menuConfig so we preserve it on save
         const { currency: _c, reviewsEnabled: _r, ...rest } = mc;
         setMenuConfigRest(rest);
@@ -116,7 +126,11 @@ export default function AccountSettingsPage() {
       setSaving(true);
       await updateMyBusiness({
         menuConfig: { ...menuConfigRest, currency, reviewsEnabled },
+        googlePlaceId: googlePlace?.placeId ?? null,
+        googlePlaceName: googlePlace?.nombre ?? null,
       } as any);
+      setCambiandoGoogle(false);
+      setGooglePlaceGuardado(googlePlace?.placeId ?? null);
       notify.success(t("common.save") + " ✅");
     } catch (e: any) {
       notify.error(e?.message || t("common.error"));
@@ -243,6 +257,51 @@ export default function AccountSettingsPage() {
                   />
                 </button>
               </div>
+
+              {reviewsEnabled && (
+                <div className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
+                  <div className="text-sm font-medium text-slate-100">{t("account.google_place_label")}</div>
+                  <div className="text-xs text-slate-400 mt-0.5 mb-3">{t("account.google_place_hint")}</div>
+
+                  {googlePlace && !cambiandoGoogle ? (
+                    <div className="flex items-center justify-between rounded-lg border border-emerald-700/50 bg-emerald-950/30 px-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-emerald-300 truncate">⭐ {googlePlace.nombre}</p>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {googlePlace.placeId === googlePlaceGuardado ? t("account.google_place_linked") : t("account.google_place_pending")}
+                        </p>
+                      </div>
+                      <div className="flex gap-3 shrink-0 ml-2">
+                        <button type="button" onClick={() => setCambiandoGoogle(true)} className="text-xs text-indigo-400 hover:underline">
+                          {t("account.google_place_change")}
+                        </button>
+                        <button type="button" onClick={() => setGooglePlace(null)} className="text-xs text-red-400 hover:underline">
+                          {t("account.google_place_unlink")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <BuscadorGoogle
+                      buscar={buscarGoogleLugarDueno}
+                      sinLinkPegado
+                      label=""
+                      onChange={() => {}}
+                      onSeleccionar={(l) => { if (l) { setGooglePlace({ placeId: l.placeId, nombre: l.nombre }); setCambiandoGoogle(false); } }}
+                      dark
+                      inputCls="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      labelCls="hidden"
+                      hintCls="mt-1.5 text-xs text-slate-500"
+                    />
+                  )}
+
+                  {!googlePlace && googlePlaceGuardado && (
+                    <p className="mt-2 text-xs text-amber-400/90">{t("account.google_place_pending")}</p>
+                  )}
+                  {!googlePlace && (
+                    <p className="mt-2 text-xs text-amber-400/90">{t("account.google_place_missing")}</p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="mt-5 flex justify-end">

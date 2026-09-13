@@ -3,6 +3,8 @@ import { Router } from "express";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { getMyBusiness, updateMyBusiness } from "../controllers/business.controller.js";
 import prisma from "../prismaClient.js";
+import rateLimit from "express-rate-limit";
+import { buscarLugares, PlacesNoDisponible } from "../lib/googlePlaces.js";
 
 const router = Router();
 
@@ -11,6 +13,28 @@ router.get("/me", requireAuth, getMyBusiness);
 
 // ✅ actualizar negocio del usuario (controller)  <<--- ESTO TE FALTABA
 router.patch("/me", requireAuth, updateMyBusiness);
+
+// Buscar el negocio en Google para vincular sus reseñas. La Places API se cobra
+// por request: limitado por usuario para que el autocompletar no quede abierto.
+const googleBuscarLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `u${req.user?.id ?? "anon"}`,
+  message: { message: "Demasiadas búsquedas. Esperá un minuto." },
+});
+
+router.get("/me/google-buscar", requireAuth, googleBuscarLimiter, async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (q.length < 2) return res.json({ resultados: [] });
+  try {
+    return res.json({ resultados: await buscarLugares(q) });
+  } catch (e) {
+    if (e instanceof PlacesNoDisponible) {
+      return res.status(503).json({ message: "La búsqueda de Google no está disponible por ahora." });
+    }
+    console.error("google-buscar (dueño):", e.message);
+    return res.status(502).json({ message: "No pudimos buscar en Google ahora. Probá de nuevo." });
+  }
+});
 
 /** ✅ share info (lo dejás acá por ahora) */
 router.get("/me/share", requireAuth, async (req, res) => {

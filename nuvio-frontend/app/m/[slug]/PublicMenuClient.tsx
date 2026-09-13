@@ -4,7 +4,8 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import type { MenuBusiness, MenuCategory, MenuProduct, MenuPromotion, MenuVariantGroup, Money } from "./types";
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
-import ReviewsSection from "./ReviewsSection";
+import GoogleReviewsSection from "./GoogleReviewsSection";
+import MusicaDeFondo from "./MusicaDeFondo";
 import { useTranslation } from "@/context/LanguageContext";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
@@ -1736,6 +1737,9 @@ export default function PublicMenuClient({
       secondaryColor: info.menuConfig?.secondaryColor || null,
       currencySymbol: symbolFromCurrencyLabel(info.menuConfig?.currency),
       reviewsEnabled: info.menuConfig?.reviewsEnabled !== false,
+      // Sólo si hay canción Y está activada: apagarla desde el panel no borra
+      // el archivo, así el dueño la puede prender de nuevo sin volver a subirla.
+      musicUrl: info.menuConfig?.music?.enabled !== false ? (info.menuConfig?.music?.url || null) : null,
       orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
       defaultCustom: info.menuConfig?.defaultCustom === true,
       productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
@@ -2402,7 +2406,7 @@ export default function PublicMenuClient({
           )}
 
           {businessInfo.reviewsEnabled && (
-            <ReviewsSection slug={slug} theme={theme} primaryColor={businessInfo.primaryColor} cardColor={businessInfo.cardColor} />
+            <GoogleReviewsSection slug={slug} theme={theme} primaryColor={businessInfo.primaryColor} cardColor={businessInfo.cardColor} />
           )}
 
           <p className="mt-6 text-xs text-center opacity-40">
@@ -2417,6 +2421,10 @@ export default function PublicMenuClient({
           business.features (sin exponer el plan). */}
       {business.features?.mozoVirtual && (
         <VirtualWaiter slug={slug} businessName={business.name} theme={theme} />
+      )}
+
+      {businessInfo.musicUrl && (
+        <MusicaDeFondo url={businessInfo.musicUrl} slug={slug} conMozo={!!business.features?.mozoVirtual} theme={theme} />
       )}
 
       {configProduct && (

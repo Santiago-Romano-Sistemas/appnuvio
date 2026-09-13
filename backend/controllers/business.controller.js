@@ -86,6 +86,10 @@ export const getMyBusiness = async (req, res) => {
         alias: true,
         // Mapa
         mapEmbed: true,
+        googlePlaceId: true,
+        googlePlaceName: true,
+        googleRating: true,
+        googleRatingCount: true,
       },
     });
 
@@ -136,6 +140,9 @@ export const updateMyBusiness = async (req, res) => {
       alias,
       // Mapa
       mapEmbed,
+      // Reseñas de Google
+      googlePlaceId,
+      googlePlaceName,
     } = req.body;
 
     const business = await prisma.business.findFirst({
@@ -221,6 +228,11 @@ export const updateMyBusiness = async (req, res) => {
     if (menuConfig !== undefined) {
       // Validar que sea un objeto válido
       if (typeof menuConfig === "object" && menuConfig !== null) {
+        // La URL de la música la abre el navegador de cada comensal: sólo se
+        // acepta https (nada de http mixto, data: ni esquemas raros).
+        if (menuConfig.music && !/^https:\/\//i.test(String(menuConfig.music.url || ""))) {
+          menuConfig.music = null;
+        }
         updateData.menuConfig = menuConfig;
       }
     }
@@ -235,6 +247,20 @@ export const updateMyBusiness = async (req, res) => {
 
     if (mapEmbed !== undefined) {
       updateData.mapEmbed = mapEmbed;
+    }
+
+    if (googlePlaceId !== undefined) {
+      const nuevo = googlePlaceId ? String(googlePlaceId).trim().slice(0, 255) : null;
+      updateData.googlePlaceId = nuevo;
+      updateData.googlePlaceName = nuevo && googlePlaceName ? String(googlePlaceName).trim().slice(0, 255) : null;
+      // Cambió el lugar: el puntaje cacheado es de OTRO negocio. Se borra para
+      // que el menú lo pida de nuevo en la próxima visita en vez de mostrar
+      // durante horas el rating del lugar anterior.
+      if (nuevo !== business.googlePlaceId) {
+        updateData.googleRating = null;
+        updateData.googleRatingCount = null;
+        updateData.googleRatingAt = null;
+      }
     }
 
     const updated = await prisma.business.update({
@@ -262,6 +288,10 @@ export const updateMyBusiness = async (req, res) => {
         cbu: true,
         alias: true,
         mapEmbed: true,
+        googlePlaceId: true,
+        googlePlaceName: true,
+        googleRating: true,
+        googleRatingCount: true,
       },
     });
 

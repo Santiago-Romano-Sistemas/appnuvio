@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { ImagePicker } from "@/components/ui/ImagePicker";
 
-import { ensureBusinessCtx, getMyBusiness, updateMyBusiness } from "@/lib/api";
+import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, uploadAudio } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { publicMenuUrl } from "@/lib/share";
 import { useTheme } from "@/context/ThemeContext";
@@ -102,6 +102,7 @@ export default function MenuSettingsPage() {
     { id: "ubicacion",     label: t("menu_settings.anchor_ubicacion") },
     { id: "horarios",      label: t("menu_settings.anchor_horarios") },
     { id: "apariencia",    label: t("menu_settings.anchor_apariencia") },
+    { id: "musica",        label: t("menu_settings.anchor_musica") },
     { id: "carrito",       label: t("menu_settings.anchor_carrito") },
   ];
 
@@ -148,6 +149,11 @@ export default function MenuSettingsPage() {
   const [cartOrderModes, setCartOrderModes] = useState<CartOrderModeId[]>(DEFAULT_CART_MODES);
   const [orderDateEnabled, setOrderDateEnabled] = useState(false);
   const [cartEnabled, setCartEnabled] = useState(true);
+  // Música de fondo del menú público. Vive en menuConfig.music.
+  const [musicUrl, setMusicUrl] = useState("");
+  const [musicName, setMusicName] = useState("");
+  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [subiendoMusica, setSubiendoMusica] = useState(false);
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -225,10 +231,14 @@ export default function MenuSettingsPage() {
           }
           setOrderDateEnabled(mc.orderDateEnabled === true);
           setCartEnabled(mc.cartEnabled !== false);
+          setMusicUrl(mc.music?.url ?? "");
+          setMusicName(mc.music?.nombre ?? "");
+          setMusicEnabled(mc.music?.enabled !== false);
           const {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
             cartOrderModes: _com, orderDateEnabled: _ode, cartEnabled: _ce,
+            music: _music,
             ...rest
           } = mc;
           setMenuConfigRest(rest);
@@ -270,6 +280,30 @@ export default function MenuSettingsPage() {
     });
   }
 
+  async function handleMusica(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // permite volver a elegir el mismo archivo
+    if (!file) return;
+    // El tope real lo pone el backend; esto evita subir 40 MB para enterarse
+    // recién al final de que no entraba.
+    if (file.size > 10 * 1024 * 1024) {
+      notify.error(t("menu_settings.music_too_big"));
+      return;
+    }
+    try {
+      setSubiendoMusica(true);
+      const url = await uploadAudio(file);
+      setMusicUrl(url);
+      setMusicName(file.name.replace(/\.[^.]+$/, ""));
+      setMusicEnabled(true);
+      notify.success(t("menu_settings.music_uploaded"));
+    } catch (err: any) {
+      notify.error(err?.message || t("menu_settings.music_upload_error"));
+    } finally {
+      setSubiendoMusica(false);
+    }
+  }
+
   async function onSave() {
     const cleanName = name.trim();
     const cleanSlug = slugify(slug);
@@ -308,6 +342,7 @@ export default function MenuSettingsPage() {
           cartOrderModes,
           orderDateEnabled,
           cartEnabled,
+          music: musicUrl ? { url: musicUrl, nombre: musicName, enabled: musicEnabled } : null,
         },
       } as any);
 
@@ -795,6 +830,60 @@ export default function MenuSettingsPage() {
                     </select>
                   </div>
                 </div>
+              </Card>
+            </div>
+
+            {/* Música de fondo */}
+            <div id="musica" className="scroll-mt-16">
+              <Card>
+                <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.music_title")}</h2>
+                <p className="text-xs text-slate-400 mb-4">{t("menu_settings.music_hint")}</p>
+
+                {musicUrl ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
+                      <div className="flex items-center justify-between gap-3 mb-2">
+                        <p className="text-sm font-medium text-slate-100 truncate">🎵 {musicName || t("menu_settings.music_untitled")}</p>
+                        <button
+                          type="button"
+                          onClick={() => setMusicEnabled((v) => !v)}
+                          aria-label={t("menu_settings.music_enabled")}
+                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${musicEnabled ? "bg-indigo-600" : "bg-slate-600"}`}
+                        >
+                          <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${musicEnabled ? "translate-x-6" : "translate-x-1"}`} />
+                        </button>
+                      </div>
+                      {/* Preview al mismo volumen moderado que va a sonar en el menú */}
+                      <audio
+                        src={musicUrl}
+                        controls
+                        preload="none"
+                        className="w-full h-9"
+                        onPlay={(e) => { e.currentTarget.volume = 0.35; }}
+                      />
+                    </div>
+                    <div className="flex gap-3">
+                      <label className="cursor-pointer text-xs text-indigo-400 hover:underline">
+                        {subiendoMusica ? t("menu_settings.music_uploading") : t("menu_settings.music_replace")}
+                        <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg" className="hidden" disabled={subiendoMusica} onChange={handleMusica} />
+                      </label>
+                      <button type="button" onClick={() => { setMusicUrl(""); setMusicName(""); }} className="text-xs text-red-400 hover:underline">
+                        {t("menu_settings.music_remove")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className={`flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-600 px-4 py-6 text-center transition-colors ${subiendoMusica ? "opacity-60" : "cursor-pointer hover:border-indigo-500 hover:bg-slate-800/40"}`}>
+                    <span className="text-2xl">🎵</span>
+                    <span className="text-sm font-medium text-slate-200">
+                      {subiendoMusica ? t("menu_settings.music_uploading") : t("menu_settings.music_upload")}
+                    </span>
+                    <span className="text-xs text-slate-500">{t("menu_settings.music_formats")}</span>
+                    <input type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg" className="hidden" disabled={subiendoMusica} onChange={handleMusica} />
+                  </label>
+                )}
+
+                <p className="mt-3 text-xs text-slate-500">{t("menu_settings.music_autoplay_note")}</p>
               </Card>
             </div>
 

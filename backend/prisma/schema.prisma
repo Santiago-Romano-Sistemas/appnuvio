@@ -159,6 +159,22 @@ model Business {
   // Mapa de Google Maps (código iframe embed)
   mapEmbed String? @db.Text
 
+  // Reseñas de Google: reemplazan al sistema de reseñas propio. El menú
+  // muestra el puntaje del lugar y manda a dejar la reseña a Google Maps.
+  // rating/count/at son un cache: la Places API se cobra por request y no
+  // se puede consultar en cada visita (ver lib/googlePlaces.js).
+  googlePlaceId     String?   @db.VarChar(255)
+  googlePlaceName   String?   @db.VarChar(255)
+  googleRating      Float?
+  googleRatingCount Int?
+  googleRatingAt    DateTime?
+
+  // Servicio opcional: actualización semanal de productos (fotos, precios,
+  // altas y bajas), SOLO los lunes. Igual que el armado inicial, no pasa por
+  // Mercado Pago: queda marcado al contratar y se cobra por fuera
+  // (ACTUALIZACION_SEMANAL_PRECIO en services/mercadopago.service.js).
+  weeklyUpdates Boolean @default(false)
+
   // ✨ MÓDULO 4: Horarios
   hours Json?
 

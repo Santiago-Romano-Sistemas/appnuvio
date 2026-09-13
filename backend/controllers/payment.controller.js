@@ -11,6 +11,7 @@ import {
   getPayment,
   PLAN_PRICES,
   LINKS_PLAN_PRICES,
+  ACTUALIZACION_SEMANAL_PRECIO,
 } from "../services/mercadopago.service.js";
 import {
   createProductPreapproval,
@@ -279,7 +280,7 @@ export const subscribe = async (req, res) => {
     const productType = getProductType(req);
     if (!productType) return res.status(400).json({ message: "product inválido (menu | links)" });
 
-    const { plan, cycle, includeSetup } = req.body;
+    const { plan, cycle, includeSetup, includeWeeklyUpdates } = req.body;
 
     if (!VALID_PLANS[productType].includes(plan)) {
       return res.status(400).json({ message: `Plan inválido para ${productType}` });
@@ -318,6 +319,9 @@ export const subscribe = async (req, res) => {
       subscriptionStatus: "PENDING",
       subscriptionCycle: cycle,
       ...(productType === "MENU" && includeSetup ? { setupFeePaid: false } : {}),
+      // Se marca sólo si lo eligió: volver a suscribirse sin tildarlo no le da
+      // de baja un servicio que ya tenía (eso se hace desde el panel admin).
+      ...(productType === "MENU" && includeWeeklyUpdates === true ? { weeklyUpdates: true } : {}),
     };
     if (productType === "MENU") {
       await prisma.business.update({ where: { id: record.id }, data: updateData });
@@ -363,6 +367,8 @@ export const getSubscription = async (req, res) => {
       nextPaymentDate,
       planExpiresAt: record.planExpiresAt,
       setupFeePaid: record.setupFeePaid ?? false,
+      weeklyUpdates: record.weeklyUpdates ?? false,
+      weeklyUpdatesPrice: ACTUALIZACION_SEMANAL_PRECIO,
       prices: productType === "LINKS" ? LINKS_PLAN_PRICES : PLAN_PRICES,
     });
   } catch (e) {

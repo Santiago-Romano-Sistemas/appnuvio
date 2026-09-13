@@ -44,6 +44,7 @@ export async function listUsers(req, res) {
             isActive: true,
             subscriptionStatus: true,
             setupFeePaid: true,
+            weeklyUpdates: true,
             businessType: true,
           },
         },
@@ -323,6 +324,32 @@ export async function deleteUser(req, res) {
   } catch (e) {
     console.error("deleteUser:", e);
     return res.status(500).json({ message: "Error eliminando usuario" });
+  }
+}
+
+// PATCH /api/admin/users/:id/weekly-updates  { enabled: boolean }
+// Alta o baja del servicio de actualización semanal (sólo lunes). Como no pasa
+// por Mercado Pago, dar de baja es sólo apagar el flag.
+export async function setWeeklyUpdates(req, res) {
+  try {
+    const userId = Number(req.params.id);
+    if (!userId) return res.status(400).json({ message: "ID inválido" });
+    if (typeof req.body?.enabled !== "boolean") {
+      return res.status(400).json({ message: "Falta 'enabled' (true o false)." });
+    }
+
+    const business = await prisma.business.findFirst({ where: { ownerId: userId } });
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+
+    await prisma.business.update({
+      where: { id: business.id },
+      data: { weeklyUpdates: req.body.enabled },
+    });
+
+    return res.json({ message: req.body.enabled ? "Actualización semanal activada" : "Actualización semanal desactivada" });
+  } catch (e) {
+    console.error("setWeeklyUpdates:", e);
+    return res.status(500).json({ message: "Error actualizando la actualización semanal" });
   }
 }
 

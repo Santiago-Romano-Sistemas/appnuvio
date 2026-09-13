@@ -21,6 +21,7 @@ import {
   adminUpdateUserEmail,
   adminDeleteUser,
   adminMarkSetupFeePaid,
+  adminSetWeeklyUpdates,
   PLAN_LIMITS,
   type AdminUser,
   type PlanType,
@@ -334,6 +335,16 @@ export default function AdminPage() {
     }
   };
 
+  const handleToggleWeekly = async (u: AdminUser, enabled: boolean) => {
+    try {
+      await adminSetWeeklyUpdates(u.id, enabled);
+      notify.success(enabled ? "Actualización semanal activada" : "Actualización semanal quitada");
+      await refresh();
+    } catch (e: unknown) {
+      notify.error((e as Error)?.message || "Error actualizando la actualización semanal.");
+    }
+  };
+
   const handleMarkSetupPaid = async (u: AdminUser) => {
     try {
       await adminMarkSetupFeePaid(u.id);
@@ -635,6 +646,13 @@ export default function AdminPage() {
                                 ⚒ Setup pendiente
                               </span>
                             )}
+                            {biz?.weeklyUpdates && (
+                              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs w-fit ${
+                                isLight ? "border-sky-300 bg-sky-50 text-sky-700" : "border-sky-700/50 bg-sky-950/30 text-sky-300"
+                              }`}>
+                                🗓 Act. semanal (lunes)
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className={tdCls}>
@@ -759,6 +777,11 @@ export default function AdminPage() {
               {biz?.setupFeePaid === false && (
                 <button onClick={closeAnd(() => handleMarkSetupPaid(u))} className={itemCls}>
                   ⚒ Marcar setup cobrado
+                </button>
+              )}
+              {biz && (
+                <button onClick={closeAnd(() => handleToggleWeekly(u, !biz.weeklyUpdates))} className={itemCls}>
+                  {biz.weeklyUpdates ? "🗓 Quitar actualización semanal" : "🗓 Activar actualización semanal"}
                 </button>
               )}
               <div className={`my-1 border-t ${isLight ? "border-slate-100" : "border-slate-800"}`} />

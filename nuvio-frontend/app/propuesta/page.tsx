@@ -872,6 +872,27 @@ export default function PropuestaPage() {
                 </div>
               </div>
             </div>
+
+            {/* Servicio "Actualización semanal" */}
+            <div style={{ marginTop: "1.25rem", padding: "1.75rem", borderRadius: "1.25rem", background: isDark ? "linear-gradient(135deg, rgba(245,158,11,0.1), rgba(234,88,12,0.05))" : "linear-gradient(135deg, rgba(245,158,11,0.08), rgba(234,88,12,0.04))", border: `1px solid ${isDark ? "rgba(245,158,11,0.25)" : "rgba(245,158,11,0.2)"}` }}>
+              <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "1.5rem", alignItems: "center" }} className="extra-service">
+                <div style={{ fontSize: "3rem" }}>🗓️</div>
+                <div>
+                  <h3 style={{ fontSize: "1.2rem", fontWeight: 800, marginBottom: "0.5rem" }}>Tu menú siempre al día, sin mover un dedo</h3>
+                  <p style={{ color: textMuted, fontSize: "0.92rem", lineHeight: 1.55, marginBottom: "0.75rem" }}>
+                    Todos los lunes actualizamos tus productos: fotos, precios, altas y bajas. Nos pasás los cambios y el lunes están publicados.
+                  </p>
+                  <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <span style={{ padding: "0.5rem 0.9rem", borderRadius: 999, background: cardBg, border: `1px solid ${cardBorder}`, fontSize: "0.85rem", fontWeight: 600 }}>
+                      <strong style={{ color: accent }}>$20.000</strong> por mes
+                    </span>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 700, color: isDark ? "#FBBF24" : "#B45309" }}>
+                      Se actualiza sólo los lunes
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 

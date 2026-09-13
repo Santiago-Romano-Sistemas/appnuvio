@@ -266,6 +266,8 @@ export type AdminBusiness = {
   isActive: boolean;
   subscriptionStatus?: string | null;
   setupFeePaid?: boolean | null;
+  /** Servicio de actualización semanal de productos (sólo lunes). */
+  weeklyUpdates?: boolean;
   paymentAlertEnabled?: boolean;
   paymentDueDate?: string | null;
   businessType?: BusinessType;
@@ -416,6 +418,13 @@ export async function adminSetBusinessActive(
   await apiFetch(`/api/admin/users/${userId}/business-active`, {
     method: "PATCH",
     body: JSON.stringify({ isActive }),
+  });
+}
+
+export async function adminSetWeeklyUpdates(userId: number, enabled: boolean): Promise<void> {
+  await apiFetch(`/api/admin/users/${userId}/weekly-updates`, {
+    method: "PATCH",
+    body: JSON.stringify({ enabled }),
   });
 }
 
@@ -785,6 +794,14 @@ export async function uploadImage(file: File): Promise<string> {
   return data.url;
 }
 
+/** Sube un audio (música de fondo del menú) y devuelve su URL pública. */
+export async function uploadAudio(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const data = await apiFetch<{ url: string }>("/api/uploads/audio", { method: "POST", body: fd });
+  return data.url;
+}
+
 export async function updateProduct(productId: number, input: Partial<Product>): Promise<Product> {
   const raw = await apiFetch<any>(`/api/products/${productId}`, {
     method: "PATCH",
@@ -974,6 +991,9 @@ export type SubscriptionInfo = {
   nextPaymentDate: string | null;
   planExpiresAt: string | null;
   setupFeePaid: boolean;
+  /** Tiene contratada la actualización semanal de productos (sólo lunes). */
+  weeklyUpdates?: boolean;
+  weeklyUpdatesPrice?: number;
   prices: {
     BASICO: { monthly: number; annual: number };
     PROFESIONAL: { monthly: number; annual: number };
@@ -1322,6 +1342,31 @@ export async function recuperarPinCartel(codigo: string, email: string): Promise
 }
 
 export type CartelGoogleResultado = { placeId: string; nombre: string; direccion: string };
+
+// ── Reseñas de Google del negocio ─────────────────────────────────────────────
+
+/** Búsqueda de lugares para vincular el negocio (sesión del dueño). */
+export async function buscarGoogleLugarDueno(q: string): Promise<{ resultados: CartelGoogleResultado[] }> {
+  return apiFetch(`/api/business/me/google-buscar?q=${encodeURIComponent(q)}`);
+}
+
+export type GoogleRating =
+  | { disponible: false }
+  | {
+      disponible: true;
+      /** null = el lugar todavía no tiene reseñas (NO es un cero). */
+      rating: number | null;
+      total: number;
+      urlResena: string;
+      urlVerResenas: string;
+    };
+
+/** Puntaje público del negocio en Google, para el menú. */
+export async function getGoogleRating(slug: string): Promise<GoogleRating> {
+  const res = await fetch(`${API_BASE}/api/menu/${encodeURIComponent(slug)}/google-rating`);
+  if (!res.ok) return { disponible: false };
+  return res.json();
+}
 
 export async function buscarGoogleLugarPublic(codigo: string, q: string): Promise<{ resultados: CartelGoogleResultado[] }> {
   return cartelFetch(`/api/carteles/${codigo}/google-buscar?q=${encodeURIComponent(q)}`);

@@ -3,6 +3,8 @@ import { Router } from "express";
 import { prisma } from "../prismaClient.js";
 import QRCode from "qrcode";
 import { tieneFuncion } from "../lib/plans.js";
+import rateLimit from "express-rate-limit";
+import { obtenerRatingCacheado, urlDejarResena, urlVerResenas } from "../lib/googlePlaces.js";
 
 const router = Router();
 
@@ -46,6 +48,55 @@ const qrDeMenu = async (req, res) => {
 
 router.get("/:slug/qr", qrDeMenu);
 router.get("/:slug/qr.png", qrDeMenu);
+
+// ⭐ Puntaje de Google del negocio (público): reemplaza al sistema de reseñas
+// propio. Va aparte del GET /:slug a propósito: si Google tarda o falla, el
+// menú tiene que cargar igual, y el puntaje aparece cuando llega.
+//
+// El rating se lee de un cache en la base (lib/googlePlaces.js), así que la
+// mayoría de las visitas no le pegan a la Places API. El limiter es por si
+// alguien lo llama en loop justo cuando el cache está vencido.
+const googleRatingLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
+});
+
+router.get("/:slug/google-rating", googleRatingLimiter, async (req, res) => {
+  try {
+    const business = await prisma.business.findUnique({
+      where: { slug: req.params.slug },
+      select: {
+        id: true, isActive: true,
+        googlePlaceId: true, googleRating: true, googleRatingCount: true, googleRatingAt: true,
+      },
+    });
+    if (!business || !business.isActive) {
+      return res.status(404).json({ message: "Menú no disponible para este negocio" });
+    }
+
+    // Sin lugar vinculado no es un error: el dueño todavía no lo configuró.
+    if (!business.googlePlaceId) return res.json({ disponible: false });
+
+    const urls = {
+      urlResena: urlDejarResena(business.googlePlaceId),
+      urlVerResenas: urlVerResenas(business.googlePlaceId),
+    };
+
+    try {
+      const { rating, total } = await obtenerRatingCacheado(business);
+      // El puntaje cambia poco: que el navegador lo reuse un rato evita pedirlo
+      // de nuevo cada vez que el comensal vuelve a la pestaña.
+      res.setHeader("Cache-Control", "public, max-age=600");
+      return res.json({ disponible: true, rating, total, ...urls });
+    } catch {
+      // Google no respondió y no hay cache: igual se ofrece el botón para
+      // dejar la reseña, que no depende de la API.
+      return res.json({ disponible: true, rating: null, total: 0, ...urls });
+    }
+  } catch (error) {
+    console.error("Error obteniendo rating de Google:", error);
+    return res.status(500).json({ message: "Error obteniendo el puntaje de Google" });
+  }
+});
 
 
 // ✨ Endpoint público: menú por slug de negocio (CON MÓDULO 5)

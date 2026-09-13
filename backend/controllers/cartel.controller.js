@@ -7,6 +7,7 @@ import {
   MAX_INTENTOS_PIN, BLOQUEO_PIN_MS,
 } from "../lib/carteles.js";
 import { sendCartelPinEmail } from "../services/email.service.js";
+import { buscarLugares, PlacesNoDisponible } from "../lib/googlePlaces.js";
 import { svgDeUnCartel, qrPngDeUnCartel, normalizarMedida, MEDIDAS } from "../lib/cartelPrint.js";
 
 const FRONT = () => process.env.FRONTEND_PUBLIC_URL ?? "http://localhost:3000";
@@ -810,37 +811,15 @@ export const recuperarPin = async (req, res) => {
 // Gateado por GOOGLE_PLACES_API_KEY: si todavía no está configurada, el
 // frontend cae al flujo de "pegá el link de tu Google Maps".
 export const buscarGoogleLugar = async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (q.length < 2) return res.json({ resultados: [] });
   try {
-    const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-    if (!apiKey) return res.status(503).json({ message: "Búsqueda no disponible por ahora." });
-
-    const q = String(req.query.q || "").trim();
-    if (q.length < 2) return res.json({ resultados: [] });
-
-    const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": apiKey,
-        "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress",
-      },
-      body: JSON.stringify({ textQuery: q, languageCode: "es", regionCode: "AR" }),
-    });
-
-    if (!r.ok) {
-      console.error("buscarGoogleLugar: Places API respondió", r.status, await r.text().catch(() => ""));
-      return res.status(502).json({ message: "No pudimos buscar en Google ahora. Probá pegar el link de tu Google Maps." });
-    }
-
-    const data = await r.json();
-    const resultados = (data.places || []).slice(0, 8).map((p) => ({
-      placeId: p.id,
-      nombre: p.displayName?.text || "",
-      direccion: p.formattedAddress || "",
-    }));
-    return res.json({ resultados });
+    return res.json({ resultados: await buscarLugares(q) });
   } catch (e) {
-    console.error("buscarGoogleLugar error:", e);
+    if (e instanceof PlacesNoDisponible) {
+      return res.status(503).json({ message: "Búsqueda no disponible por ahora." });
+    }
+    console.error("buscarGoogleLugar error:", e.message);
     return res.status(502).json({ message: "No pudimos buscar en Google ahora. Probá pegar el link de tu Google Maps." });
   }
 };

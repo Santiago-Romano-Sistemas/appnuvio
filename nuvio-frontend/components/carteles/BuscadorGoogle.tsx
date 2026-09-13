@@ -15,7 +15,17 @@ import { useEffect, useRef, useState } from "react";
 import { buscarGoogleLugarPublic, type CartelGoogleResultado } from "@/lib/api";
 
 type Props = {
-  codigo: string;
+  /** Cartel desde el que se busca (endpoint público de carteles). */
+  codigo?: string;
+  /**
+   * Búsqueda alternativa. La usa el panel del dueño, que busca por su sesión y
+   * no por un código de cartel. Si viene, tiene prioridad sobre `codigo`.
+   */
+  buscar?: (q: string) => Promise<{ resultados: CartelGoogleResultado[] }>;
+  /** Avisa el lugar elegido completo (el panel guarda también el nombre). */
+  onSeleccionar?: (lugar: CartelGoogleResultado | null) => void;
+  /** Oculta la vía de "pegar el link": el menú necesita un place_id real. */
+  sinLinkPegado?: boolean;
   /** Lo que ya tiene cargado el cartel, para mostrarlo como referencia. */
   valorActual?: string;
   onChange: (valor: string) => void;
@@ -28,6 +38,9 @@ type Props = {
 
 export function BuscadorGoogle({
   codigo,
+  buscar,
+  onSeleccionar,
+  sinLinkPegado = false,
   valorActual,
   onChange,
   dark,
@@ -44,6 +57,13 @@ export function BuscadorGoogle({
   const [linkPegado, setLinkPegado] = useState("");
   const [buscando, setBuscando] = useState(false);
 
+  // `buscar` se lee desde un ref y NO va en las dependencias del efecto: si el
+  // padre la pasa inline, cada render crea una función nueva, el efecto se
+  // vuelve a disparar al actualizar los resultados, y eso termina en búsquedas
+  // en loop contra la Places API, que se cobra por request.
+  const buscarRef = useRef(buscar);
+  buscarRef.current = buscar;
+
   // Debounce: cada tecla no puede ser una llamada a la Places API, que se
   // cobra por request.
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -53,30 +73,34 @@ export function BuscadorGoogle({
     debounceRef.current = setTimeout(async () => {
       setBuscando(true);
       try {
-        const r = await buscarGoogleLugarPublic(codigo, query.trim());
+        const r = buscarRef.current
+          ? await buscarRef.current(query.trim())
+          : await buscarGoogleLugarPublic(codigo ?? "", query.trim());
         setResultados(r.resultados);
       } catch {
         // La búsqueda no está disponible (sin API key, o falló): caemos al
         // link pegado en vez de dejar al comercio sin forma de seguir.
         setDisponible(false);
-        setPegarLink(true);
+        if (!sinLinkPegado) setPegarLink(true);
       } finally {
         setBuscando(false);
       }
     }, 350);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [query, pegarLink, codigo]);
+  }, [query, pegarLink, codigo, sinLinkPegado]);
 
   function elegir(r: CartelGoogleResultado) {
     setSeleccionado(r);
     setResultados([]);
     onChange(r.placeId);
+    onSeleccionar?.(r);
   }
 
   function limpiar() {
     setSeleccionado(null);
     setQuery("");
     onChange("");
+    onSeleccionar?.(null);
   }
 
   function escribirLink(v: string) {
@@ -159,9 +183,14 @@ export function BuscadorGoogle({
             </p>
           )}
 
-          <button type="button" onClick={() => setPegarLink(true)} className={`${hintCls} text-indigo-400 hover:underline`}>
-            ¿No lo encontrás? Pegá el link de tu Google Maps
-          </button>
+          {!sinLinkPegado && (
+            <button type="button" onClick={() => setPegarLink(true)} className={`${hintCls} text-indigo-400 hover:underline`}>
+              ¿No lo encontrás? Pegá el link de tu Google Maps
+            </button>
+          )}
+          {sinLinkPegado && !disponible && (
+            <p className={`${hintCls} text-amber-400`}>La búsqueda de Google no está disponible ahora. Probá de nuevo más tarde.</p>
+          )}
         </>
       )}
     </div>

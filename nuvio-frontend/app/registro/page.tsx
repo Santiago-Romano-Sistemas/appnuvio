@@ -58,6 +58,10 @@ function RegistroContent() {
   const [setupTier, setSetupTier] = useState<"none" | "small" | "large">("none");
   const includeSetup = setupTier !== "none";
   const setupPrice = setupTier === "small" ? 40000 : setupTier === "large" ? 70000 : 0;
+  // Servicio mensual aparte del plan: como el armado, no pasa por Mercado Pago
+  // y se cobra por fuera (ver ACTUALIZACION_SEMANAL_PRECIO en el backend).
+  const WEEKLY_UPDATES_PRICE = 20000;
+  const [weeklyUpdates, setWeeklyUpdates] = useState(false);
 
   // Datos del formulario
   const [name, setName] = useState("");
@@ -134,7 +138,7 @@ function RegistroContent() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${regData.token}`,
         },
-        body: JSON.stringify({ plan: selectedPlan, cycle, includeSetup, setupTier, setupPrice }),
+        body: JSON.stringify({ plan: selectedPlan, cycle, includeSetup, setupTier, setupPrice, includeWeeklyUpdates: weeklyUpdates }),
       });
 
       const subData = await subRes.json();
@@ -297,6 +301,39 @@ function RegistroContent() {
               </div>
             </div>
 
+            {/* Actualización semanal de productos */}
+            <button
+              type="button"
+              onClick={() => setWeeklyUpdates((v) => !v)}
+              aria-pressed={weeklyUpdates}
+              className={`w-full text-left rounded-2xl border p-4 transition-all ${
+                weeklyUpdates
+                  ? "border-amber-500 ring-2 ring-amber-500/30 bg-amber-500/5"
+                  : card
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${
+                    weeklyUpdates ? "border-amber-500 bg-amber-500 text-white" : isLight ? "border-slate-300" : "border-slate-600"
+                  }`}
+                  aria-hidden
+                >
+                  {weeklyUpdates ? "✓" : ""}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-semibold text-sm">🗓️ {t("registro.weekly_title")}</span>
+                    <span className={`text-sm font-bold ${weeklyUpdates ? "text-amber-500" : ""}`}>+$20.000/mes</span>
+                  </div>
+                  <p className={`text-xs ${muted}`}>{t("registro.weekly_desc")}</p>
+                  <p className={`mt-1.5 text-xs font-semibold ${isLight ? "text-amber-700" : "text-amber-400"}`}>
+                    {t("registro.weekly_only_mondays")}
+                  </p>
+                </div>
+              </div>
+            </button>
+
             {/* Resumen de precio */}
             <div className={`rounded-2xl border p-4 space-y-2 ${card}`}>
               <div className={`flex justify-between text-sm ${muted}`}>
@@ -309,6 +346,12 @@ function RegistroContent() {
                   <span>${setupPrice.toLocaleString("es-AR")}</span>
                 </div>
               )}
+              {weeklyUpdates && (
+                <div className={`flex justify-between text-sm ${muted}`}>
+                  <span>Actualización semanal (sólo lunes) — mensual</span>
+                  <span>${WEEKLY_UPDATES_PRICE.toLocaleString("es-AR")}</span>
+                </div>
+              )}
               {cycle === "annual" && (
                 <div className="flex justify-between text-sm text-emerald-500">
                   <span>Ahorro vs mensual</span>
@@ -317,7 +360,7 @@ function RegistroContent() {
               )}
               <div className={`border-t pt-2 flex justify-between font-semibold ${isLight ? "border-slate-200" : "border-slate-700"}`}>
                 <span>Total primer pago</span>
-                <span>${(price + setupPrice).toLocaleString("es-AR")}</span>
+                <span>${(price + setupPrice + (weeklyUpdates ? WEEKLY_UPDATES_PRICE : 0)).toLocaleString("es-AR")}</span>
               </div>
               {cycle === "annual" && (
                 <p className={`text-xs ${muted}`}>Equivalente a ${monthlyEquiv.toLocaleString("es-AR")}/mes</p>
