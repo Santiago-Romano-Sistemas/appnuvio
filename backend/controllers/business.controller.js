@@ -233,6 +233,14 @@ export const updateMyBusiness = async (req, res) => {
         if (menuConfig.music && !/^https:\/\//i.test(String(menuConfig.music.url || ""))) {
           menuConfig.music = null;
         }
+        // El link de Spotify termina en un iframe del menú público: sólo se
+        // guarda si es realmente de Spotify. Cualquier otra cosa se descarta
+        // y el reproductor queda apagado.
+        if (menuConfig.spotify) {
+          const url = String(menuConfig.spotify.url || "").trim();
+          const esSpotify = /^(https:\/\/open\.spotify\.com\/|spotify:)/i.test(url);
+          menuConfig.spotify = { enabled: menuConfig.spotify.enabled === true && esSpotify, url: esSpotify ? url.slice(0, 500) : "" };
+        }
         updateData.menuConfig = menuConfig;
       }
     }

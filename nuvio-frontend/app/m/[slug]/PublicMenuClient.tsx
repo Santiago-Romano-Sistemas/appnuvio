@@ -6,6 +6,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import GoogleReviewsSection from "./GoogleReviewsSection";
 import MusicaDeFondo from "./MusicaDeFondo";
+import { spotifyEmbedUrl } from "@/lib/spotify";
 import { useTranslation } from "@/context/LanguageContext";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
@@ -1740,6 +1741,8 @@ export default function PublicMenuClient({
       // Sólo si hay canción Y está activada: apagarla desde el panel no borra
       // el archivo, así el dueño la puede prender de nuevo sin volver a subirla.
       musicUrl: info.menuConfig?.music?.enabled !== false ? (info.menuConfig?.music?.url || null) : null,
+      // Apagado salvo que el dueño lo haya prendido explícitamente.
+      spotifyUrl: info.menuConfig?.spotify?.enabled === true ? (info.menuConfig?.spotify?.url || null) : null,
       orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
       defaultCustom: info.menuConfig?.defaultCustom === true,
       productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
@@ -2403,6 +2406,25 @@ export default function PublicMenuClient({
                 {businessInfo.alias && <div className="flex flex-col gap-0.5"><span className="text-xs opacity-60 uppercase tracking-wide">Alias</span><span className="font-mono">{businessInfo.alias}</span></div>}
               </div>
             </div>
+          )}
+
+          {businessInfo.spotifyUrl && spotifyEmbedUrl(businessInfo.spotifyUrl) && (
+            <section style={{ marginTop: 32 }} aria-label="Spotify">
+              <p style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700, opacity: 0.6, margin: "0 0 10px 4px" }}>
+                🎵 {tr("menu.spotify_title")}
+              </p>
+              {/* loading="lazy": el iframe de Spotify pesa, y está al final del
+                  menú; no tiene sentido bajarlo antes de que la persona llegue. */}
+              <iframe
+                src={spotifyEmbedUrl(businessInfo.spotifyUrl, { oscuro: theme !== "light" })!}
+                title="Spotify"
+                width="100%"
+                height={152}
+                loading="lazy"
+                style={{ border: 0, borderRadius: 12, display: "block" }}
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              />
+            </section>
           )}
 
           {businessInfo.reviewsEnabled && (

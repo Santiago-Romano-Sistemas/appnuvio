@@ -1768,5 +1768,16 @@
   "account.email_resend": "Pedir otro código",
   "account.email_confirm": "Confirmar",
   "account.email_confirming": "Confirmando...",
-  "account.email_changed": "Listo, tu email fue actualizado."
+  "account.email_changed": "Listo, tu email fue actualizado.",
+  "account.spotify_label": "Reproductor de Spotify en el menú",
+  "account.spotify_hint": "Muestra una canción, un álbum o una playlist al final del menú, para que la escuchen si quieren.",
+  "account.spotify_invalid": "Pegá un link de Spotify válido (canción, álbum, playlist o podcast).",
+  "account.spotify_valid": "Link válido: {tipo}",
+  "account.spotify_note": "No suena solo: el comensal toca play. Quien no tenga sesión de Spotify en el navegador escucha 30 segundos de cada tema.",
+  "account.spotify_tipo_track": "canción",
+  "account.spotify_tipo_album": "álbum",
+  "account.spotify_tipo_playlist": "playlist",
+  "account.spotify_tipo_episode": "episodio",
+  "account.spotify_tipo_show": "podcast",
+  "menu.spotify_title": "Nuestra música"
 }

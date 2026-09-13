@@ -1,5 +1,6 @@
 "use client";
 
+import { spotifyEmbedUrl } from "@/lib/spotify";
 import type { LinkBlock, LinkPageTheme, PublicLinkPage } from "@/lib/linksApi";
 
 // Paletas predefinidas. Cada una define bg + accent + texto.
@@ -43,12 +44,6 @@ function youTubeEmbedUrl(raw: string | null) {
   return `https://www.youtube.com/embed/${m[1]}`;
 }
 
-function spotifyEmbedUrl(raw: string | null) {
-  if (!raw) return null;
-  const m = raw.match(/open\.spotify\.com\/(track|album|playlist|episode|show)\/([A-Za-z0-9]+)/);
-  if (!m) return null;
-  return `https://open.spotify.com/embed/${m[1]}/${m[2]}`;
-}
 
 export function LinkPagePreview({
   data,

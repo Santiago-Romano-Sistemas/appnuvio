@@ -1768,5 +1768,16 @@
   "account.email_resend": "Request another code",
   "account.email_confirm": "Confirm",
   "account.email_confirming": "Confirming...",
-  "account.email_changed": "Done, your email was updated."
+  "account.email_changed": "Done, your email was updated.",
+  "account.spotify_label": "Spotify player on the menu",
+  "account.spotify_hint": "Shows a song, album or playlist at the end of the menu so people can listen if they want.",
+  "account.spotify_invalid": "Paste a valid Spotify link (song, album, playlist or podcast).",
+  "account.spotify_valid": "Valid link: {tipo}",
+  "account.spotify_note": "It doesn't play on its own: the customer taps play. Anyone not logged into Spotify in their browser hears 30 seconds per track.",
+  "account.spotify_tipo_track": "song",
+  "account.spotify_tipo_album": "album",
+  "account.spotify_tipo_playlist": "playlist",
+  "account.spotify_tipo_episode": "episode",
+  "account.spotify_tipo_show": "podcast",
+  "menu.spotify_title": "Our music"
 }
