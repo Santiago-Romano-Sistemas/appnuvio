@@ -621,7 +621,7 @@ export default function ProductsPage() {
           {/* Fila 1: botones de acción */}
           <div className="flex items-center gap-2 flex-wrap">
             <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-900/60 px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:border-slate-500 hover:text-slate-100 transition-all">
-              🏠 <span className="hidden sm:inline">{t("common.back_dashboard")}</span>
+              <span className="hidden sm:inline">{t("common.back_dashboard")}</span>
             </Link>
 
             <Link href="/dashboard/products/import">

@@ -129,6 +129,11 @@ export function BuscadorGoogle({
       ) : pegarLink ? (
         <>
           <input
+            type="url"
+            name="link-google-maps"
+            autoComplete="off"
+            data-1p-ignore
+            data-lpignore="true"
             className={inputCls}
             value={linkPegado}
             onChange={(e) => escribirLink(e.target.value)}
@@ -149,11 +154,22 @@ export function BuscadorGoogle({
         </>
       ) : (
         <>
+          {/* Sin estos atributos Chrome lo toma por el campo de usuario (en las
+              pantallas donde hay contraseña o email cerca) y le autocompleta
+              el mail guardado. type="search" + autoComplete="off" + un name que
+              no parezca de login lo sacan del radar del autocompletado. */}
           <input
+            type="search"
+            name="buscar-negocio-google"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-1p-ignore
+            data-lpignore="true"
             className={inputCls}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Escribí el nombre de tu negocio..."
+            placeholder="Ej: Pizzería Don Pepe, Palermo"
           />
           {buscando && <p className={hintCls}>Buscando...</p>}
 

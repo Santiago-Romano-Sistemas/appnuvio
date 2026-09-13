@@ -107,6 +107,17 @@ model User {
   email       String               @unique
   password    String?
   googleId    String?              @unique
+
+  // Cambio de email en curso: el email NO se cambia hasta confirmar el código
+  // que se manda a la dirección nueva. Sin esa verificación, cualquiera podría
+  // poner en su cuenta el email de otra persona y quedarse con él (y cuando
+  // esa persona entrara con Google, terminaría enganchada a la cuenta ajena).
+  // Un solo cambio pendiente a la vez; pedir otro pisa el anterior.
+  pendingEmail          String?   @db.VarChar(255)
+  pendingEmailCodeHash  String?   @db.VarChar(72)
+  pendingEmailExpiresAt DateTime?
+  pendingEmailAttempts  Int       @default(0)
+
   role        UserRole             @default(CLIENT_OWNER)
   status      UserStatus           @default(ACTIVE)
   businesses  Business[]           @relation("OwnerBusinesses")

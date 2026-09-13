@@ -8,7 +8,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 
-import { getMyBusiness, updateMyBusiness, changePassword, buscarGoogleLugarDueno } from "@/lib/api";
+import { getMyBusiness, updateMyBusiness, changePassword, buscarGoogleLugarDueno, requestEmailChange, confirmEmailChange } from "@/lib/api";
 import { BuscadorGoogle } from "@/components/carteles/BuscadorGoogle";
 import { notify } from "@/lib/notify";
 import { useTranslation } from "@/context/LanguageContext";
@@ -60,6 +60,13 @@ export default function AccountSettingsPage() {
   const [googlePlaceGuardado, setGooglePlaceGuardado] = useState<string | null>(null);
   // Keep track of other menuConfig fields so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
+
+  // Cambio de email en dos pasos: pedir (manda código al email nuevo) y confirmar.
+  const [emailPaso, setEmailPaso] = useState<"cerrado" | "pedir" | "confirmar">("cerrado");
+  const [nuevoEmail, setNuevoEmail] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailCodigo, setEmailCodigo] = useState("");
+  const [emailEnviando, setEmailEnviando] = useState(false);
 
   // Change password
   const [currentPassword, setCurrentPassword] = useState("");
@@ -139,6 +146,61 @@ export default function AccountSettingsPage() {
     }
   }
 
+  function cerrarCambioEmail() {
+    setEmailPaso("cerrado");
+    setNuevoEmail("");
+    setEmailPassword("");
+    setEmailCodigo("");
+  }
+
+  async function handlePedirCambioEmail() {
+    const destino = nuevoEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(destino)) {
+      notify.error(t("account.email_invalid"));
+      return;
+    }
+    if (user?.hasPassword !== false && !emailPassword) {
+      notify.error(t("account.email_password_required"));
+      return;
+    }
+    try {
+      setEmailEnviando(true);
+      await requestEmailChange(destino, user?.hasPassword !== false ? emailPassword : undefined);
+      setNuevoEmail(destino);
+      setEmailPassword("");
+      setEmailPaso("confirmar");
+      notify.success(t("account.email_code_sent", { email: destino }));
+    } catch (e: any) {
+      notify.error(e?.message || t("common.error"));
+    } finally {
+      setEmailEnviando(false);
+    }
+  }
+
+  async function handleConfirmarCambioEmail() {
+    if (!/^\d{6}$/.test(emailCodigo)) {
+      notify.error(t("account.email_code_invalid"));
+      return;
+    }
+    try {
+      setEmailEnviando(true);
+      const r = await confirmEmailChange(emailCodigo);
+      // El resto de la app lee el usuario del localStorage: sin actualizarlo, el
+      // header y esta misma pantalla seguirían mostrando el email viejo.
+      try {
+        const raw = localStorage.getItem("nuvio_user");
+        if (raw) localStorage.setItem("nuvio_user", JSON.stringify({ ...JSON.parse(raw), email: r.user.email }));
+      } catch {}
+      setUser((u) => (u ? { ...u, email: r.user.email } : u));
+      cerrarCambioEmail();
+      notify.success(t("account.email_changed"));
+    } catch (e: any) {
+      notify.error(e?.message || t("common.error"));
+    } finally {
+      setEmailEnviando(false);
+    }
+  }
+
   async function handleChangePassword() {
     if (!currentPassword || !newPassword || !confirmPassword) {
       notify.error(t("account.complete_fields"));
@@ -204,11 +266,89 @@ export default function AccountSettingsPage() {
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1">{t("account.email_label")}</label>
-              <div className="rounded-lg bg-slate-800/50 border border-slate-700 px-3 py-2 text-sm text-slate-200">
-                {user.email}
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-800/50 border border-slate-700 px-3 py-2">
+                <span className="text-sm text-slate-200 truncate">{user.email}</span>
+                {emailPaso === "cerrado" && (
+                  <button type="button" onClick={() => setEmailPaso("pedir")} className="shrink-0 text-xs text-indigo-400 hover:underline">
+                    {t("account.email_change")}
+                  </button>
+                )}
               </div>
             </div>
           </div>
+
+          {emailPaso === "pedir" && (
+            <div className="mt-4 rounded-xl border border-slate-700 bg-slate-800/40 p-4 space-y-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">{t("account.email_new_label")}</label>
+                <input
+                  type="email"
+                  name="nuevo-email"
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-lpignore="true"
+                  value={nuevoEmail}
+                  onChange={(e) => setNuevoEmail(e.target.value)}
+                  placeholder={t("account.email_new_placeholder")}
+                  className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+              {user.hasPassword !== false && (
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">{t("account.email_password_label")}</label>
+                  <input
+                    type="password"
+                    name="password-confirmar-email"
+                    autoComplete="current-password"
+                    value={emailPassword}
+                    onChange={(e) => setEmailPassword(e.target.value)}
+                    className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+              )}
+              <p className="text-xs text-slate-500">{t("account.email_code_hint")}</p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={cerrarCambioEmail} disabled={emailEnviando} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800">
+                  {t("common.cancel")}
+                </button>
+                <button type="button" onClick={handlePedirCambioEmail} disabled={emailEnviando} className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">
+                  {emailEnviando ? t("account.email_sending") : t("account.email_send_code")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {emailPaso === "confirmar" && (
+            <div className="mt-4 rounded-xl border border-indigo-700/40 bg-indigo-950/20 p-4 space-y-3">
+              <p className="text-sm text-slate-200">
+                {t("account.email_code_sent", { email: nuevoEmail })}
+              </p>
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                name="codigo-email"
+                maxLength={6}
+                value={emailCodigo}
+                onChange={(e) => setEmailCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2.5 text-center font-mono text-xl tracking-[0.4em] text-white outline-none focus:border-indigo-500"
+              />
+              <p className="text-xs text-slate-500">{t("account.email_code_expires")}</p>
+              <div className="flex flex-wrap justify-between gap-2">
+                <button type="button" onClick={() => { setEmailCodigo(""); setEmailPaso("pedir"); }} disabled={emailEnviando} className="text-xs text-indigo-400 hover:underline">
+                  {t("account.email_resend")}
+                </button>
+                <div className="flex gap-2">
+                  <button type="button" onClick={cerrarCambioEmail} disabled={emailEnviando} className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800">
+                    {t("common.cancel")}
+                  </button>
+                  <button type="button" onClick={handleConfirmarCambioEmail} disabled={emailEnviando || emailCodigo.length !== 6} className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-4 py-2 text-sm font-medium text-white">
+                    {emailEnviando ? t("account.email_confirming") : t("account.email_confirm")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           <p className="mt-2 text-xs text-slate-500">
             {t("account.login_hint", { code: "123456" })}
           </p>

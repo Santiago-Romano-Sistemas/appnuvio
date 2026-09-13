@@ -134,6 +134,22 @@ export async function googleAuthRequest(token: string, type: "credential" | "acc
   return data;
 }
 
+/** Paso 1: pide el cambio. Manda un código de 6 dígitos al email nuevo. */
+export async function requestEmailChange(newEmail: string, currentPassword?: string) {
+  return apiFetch<{ message: string; pendingEmail: string }>("/api/auth/change-email/request", {
+    method: "POST",
+    body: JSON.stringify({ newEmail, currentPassword }),
+  });
+}
+
+/** Paso 2: confirma con el código. Recién acá cambia el email de la cuenta. */
+export async function confirmEmailChange(code: string) {
+  return apiFetch<{ message: string; user: { id: number; name: string; email: string; role: string } }>(
+    "/api/auth/change-email/confirm",
+    { method: "POST", body: JSON.stringify({ code }) }
+  );
+}
+
 export async function changePassword(
   currentPassword: string,
   newPassword: string,

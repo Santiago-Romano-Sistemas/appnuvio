@@ -401,3 +401,53 @@ export async function sendCartelPinEmail({ to, codigo, pin, negocio }) {
 
   await resend.emails.send({ from: FROM, to, subject: `Tu PIN para el cartel ${codigo}`, html });
 }
+
+
+// ── Cambio de email: código a la dirección NUEVA ─────────────────────────────
+export async function sendEmailChangeCode({ to, name, code }) {
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Tu cuenta</p>
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      Confirmá tu nuevo email
+    </h1>
+    <p style="margin:0 0 24px;font-size:15px;color:#94a3b8;line-height:1.7;">
+      Hola${name ? ` ${name}` : ""}, pediste usar esta dirección en tu cuenta de Nuvio. Ingresá este código para confirmarlo:
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
+      <tr>
+        <td style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;padding:22px;text-align:center;">
+          <p style="margin:0;font-size:34px;font-weight:800;color:#818cf8;letter-spacing:0.2em;font-family:monospace;">${code}</p>
+          <p style="margin:10px 0 0;font-size:12px;color:#475569;">Vence en 15 minutos</p>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">
+      Si no fuiste vos, ignorá este correo: tu email no va a cambiar sin este código.
+    </p>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: `${code} es tu código para cambiar el email`, html });
+}
+
+// ── Cambio de email: aviso a la dirección VIEJA ──────────────────────────────
+// Si alguien con la sesión abierta cambia el email, el dueño real se entera por
+// el único canal que todavía controla.
+export async function sendEmailChangedNotice({ to, name, newEmail }) {
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Tu cuenta</p>
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      Tu email fue cambiado
+    </h1>
+    <p style="margin:0 0 16px;font-size:15px;color:#94a3b8;line-height:1.7;">
+      Hola${name ? ` ${name}` : ""}, el email de tu cuenta de Nuvio ahora es
+      <strong style="color:#e2e8f0;">${newEmail}</strong>. A partir de ahora, los avisos y el recupero de contraseña van a esa dirección.
+    </p>
+    <p style="margin:0;font-size:14px;color:#fca5a5;line-height:1.6;">
+      Si no fuiste vos, escribinos cuanto antes respondiendo a soporte por WhatsApp.
+    </p>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: "Tu email de Nuvio fue cambiado", html });
+}

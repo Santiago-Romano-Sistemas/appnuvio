@@ -1752,5 +1752,21 @@
   "menu.music_unmute": "Unmute music",
   "registro.weekly_title": "Weekly product updates",
   "registro.weekly_desc": "Send us your changes and we'll update them for you: photos, prices, new and removed items.",
-  "registro.weekly_only_mondays": "Updates happen on Mondays only."
+  "registro.weekly_only_mondays": "Updates happen on Mondays only.",
+  "account.email_change": "Change",
+  "account.email_new_label": "New email",
+  "account.email_new_placeholder": "e.g. mybusiness@gmail.com",
+  "account.email_password_label": "Your current password",
+  "account.email_password_required": "Enter your current password.",
+  "account.email_invalid": "That email isn't valid.",
+  "account.email_code_hint": "We'll send a code to that email to confirm it's yours. Your email won't change until you enter it.",
+  "account.email_send_code": "Send code",
+  "account.email_sending": "Sending...",
+  "account.email_code_sent": "We sent a 6-digit code to {email}.",
+  "account.email_code_expires": "It expires in 15 minutes. If it doesn't arrive, check your spam folder.",
+  "account.email_code_invalid": "The code has 6 digits.",
+  "account.email_resend": "Request another code",
+  "account.email_confirm": "Confirm",
+  "account.email_confirming": "Confirming...",
+  "account.email_changed": "Done, your email was updated."
 }

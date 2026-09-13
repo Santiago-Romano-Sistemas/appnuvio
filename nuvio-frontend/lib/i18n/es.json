@@ -1752,5 +1752,21 @@
   "menu.music_unmute": "Activar música",
   "registro.weekly_title": "Actualización semanal de productos",
   "registro.weekly_desc": "Nos pasás los cambios y los cargamos por vos: fotos, precios, altas y bajas.",
-  "registro.weekly_only_mondays": "Se actualiza sólo los lunes."
+  "registro.weekly_only_mondays": "Se actualiza sólo los lunes.",
+  "account.email_change": "Cambiar",
+  "account.email_new_label": "Email nuevo",
+  "account.email_new_placeholder": "Ej: minegocio@gmail.com",
+  "account.email_password_label": "Tu contraseña actual",
+  "account.email_password_required": "Ingresá tu contraseña actual.",
+  "account.email_invalid": "Ese email no es válido.",
+  "account.email_code_hint": "Te vamos a mandar un código a ese email para confirmar que es tuyo. Tu email no cambia hasta que lo ingreses.",
+  "account.email_send_code": "Enviar código",
+  "account.email_sending": "Enviando...",
+  "account.email_code_sent": "Te mandamos un código de 6 números a {email}.",
+  "account.email_code_expires": "Vence en 15 minutos. Si no llega, revisá la carpeta de spam.",
+  "account.email_code_invalid": "El código tiene 6 números.",
+  "account.email_resend": "Pedir otro código",
+  "account.email_confirm": "Confirmar",
+  "account.email_confirming": "Confirmando...",
+  "account.email_changed": "Listo, tu email fue actualizado."
 }

@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { Resend } from "resend";
-import { sendWelcomeEmail } from "../services/email.service.js";
+import { sendWelcomeEmail, sendEmailChangeCode, sendEmailChangedNotice } from "../services/email.service.js";
 import prisma from "../prismaClient.js";
 import { t } from "../lib/i18n.js";
 
@@ -362,6 +362,125 @@ export async function resetPassword(req, res) {
 }
 
 // PATCH /api/auth/change-password (autenticado)
+// ── Cambio de email ──────────────────────────────────────────────────────────
+// Dos pasos: se pide con la contraseña actual (si la cuenta tiene) y se manda un
+// código a la dirección nueva; el email cambia recién al confirmar el código.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_CODE_TTL_MS = 15 * 60 * 1000;
+const EMAIL_CODE_MAX_INTENTOS = 5;
+
+// POST /api/auth/change-email/request  { newEmail, currentPassword? }
+export async function requestEmailChange(req, res) {
+  try {
+    const newEmail = String(req.body?.newEmail || "").trim().toLowerCase();
+    const { currentPassword } = req.body ?? {};
+
+    if (!EMAIL_RE.test(newEmail) || newEmail.length > 255) {
+      return res.status(400).json({ message: "Ese email no es válido." });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user) return res.status(404).json({ message: "Usuario no encontrado" });
+
+    if (newEmail === user.email) {
+      return res.status(400).json({ message: "Ese ya es tu email actual." });
+    }
+
+    // Con contraseña, se pide: una sesión abierta en una compu ajena no alcanza
+    // para quedarse con la cuenta cambiándole el email. Las cuentas de Google no
+    // tienen contraseña; ahí la protección es el código + el aviso al email viejo.
+    if (user.password) {
+      if (!currentPassword) return res.status(400).json({ message: "Ingresá tu contraseña actual." });
+      const ok = await bcrypt.compare(currentPassword, user.password);
+      if (!ok) return res.status(401).json({ message: "La contraseña actual es incorrecta." });
+    }
+
+    const enUso = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
+    if (enUso) return res.status(409).json({ message: "Ese email ya está en uso en otra cuenta." });
+
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        pendingEmail: newEmail,
+        pendingEmailCodeHash: await bcrypt.hash(code, 10),
+        pendingEmailExpiresAt: new Date(Date.now() + EMAIL_CODE_TTL_MS),
+        pendingEmailAttempts: 0,
+      },
+    });
+
+    try {
+      await sendEmailChangeCode({ to: newEmail, name: user.name, code });
+    } catch (e) {
+      console.error("requestEmailChange: no se pudo mandar el código:", e?.message);
+      return res.status(502).json({ message: "No pudimos mandar el código a ese email. Revisá que esté bien escrito." });
+    }
+
+    return res.json({ message: `Te mandamos un código a ${newEmail}.`, pendingEmail: newEmail });
+  } catch (error) {
+    console.error("requestEmailChange:", error);
+    return res.status(500).json({ message: "Error pidiendo el cambio de email." });
+  }
+}
+
+// POST /api/auth/change-email/confirm  { code }
+export async function confirmEmailChange(req, res) {
+  try {
+    const code = String(req.body?.code || "").trim();
+    if (!/^\d{6}$/.test(code)) return res.status(400).json({ message: "El código tiene 6 números." });
+
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user) return res.status(404).json({ message: "Usuario no encontrado" });
+
+    const limpiar = { pendingEmail: null, pendingEmailCodeHash: null, pendingEmailExpiresAt: null, pendingEmailAttempts: 0 };
+
+    if (!user.pendingEmail || !user.pendingEmailCodeHash || !user.pendingEmailExpiresAt) {
+      return res.status(400).json({ message: "No hay ningún cambio de email pendiente." });
+    }
+    if (user.pendingEmailExpiresAt.getTime() < Date.now()) {
+      await prisma.user.update({ where: { id: user.id }, data: limpiar });
+      return res.status(400).json({ message: "El código venció. Pedí uno nuevo." });
+    }
+    // Tope de intentos: un código de 6 dígitos sin límite se adivina.
+    if (user.pendingEmailAttempts >= EMAIL_CODE_MAX_INTENTOS) {
+      await prisma.user.update({ where: { id: user.id }, data: limpiar });
+      return res.status(429).json({ message: "Demasiados intentos. Pedí un código nuevo." });
+    }
+
+    const ok = await bcrypt.compare(code, user.pendingEmailCodeHash);
+    if (!ok) {
+      await prisma.user.update({ where: { id: user.id }, data: { pendingEmailAttempts: { increment: 1 } } });
+      return res.status(401).json({ message: "El código no es correcto." });
+    }
+
+    const oldEmail = user.email;
+    const newEmail = user.pendingEmail;
+
+    // Otra cuenta pudo registrarse con ese email mientras tanto: el unique de la
+    // base igual lo frenaría, pero así el mensaje es claro y no un 500.
+    const enUso = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
+    if (enUso && enUso.id !== user.id) {
+      await prisma.user.update({ where: { id: user.id }, data: limpiar });
+      return res.status(409).json({ message: "Ese email ya está en uso en otra cuenta." });
+    }
+
+    const actualizado = await prisma.user.update({
+      where: { id: user.id },
+      data: { email: newEmail, ...limpiar },
+      select: { id: true, name: true, email: true, role: true },
+    });
+
+    sendEmailChangedNotice({ to: oldEmail, name: user.name, newEmail }).catch((e) =>
+      console.error("confirmEmailChange: no se pudo avisar al email viejo:", e?.message)
+    );
+
+    return res.json({ message: "Email actualizado.", user: actualizado });
+  } catch (error) {
+    console.error("confirmEmailChange:", error);
+    return res.status(500).json({ message: "Error confirmando el cambio de email." });
+  }
+}
+
 export async function changePassword(req, res) {
   try {
     const { currentPassword, newPassword, confirmPassword } = req.body;
@@ -437,8 +556,18 @@ export async function googleAuth(req, res) {
 
     const normalizedEmail = payload.email.toLowerCase();
 
-    let user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    // Primero por la cuenta de Google y recién después por email: el usuario
+    // puede haber cambiado el email de su cuenta de Nuvio, y buscar sólo por
+    // email le crearía una cuenta nueva y vacía en vez de dejarlo entrar a la suya.
+    let user = await prisma.user.findUnique({ where: { googleId: payload.sub } });
+    if (!user) user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
     let isNewUser = false;
+
+    // El email coincide pero la cuenta ya está vinculada a OTRA cuenta de Google:
+    // no se entra ni se re-vincula.
+    if (user && user.googleId && user.googleId !== payload.sub) {
+      return res.status(409).json({ message: "Ese email ya está vinculado a otra cuenta de Google." });
+    }
 
     if (user) {
       // Vincular googleId si no lo tiene aún
