@@ -44,10 +44,10 @@ const PLANS = [
     features: [
       "Menú digital publicado",
       "Link web + código QR",
-      "Reseñas de clientes",
+      "Reseñas de Google",
       "Hasta 100 productos",
     ],
-    missingFrom: ["Imágenes por producto", "Editor masivo", "Asistente IA", "Analítica avanzada", "Soporte prioritario"],
+    missingFrom: ["Imágenes por producto", "Editor masivo", "Asistente IA", "Panel de estadísticas", "Soporte prioritario"],
   },
   {
     key: "PROFESIONAL" as PlanType,
@@ -62,9 +62,8 @@ const PLANS = [
       "Hasta 300 productos",
       "Imágenes por producto",
       "Editor masivo de precios",
-      "Asistente IA integrado",
     ],
-    missingFrom: ["Analítica avanzada (próx.)", "Soporte prioritario"],
+    missingFrom: ["Asistente IA", "Mozo Virtual con IA", "Panel de estadísticas", "Soporte prioritario"],
   },
   {
     key: "PREMIUM" as PlanType,
@@ -77,8 +76,9 @@ const PLANS = [
     features: [
       "Todo lo del Profesional",
       "Hasta 1.000 productos",
+      "Asistente IA integrado",
       "Mozo Virtual con IA",
-      "Analítica avanzada",
+      "Panel de estadísticas",
       "Chip NFC incluido",
       "Soporte prioritario",
       "Acceso anticipado a nuevas funciones",
@@ -567,8 +567,8 @@ export default function SubscriptionPage() {
 
   const prices = sub?.prices ?? {
     BASICO:      { monthly: 25000, annual: 225000 },
-    PROFESIONAL: { monthly: 40000, annual: 360000 },
-    PREMIUM:     { monthly: 50000, annual: 450000 },
+    PROFESIONAL: { monthly: 35000, annual: 315000 },
+    PREMIUM:     { monthly: 40000, annual: 360000 },
   };
 
   const currentPrice = prices[currentPlanKey as keyof typeof prices]?.[sub?.cycle ?? "monthly"] ?? 0;

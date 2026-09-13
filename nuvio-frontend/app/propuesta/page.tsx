@@ -761,7 +761,7 @@ export default function PropuestaPage() {
                   <li className="check-li"><span>Carrito con envío directo a WhatsApp.</span></li>
                   <li className="check-li"><span>Buscador y filtros por etiqueta, oferta y destacados.</span></li>
                   <li className="check-li"><span>Horarios y ubicación con Google Maps embebido.</span></li>
-                  <li className="check-li"><span>Sistema de reseñas que genera prueba social y motiva el consumo.</span></li>
+                  <li className="check-li"><span>Tu puntaje de Google Maps a la vista, y un botón para dejar la reseña ahí mismo.</span></li>
                   <li className="check-li"><span>Mozo Virtual con IA que responde dudas del menú las 24 horas.</span></li>
                 </ul>
               </div>
@@ -892,13 +892,13 @@ export default function PropuestaPage() {
                   cta: "Empezar", highlight: false,
                 },
                 {
-                  name: "Profesional", price: "$40.000", sub: "/mes",
-                  features: ["Hasta 300 productos", "Editor masivo", "Variantes y promociones", "Asistente IA básico", "Soporte prioritario"],
+                  name: "Profesional", price: "$35.000", sub: "/mes",
+                  features: ["Hasta 300 productos", "Imágenes por producto", "Editor masivo", "Variantes y promociones", "Soporte prioritario"],
                   cta: "Más popular", highlight: true,
                 },
                 {
-                  name: "Premium", price: "$50.000", sub: "/mes",
-                  features: ["Hasta 1000 productos", "Analítica completa", "Mozo Virtual con IA", "Importación Excel", "Chip NFC incluido"],
+                  name: "Premium", price: "$40.000", sub: "/mes",
+                  features: ["Hasta 1000 productos", "Asistente IA", "Mozo Virtual con IA", "Panel de estadísticas", "Importación Excel", "Chip NFC incluido"],
                   cta: "Quiero el Premium", highlight: false,
                 },
               ].map((p) => (

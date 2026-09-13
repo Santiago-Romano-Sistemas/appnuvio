@@ -1,5 +1,6 @@
 // backend/controllers/analytics.controller.js
 import { prisma } from "../prismaClient.js";
+import { tieneFuncion } from "../lib/plans.js";
 
 // POST /api/analytics/menu-view/:slug (público)
 export async function trackMenuView(req, res) {
@@ -82,6 +83,10 @@ export async function trackProductClick(req, res) {
 }
 
 // GET /api/business/:businessId/analytics/summary (autenticado)
+//
+// Los contadores (visitas, clicks, escaneos) son para todos los planes: los usa
+// el dashboard inicial. El detalle —productos más clickeados y la curva de
+// visitas por día— es el panel de estadísticas, que es de Premium.
 export async function getAnalyticsSummary(req, res) {
   try {
     const businessId = Number(req.params.businessId);
@@ -89,7 +94,7 @@ export async function getAnalyticsSummary(req, res) {
     // Verificar permisos (agregar middleware requireAuth antes)
     const business = await prisma.business.findUnique({
       where: { id: businessId },
-      select: { ownerId: true },
+      select: { ownerId: true, plan: true },
     });
 
     if (!business || (req.user.role !== "SUPERADMIN" && business.ownerId !== req.user.id)) {
@@ -200,7 +205,12 @@ export async function getAnalyticsSummary(req, res) {
       prisma.menuView.count({ where: { businessId, source: "QR", viewedAt: { gte: last30Days } } }),
     ]);
 
+    const conDetalle = req.user.role === "SUPERADMIN" || tieneFuncion(business.plan, "estadisticas");
+
     return res.json({
+      // El frontend usa esto para decidir entre el panel y el upsell, sin tener
+      // que adivinar el plan desde el localStorage.
+      detalleDisponible: conDetalle,
       summary: {
         totalViews,
         viewsToday,
@@ -213,8 +223,8 @@ export async function getAnalyticsSummary(req, res) {
         qrScansLast7Days,
         qrScansLast30Days,
       },
-      topProducts: topProductsWithNames,
-      viewsByDay,
+      topProducts: conDetalle ? topProductsWithNames : [],
+      viewsByDay: conDetalle ? viewsByDay : [],
     });
   } catch (error) {
     console.error("Error obteniendo analytics:", error);
@@ -235,7 +245,7 @@ export async function getPremiumAnalytics(req, res) {
     if (!business || (req.user.role !== "SUPERADMIN" && business.ownerId !== req.user.id)) {
       return res.status(403).json({ message: "No autorizado" });
     }
-    if (req.user.role !== "SUPERADMIN" && business.plan !== "PREMIUM") {
+    if (req.user.role !== "SUPERADMIN" && !tieneFuncion(business.plan, "estadisticas")) {
       return res.status(403).json({ message: "Disponible solo en plan Premium", code: "PREMIUM_REQUIRED" });
     }
 

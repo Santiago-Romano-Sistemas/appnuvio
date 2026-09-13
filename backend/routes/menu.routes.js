@@ -1,7 +1,8 @@
 // routes/menu.routes.js - CON MÓDULO 5 (PRODUCTOS DESTACADOS)
 import { Router } from "express";
 import { prisma } from "../prismaClient.js";
-import QRCode from "qrcode"; 
+import QRCode from "qrcode";
+import { tieneFuncion } from "../lib/plans.js";
 
 const router = Router();
 
@@ -76,6 +77,7 @@ router.get("/:slug", async (req, res) => {
         cbu: true,
         alias: true,
         mapEmbed: true,
+        plan: true,
       },
     });
 
@@ -243,6 +245,12 @@ router.get("/:slug", async (req, res) => {
         cbu: business.cbu,
         alias: business.alias,
         mapEmbed: business.mapEmbed,
+        // Se publica qué funciones están habilitadas y no el plan en sí: al
+        // comensal no le importa cuánto paga el negocio, y así no queda
+        // expuesto en una respuesta pública.
+        features: {
+          mozoVirtual: tieneFuncion(business.plan, "mozoVirtual"),
+        },
       },
       superCategories,
       categories,

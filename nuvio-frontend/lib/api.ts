@@ -297,14 +297,15 @@ export const PLAN_LIMITS: Record<PlanType, {
   hasImages: boolean;
   hasFeatured: boolean;
   hasBulkEditor: boolean;
-  // El asistente IA es exclusivo de Premium. El backend lo valida igual en
-  // /api/ai/chat (requirePlan("PREMIUM")): esto es solo para la UI.
+  // IA y panel de estadísticas son exclusivos de Premium. El backend los valida
+  // igual (backend/lib/plans.js → PLAN_MINIMO): esto es solo para la UI.
   hasAiAssistant: boolean;
+  hasAnalytics: boolean;
   label: string;
 }> = {
-  BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, hasAiAssistant: false, label: "Básico" },
-  PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: false, label: "Profesional" },
-  PREMIUM:     { maxProducts: 1000, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: true,  label: "Premium" },
+  BASICO:      { maxProducts: 100,  hasImages: false, hasFeatured: false, hasBulkEditor: false, hasAiAssistant: false, hasAnalytics: false, label: "Básico" },
+  PROFESIONAL: { maxProducts: 300,  hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: false, hasAnalytics: false, label: "Profesional" },
+  PREMIUM:     { maxProducts: 1000, hasImages: true,  hasFeatured: true,  hasBulkEditor: true,  hasAiAssistant: true,  hasAnalytics: true,  label: "Premium" },
 };
 
 export async function adminListUsers(): Promise<AdminUser[]> {

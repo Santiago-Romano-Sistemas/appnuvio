@@ -20,7 +20,7 @@ const NAV_LINK_DEFS = [
   { key: "nav.products",     href: "/dashboard/products",      icon: "📦",  gate: null },
   { key: "nav.categories",   href: "/dashboard/categories",    icon: "🏷️", gate: null },
   { key: "nav.bulk_editor",  href: "/dashboard/products/bulk", icon: "📝",  gate: "bulk" },
-  { key: "nav.analytics",    href: "/dashboard/analytics",     icon: "📊",  gate: null },
+  { key: "nav.analytics",    href: "/dashboard/analytics",     icon: "📊",  gate: "analytics" },
   { key: "nav.orders",       href: "/dashboard/orders",        icon: "📋",  gate: null },
   { key: "nav.promotions",   href: "/dashboard/promotions",    icon: "🎁",  gate: null },
   { key: "nav.qr",           href: "/dashboard/qr",            icon: "📱",  gate: null },
@@ -138,14 +138,19 @@ export function PageShell({ children }: PageShellProps) {
 
   const canUseBulk = plan ? PLAN_LIMITS[plan].hasBulkEditor : true;
   const canUseAi = plan ? PLAN_LIMITS[plan].hasAiAssistant : true;
+  const canUseAnalytics = plan ? PLAN_LIMITS[plan].hasAnalytics : true;
 
   // Mientras el plan no cargó (null) nada se bloquea: es preferible mostrar de
   // más un instante que hacer parpadear el candado en cada navegación.
   const isLocked = (gate: string | null) =>
-    gate === "bulk" ? !canUseBulk : gate === "ai" ? !canUseAi : false;
-  const gateBadge = (gate: string | null) => (gate === "ai" ? "Premium" : "Pro");
+    gate === "bulk" ? !canUseBulk
+    : gate === "ai" ? !canUseAi
+    : gate === "analytics" ? !canUseAnalytics
+    : false;
+  const esPremium = (gate: string | null) => gate === "ai" || gate === "analytics";
+  const gateBadge = (gate: string | null) => (esPremium(gate) ? "Premium" : "Pro");
   const gateHint = (gate: string | null) =>
-    gate === "ai" ? t("shell.premium_locked_hint") : t("shell.pro_locked_hint");
+    esPremium(gate) ? t("shell.premium_locked_hint") : t("shell.pro_locked_hint");
 
   if (subscriptionBlocked) {
     return (

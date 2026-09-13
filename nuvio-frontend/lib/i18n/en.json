@@ -1717,5 +1717,8 @@
   "ai.premium_body": "Upgrade to Premium and let the AI help you write descriptions, organize your menu and answer questions about your products.",
   "ai.premium_cta": "See plans",
   "ai.premium_current_plan": "Your current plan",
-  "dashboard.qr_scans_breakdown": "Of those, {qr} came in through the sign (QR or NFC)."
+  "dashboard.qr_scans_breakdown": "Of those, {qr} came in through the sign (QR or NFC).",
+  "analytics.premium_title": "The analytics panel is Premium-only",
+  "analytics.premium_body": "Upgrade to Premium to see which products get the most attention, when people visit, and how your menu performs day by day.",
+  "analytics.premium_teaser": "Your menu already had {visitas} visits. See the full breakdown with Premium."
 }

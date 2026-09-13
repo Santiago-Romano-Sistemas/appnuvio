@@ -1,10 +1,13 @@
 // services/mercadopago.service.js
 import { MercadoPagoConfig, PreApproval, Payment } from "mercadopago";
 
+// Anual = 9 meses (3 de regalo), en los tres planes.
+// Cambiar esto solo afecta suscripciones NUEVAS: las preapprovals ya creadas
+// en Mercado Pago conservan el monto con el que se dieron de alta.
 export const PLAN_PRICES = {
   BASICO:      { monthly: 25000, annual: 225000 },
-  PROFESIONAL: { monthly: 40000, annual: 360000 },
-  PREMIUM:     { monthly: 50000, annual: 450000 },
+  PROFESIONAL: { monthly: 35000, annual: 315000 },
+  PREMIUM:     { monthly: 40000, annual: 360000 },
 };
 
 // Nuvio Links — pricing inicial. Ajustable hasta lanzar.

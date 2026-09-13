@@ -2413,7 +2413,11 @@ export default function PublicMenuClient({
         </footer>
       </div>
 
-      <VirtualWaiter slug={slug} businessName={business.name} theme={theme} />
+      {/* El mozo virtual es de Premium: el backend decide y lo publica en
+          business.features (sin exponer el plan). */}
+      {business.features?.mozoVirtual && (
+        <VirtualWaiter slug={slug} businessName={business.name} theme={theme} />
+      )}
 
       {configProduct && (
         <ConfigureProductModal

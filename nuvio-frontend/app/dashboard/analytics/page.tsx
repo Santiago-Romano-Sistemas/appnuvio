@@ -102,6 +102,11 @@ export default function AnalyticsPage() {
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [viewsByDay, setViewsByDay] = useState<ViewByDay[]>([]);
 
+  // null = todavía no respondió el backend. El panel es de Premium y la
+  // decisión la toma el backend (detalleDisponible): el plan del localStorage
+  // puede estar viejo si el negocio cambió de plan sin volver a loguearse.
+  const [detalleDisponible, setDetalleDisponible] = useState<boolean | null>(null);
+
   const [premiumData, setPremiumData] = useState<PremiumAnalytics | null>(null);
   const [premiumLocked, setPremiumLocked] = useState(false);
   const [premiumLoading, setPremiumLoading] = useState(false);
@@ -144,6 +149,7 @@ export default function AnalyticsPage() {
       });
       if (!res.ok) throw new Error("Error cargando analytics");
       const data = await res.json();
+      setDetalleDisponible(data.detalleDisponible !== false);
       setSummary(data.summary);
       setTopProducts(data.topProducts || []);
       setViewsByDay(data.viewsByDay || []);
@@ -275,6 +281,38 @@ export default function AnalyticsPage() {
   const infoFooterClass = isLight
     ? "rounded-2xl border border-slate-200 bg-slate-50 p-5"
     : "rounded-2xl border border-slate-700/30 bg-slate-900/30 p-5";
+
+  if (detalleDisponible === false) {
+    return (
+      <PageShell>
+        <PageHeader title={t("analytics.title")} subtitle={t("analytics.subtitle")} user={user} onLogout={handleLogout} />
+        <div className={`max-w-xl w-full mx-auto mt-6 rounded-2xl border p-8 text-center ${
+          isLight ? "border-slate-200 bg-white shadow-sm" : "border-slate-700/50 bg-slate-900"
+        }`}>
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 border border-amber-500/30 text-3xl">
+            📊
+          </div>
+          <h2 className={`text-lg font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>
+            {t("analytics.premium_title")}
+          </h2>
+          <p className={`mt-2 text-sm leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+            {t("analytics.premium_body")}
+          </p>
+          {summary && (
+            <p className={`mt-4 text-sm ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+              {t("analytics.premium_teaser", { visitas: summary.totalViews.toLocaleString("es-AR") })}
+            </p>
+          )}
+          <Link
+            href="/dashboard/subscription"
+            className="mt-6 inline-block rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-sm font-medium text-white transition-colors"
+          >
+            {t("ai.premium_cta")}
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>

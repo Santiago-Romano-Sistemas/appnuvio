@@ -1717,5 +1717,8 @@
   "ai.premium_body": "Pasá al plan Premium para que la IA te ayude a escribir descripciones, ordenar el menú y responder sobre tus productos.",
   "ai.premium_cta": "Ver planes",
   "ai.premium_current_plan": "Tu plan actual",
-  "dashboard.qr_scans_breakdown": "De esas, {qr} entraron por el cartel (QR o NFC)."
+  "dashboard.qr_scans_breakdown": "De esas, {qr} entraron por el cartel (QR o NFC).",
+  "analytics.premium_title": "El panel de estadísticas es exclusivo de Premium",
+  "analytics.premium_body": "Pasá al plan Premium para ver qué productos se miran más, a qué hora entra tu gente y cómo evoluciona tu menú día a día.",
+  "analytics.premium_teaser": "Tu menú ya tuvo {visitas} visitas. Mirá el detalle completo con Premium."
 }

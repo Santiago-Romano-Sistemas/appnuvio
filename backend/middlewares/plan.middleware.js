@@ -1,15 +1,6 @@
 // middlewares/plan.middleware.js
 import prisma from "../prismaClient.js";
-
-// Orden de los planes: cada uno incluye lo del anterior, así una feature se
-// pide por su piso mínimo (requirePlan("PREMIUM")) y no enumerando planes.
-const ORDEN_PLANES = ["BASICO", "PROFESIONAL", "PREMIUM"];
-
-const ETIQUETA_PLAN = {
-  BASICO: "Básico",
-  PROFESIONAL: "Profesional",
-  PREMIUM: "Premium",
-};
+import { planIncluye, ETIQUETA_PLAN } from "../lib/plans.js";
 
 /**
  * Bloquea el acceso si el negocio del usuario está por debajo del plan pedido.
@@ -32,10 +23,7 @@ export const requirePlan = (planMinimo) => async (req, res, next) => {
       return res.status(404).json({ message: "Negocio no encontrado" });
     }
 
-    const actual = ORDEN_PLANES.indexOf(business.plan);
-    const requerido = ORDEN_PLANES.indexOf(planMinimo);
-
-    if (actual < requerido) {
+    if (!planIncluye(business.plan, planMinimo)) {
       return res.status(403).json({
         message: `Esta función es exclusiva del plan ${ETIQUETA_PLAN[planMinimo] ?? planMinimo}.`,
         code: "PLAN_REQUIRED",

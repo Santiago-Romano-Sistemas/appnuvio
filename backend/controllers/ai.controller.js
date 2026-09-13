@@ -2,6 +2,7 @@
 import prisma from "../prismaClient.js";
 import { buildSystemPrompt, callGemini, buildWaiterSystemPrompt } from "../services/gemini.service.js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { tieneFuncion } from "../lib/plans.js";
 
 const MAX_TOOL_ITERATIONS = 6;
 
@@ -466,12 +467,19 @@ export const menuChat = async (req, res) => {
       select: {
         id: true, name: true, slug: true, whatsapp: true,
         address: true, hours: true, cbu: true, alias: true,
-        description: true, isActive: true, businessType: true,
+        description: true, isActive: true, businessType: true, plan: true,
       },
     });
 
     if (!business || !business.isActive) {
       return res.status(404).json({ message: "Negocio no disponible" });
+    }
+
+    // El mozo virtual es de Premium. El menú público ya no lo muestra en los
+    // otros planes, pero la ruta es pública y cada llamada consume IA: el gate
+    // real tiene que estar acá.
+    if (!tieneFuncion(business.plan, "mozoVirtual")) {
+      return res.status(403).json({ message: "El mozo virtual no está disponible para este negocio.", code: "PLAN_REQUIRED" });
     }
 
     // Traer categorías con productos activos
