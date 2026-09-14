@@ -241,15 +241,36 @@ export const updateMyBusiness = async (req, res) => {
         // dejar entrar cualquier cosa ni listas infinitas.
         if (menuConfig.announcements) {
           const items = Array.isArray(menuConfig.announcements.items) ? menuConfig.announcements.items : [];
+          // La imagen la sube el propio panel: se acepta una URL http(s) o una
+          // ruta relativa de /uploads, y nada más. Cualquier otra cosa se cae.
+          const imagenValida = (u) => /^https?:\/\//i.test(u) || u.startsWith("/");
           const limpios = items
-            .filter((x) => typeof x === "string")
-            .map((x) => x.trim().replace(/[\r\n\t]+/g, " ").slice(0, 140))
-            .filter(Boolean)
+            // Formato viejo: strings sueltos.
+            .map((x) => (typeof x === "string" ? { texto: x } : x))
+            .filter((x) => x && typeof x === "object")
+            .map((x) => {
+              const texto = typeof x.texto === "string"
+                ? x.texto.trim().replace(/[\r\n\t]+/g, " ").slice(0, 140)
+                : "";
+              const imagenRaw = typeof x.imagen === "string" ? x.imagen.trim().slice(0, 500) : "";
+              return { texto, imagen: imagenValida(imagenRaw) ? imagenRaw : "" };
+            })
+            // Sin texto ni imagen no hay aviso.
+            .filter((x) => x.texto || x.imagen)
             .slice(0, 5);
           const size = ["sm", "md", "lg"].includes(menuConfig.announcements.size) ? menuConfig.announcements.size : "md";
+          // El color va a un style inline del menú: sólo hex. Vacío = hereda el
+          // color principal del menú.
+          const colorRaw = typeof menuConfig.announcements.color === "string" ? menuConfig.announcements.color.trim() : "";
+          const color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colorRaw) ? colorRaw : "";
+          const popup = ["entrada", "mitad", "final"].includes(menuConfig.announcements.popup)
+            ? menuConfig.announcements.popup
+            : "off";
           menuConfig.announcements = {
             enabled: menuConfig.announcements.enabled === true && limpios.length > 0,
             size,
+            color,
+            popup,
             items: limpios,
           };
         }

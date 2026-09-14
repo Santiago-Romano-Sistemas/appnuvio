@@ -9,7 +9,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { ImagePicker } from "@/components/ui/ImagePicker";
-import CintaAnuncios from "@/app/m/[slug]/CintaAnuncios";
+import CintaAnuncios, { type AnuncioCinta, type MomentoPopup } from "@/app/m/[slug]/CintaAnuncios";
 
 import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, uploadAudio } from "@/lib/api";
 import { notify } from "@/lib/notify";
@@ -163,7 +163,13 @@ export default function MenuSettingsPage() {
   // Cinta de anuncios del menú (menuConfig.announcements).
   const [anunciosEnabled, setAnunciosEnabled] = useState(false);
   const [anunciosSize, setAnunciosSize] = useState<"sm" | "md" | "lg">("md");
-  const [anuncios, setAnuncios] = useState<string[]>([]);
+  // Cada aviso puede ser texto, imagen o las dos cosas.
+  const [anuncios, setAnuncios] = useState<AnuncioCinta[]>([]);
+  // Vacío = usa el color principal del menú. Guardar el vacío (y no una copia
+  // del color) hace que la cinta siga al menú si después se cambia la paleta.
+  const [anunciosColor, setAnunciosColor] = useState("");
+  // Cuándo se abre solo el detalle de los anuncios.
+  const [anunciosPopup, setAnunciosPopup] = useState<MomentoPopup>("off");
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -246,7 +252,16 @@ export default function MenuSettingsPage() {
           setMusicEnabled(mc.music?.enabled !== false);
           setAnunciosEnabled(mc.announcements?.enabled === true);
           setAnunciosSize(mc.announcements?.size === "sm" || mc.announcements?.size === "lg" ? mc.announcements.size : "md");
-          setAnuncios(Array.isArray(mc.announcements?.items) ? mc.announcements.items.slice(0, MAX_ANUNCIOS) : []);
+          setAnunciosColor(typeof mc.announcements?.color === "string" ? mc.announcements.color : "");
+          setAnunciosPopup(
+            ["entrada", "mitad", "final"].includes(mc.announcements?.popup) ? mc.announcements.popup : "off"
+          );
+          // El formato viejo guardaba strings sueltos: se normaliza al leer.
+          setAnuncios(
+            (Array.isArray(mc.announcements?.items) ? mc.announcements.items : [])
+              .slice(0, MAX_ANUNCIOS)
+              .map((it: any) => (typeof it === "string" ? { texto: it } : { texto: it?.texto ?? "", imagen: it?.imagen ?? "" }))
+          );
           const {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
@@ -295,10 +310,14 @@ export default function MenuSettingsPage() {
 
   // Los vacíos se descartan al guardar: si quedaron renglones sin completar,
   // no tiene sentido mandarlos ni que ocupen lugar en la cinta.
-  const anunciosLimpios = anuncios.map((a) => a.trim().slice(0, MAX_LARGO_ANUNCIO)).filter(Boolean);
+  // Se descarta el aviso que no tenga NI texto NI imagen: un renglón vacío no
+  // aporta y además dejaría un hueco corriendo en la cinta.
+  const anunciosLimpios = anuncios
+    .map((a) => ({ texto: (a.texto ?? "").trim().slice(0, MAX_LARGO_ANUNCIO), imagen: (a.imagen ?? "").trim() }))
+    .filter((a) => a.texto || a.imagen);
 
-  function editarAnuncio(i: number, valor: string) {
-    setAnuncios((prev) => prev.map((a, idx) => (idx === i ? valor.slice(0, MAX_LARGO_ANUNCIO) : a)));
+  function editarAnuncio(i: number, campos: Partial<AnuncioCinta>) {
+    setAnuncios((prev) => prev.map((a, idx) => (idx === i ? { ...a, ...campos } : a)));
   }
 
   async function handleMusica(e: React.ChangeEvent<HTMLInputElement>) {
@@ -367,6 +386,8 @@ export default function MenuSettingsPage() {
           announcements: {
             enabled: anunciosEnabled && anunciosLimpios.length > 0,
             size: anunciosSize,
+            color: anunciosColor,
+            popup: anunciosPopup,
             items: anunciosLimpios,
           },
         },
@@ -905,27 +926,100 @@ export default function MenuSettingsPage() {
                       </div>
                     </div>
 
+                    {/* Color */}
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_color")}</label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <input
+                          type="color"
+                          value={anunciosColor || primaryColor}
+                          onChange={(e) => setAnunciosColor(e.target.value)}
+                          className="h-10 w-20 rounded border border-slate-700 bg-slate-800 cursor-pointer"
+                        />
+                        <input
+                          type="text"
+                          value={anunciosColor}
+                          onChange={(e) => setAnunciosColor(e.target.value)}
+                          placeholder={t("menu_settings.ann_color_menu")}
+                          className="flex-1 min-w-32 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500 font-mono"
+                        />
+                        {anunciosColor && (
+                          <button type="button" onClick={() => setAnunciosColor("")} className="text-xs text-indigo-400 hover:underline">
+                            {t("menu_settings.ann_color_reset")}
+                          </button>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-500">{t("menu_settings.ann_color_hint")}</p>
+                    </div>
+
+                    {/* Pop-up automático */}
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_popup")}</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {([
+                          { id: "off" as const, label: t("menu_settings.ann_popup_off") },
+                          { id: "entrada" as const, label: t("menu_settings.ann_popup_entrada") },
+                          { id: "mitad" as const, label: t("menu_settings.ann_popup_mitad") },
+                          { id: "final" as const, label: t("menu_settings.ann_popup_final") },
+                        ]).map((op) => (
+                          <button
+                            key={op.id}
+                            type="button"
+                            onClick={() => setAnunciosPopup(op.id)}
+                            className={`rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
+                              anunciosPopup === op.id
+                                ? "border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-500/10 text-white"
+                                : "border-slate-700 text-slate-300 hover:border-slate-600"
+                            }`}
+                          >
+                            {op.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-1.5 text-xs text-slate-500">{t("menu_settings.ann_popup_hint")}</p>
+                    </div>
+
                     {/* Mensajes */}
                     <div>
                       <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_messages")}</label>
-                      <div className="space-y-2">
-                        {anuncios.map((texto, i) => (
-                          <div key={i} className="flex items-center gap-2">
+                      <div className="space-y-3">
+                        {anuncios.map((aviso, i) => (
+                          <div key={i} className="rounded-xl border border-slate-700 bg-slate-800/40 p-3">
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span className="text-xs font-semibold text-slate-400">
+                                {t("menu_settings.ann_item", { n: String(i + 1) })}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setAnuncios((prev) => prev.filter((_, idx) => idx !== i))}
+                                className="text-xs text-red-400 hover:underline"
+                              >
+                                {t("menu_settings.ann_remove")}
+                              </button>
+                            </div>
+
                             <input
-                              value={texto}
-                              onChange={(e) => editarAnuncio(i, e.target.value)}
+                              value={aviso.texto ?? ""}
+                              onChange={(e) => editarAnuncio(i, { texto: e.target.value.slice(0, MAX_LARGO_ANUNCIO) })}
                               maxLength={MAX_LARGO_ANUNCIO}
                               placeholder={t("menu_settings.ann_placeholder")}
-                              className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                              className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
                             />
-                            <button
-                              type="button"
-                              onClick={() => setAnuncios((prev) => prev.filter((_, idx) => idx !== i))}
-                              aria-label={t("menu_settings.ann_remove")}
-                              className="shrink-0 rounded-lg border border-slate-700 px-2.5 py-2 text-sm text-red-400 hover:bg-red-950/30"
-                            >
-                              ✕
-                            </button>
+
+                            <div className="mt-3">
+                              <ImagePicker
+                                label={t("menu_settings.ann_image")}
+                                value={aviso.imagen ?? ""}
+                                onChange={(url) => editarAnuncio(i, { imagen: url })}
+                                hint={t("menu_settings.ann_image_hint")}
+                              />
+                            </div>
+
+                            {/* Aviso vacío: mejor decirlo acá que dejar que
+                                desaparezca en silencio al guardar. */}
+                            {!(aviso.texto ?? "").trim() && !(aviso.imagen ?? "").trim() && (
+                              <p className="mt-2 text-xs text-amber-400/90">{t("menu_settings.ann_empty")}</p>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -933,7 +1027,7 @@ export default function MenuSettingsPage() {
                       {anuncios.length < MAX_ANUNCIOS ? (
                         <button
                           type="button"
-                          onClick={() => setAnuncios((prev) => [...prev, ""])}
+                          onClick={() => setAnuncios((prev) => [...prev, { texto: "", imagen: "" }])}
                           className="mt-2 text-xs text-indigo-400 hover:underline"
                         >
                           + {t("menu_settings.ann_add")}
@@ -947,7 +1041,8 @@ export default function MenuSettingsPage() {
                     {anunciosLimpios.length > 0 && (
                       <div>
                         <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_preview")}</label>
-                        <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={primaryColor} />
+                        <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={anunciosColor || primaryColor} popup="off" />
+                        <p className="mt-1.5 text-xs text-slate-500">{t("menu_settings.ann_tap_hint")}</p>
                       </div>
                     )}
                   </div>

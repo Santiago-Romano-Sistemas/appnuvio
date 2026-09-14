@@ -6,7 +6,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import GoogleReviewsSection from "./GoogleReviewsSection";
 import MusicaDeFondo from "./MusicaDeFondo";
-import CintaAnuncios, { type TamanoCinta } from "./CintaAnuncios";
+import CintaAnuncios, { type TamanoCinta, type AnuncioEntrada, type MomentoPopup } from "./CintaAnuncios";
 import { spotifyEmbedUrl } from "@/lib/spotify";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -1745,10 +1745,15 @@ export default function PublicMenuClient({
       // Apagado salvo que el dueño lo haya prendido explícitamente.
       spotifyUrl: info.menuConfig?.spotify?.enabled === true ? (info.menuConfig?.spotify?.url || null) : null,
       // Cinta de anuncios: apagada salvo que el dueño la prenda y cargue algo.
+      // Cada aviso puede ser texto, imagen o las dos cosas. El formato viejo
+      // (solo strings) lo normaliza la propia cinta.
       anuncios: (info.menuConfig?.announcements?.enabled === true
-        ? (info.menuConfig?.announcements?.items ?? []).filter((x: unknown) => typeof x === "string" && x.trim())
-        : []) as string[],
+        ? (info.menuConfig?.announcements?.items ?? [])
+        : []) as AnuncioEntrada[],
       anunciosTamano: (info.menuConfig?.announcements?.size ?? "md") as TamanoCinta,
+      // Vacío = sigue al color principal del menú.
+      anunciosColor: (info.menuConfig?.announcements?.color || "") as string,
+      anunciosPopup: (info.menuConfig?.announcements?.popup || "off") as MomentoPopup,
       orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
       defaultCustom: info.menuConfig?.defaultCustom === true,
       productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
@@ -1985,14 +1990,6 @@ export default function PublicMenuClient({
             </div>
           )}
 
-          {businessInfo.anuncios.length > 0 && (
-            <CintaAnuncios
-              items={businessInfo.anuncios}
-              size={businessInfo.anunciosTamano}
-              color={primaryColor}
-            />
-          )}
-
           {/* Controls row */}
           <div className="flex flex-wrap items-center gap-2">
             {waTop && (
@@ -2104,6 +2101,17 @@ export default function PublicMenuClient({
                 </button>
               )}
             </div>
+          )}
+          {/* Cinta de anuncios: entre el buscador/etiquetas y las categorías,
+              que es donde la mirada ya está yendo hacia los productos. */}
+          {businessInfo.anuncios.length > 0 && (
+            <CintaAnuncios
+              items={businessInfo.anuncios}
+              size={businessInfo.anunciosTamano}
+              color={businessInfo.anunciosColor || primaryColor}
+              theme={theme}
+              popup={businessInfo.anunciosPopup}
+            />
           )}
         </header>
       </div>
