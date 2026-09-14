@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
+import { textoSobre } from "@/lib/contraste";
 
 export type TamanoCinta = "sm" | "md" | "lg";
 
@@ -49,20 +50,6 @@ const PIXELES_POR_SEGUNDO = 28;
 const ANCHO_APROX_POR_CARACTER = 0.58; // em
 // Una imagen ocupa, en promedio, poco más que un cuadrado del alto de la cinta.
 const ANCHO_APROX_IMAGEN = 2.2; // × alto de la imagen
-
-/**
- * Texto oscuro o claro según el color de fondo. El dueño elige el color del
- * menú y puede ser un amarillo o un lima: con texto blanco fijo, la cinta
- * quedaría ilegible. Fórmula de luminancia percibida (el ojo ve el verde mucho
- * más brillante que el azul).
- */
-function textoSobre(colorHex: string): string {
-  const hex = colorHex.replace("#", "");
-  const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex;
-  if (full.length !== 6 || /[^0-9a-f]/i.test(full)) return "#ffffff";
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#0b1220" : "#ffffff";
-}
 
 function normalizar(items: AnuncioEntrada[]): AnuncioCinta[] {
   return items

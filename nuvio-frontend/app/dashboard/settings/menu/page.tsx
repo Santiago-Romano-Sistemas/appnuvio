@@ -1058,7 +1058,22 @@ export default function MenuSettingsPage() {
                     {anunciosLimpios.length > 0 && (
                       <div>
                         <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_preview")}</label>
-                        <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={anunciosColor || primaryColor} popup="off" />
+                        {/* Los dos modos: el mismo color puede quedar bárbaro
+                            sobre el menú oscuro y perderse en el claro. */}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="rounded-xl border border-slate-700 bg-white p-3">
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              {t("menu_settings.ann_preview_light")}
+                            </p>
+                            <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={anunciosColor || primaryColor} popup="off" theme="light" />
+                          </div>
+                          <div className="rounded-xl border border-slate-700 bg-slate-950 p-3">
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                              {t("menu_settings.ann_preview_dark")}
+                            </p>
+                            <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={anunciosColor || primaryColor} popup="off" theme="dark" />
+                          </div>
+                        </div>
                         <p className="mt-1.5 text-xs text-slate-500">{t("menu_settings.ann_tap_hint")}</p>
                       </div>
                     )}

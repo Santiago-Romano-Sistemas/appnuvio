@@ -1870,5 +1870,7 @@
   "manual.faq20_q": "¿Dónde quedaron mis reseñas viejas de Nuvio?",
   "manual.faq20_a": "Están guardadas, no se borraron. El menú ahora muestra tus reseñas de Google Maps, que es donde te suman para que te encuentren.",
   "manual.faq21_q": "¿Puedo cambiar el email con el que entro?",
-  "manual.faq21_a": "Sí, desde Mi Cuenta → Información → Cambiar. Te llega un código de 6 números al email nuevo y el cambio se aplica recién cuando lo ingresás. Le avisamos al email viejo por seguridad."
+  "manual.faq21_a": "Sí, desde Mi Cuenta → Información → Cambiar. Te llega un código de 6 números al email nuevo y el cambio se aplica recién cuando lo ingresás. Le avisamos al email viejo por seguridad.",
+  "menu_settings.ann_preview_light": "Modo claro",
+  "menu_settings.ann_preview_dark": "Modo oscuro"
 }

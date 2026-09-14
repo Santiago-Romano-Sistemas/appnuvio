@@ -1870,5 +1870,7 @@
   "manual.faq20_q": "What happened to my old Nuvio reviews?",
   "manual.faq20_a": "They're saved, nothing was deleted. The menu now shows your Google Maps reviews, which is where they help people find you.",
   "manual.faq21_q": "Can I change the email I sign in with?",
-  "manual.faq21_a": "Yes, from My Account → Information → Change. A 6-digit code is sent to the new email and the change applies only when you enter it. We notify the old email for security."
+  "manual.faq21_a": "Yes, from My Account → Information → Change. A 6-digit code is sent to the new email and the change applies only when you enter it. We notify the old email for security.",
+  "menu_settings.ann_preview_light": "Light mode",
+  "menu_settings.ann_preview_dark": "Dark mode"
 }

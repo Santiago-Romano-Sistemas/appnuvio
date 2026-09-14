@@ -14,6 +14,7 @@ import { useEffect, useId, useState } from "react";
 import type { CSSProperties } from "react";
 import { useTranslation } from "@/context/LanguageContext";
 import { getGoogleRating, type GoogleRating } from "@/lib/api";
+import { textoSobre } from "@/lib/contraste";
 
 const STAR_PATH =
   "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
@@ -91,6 +92,9 @@ export default function GoogleReviewsSection({
 
   const isDark = theme === "dark" || (theme === "warm" && !cardColor);
   const accent = primaryColor || (isDark ? "#3B82F6" : "#2563EB");
+  // El color lo elige el dueño: sobre un amarillo o un lima, el texto blanco del
+  // boton no se lee.
+  const accentTexto = textoSobre(accent);
 
   const D = isDark
     ? {
@@ -103,13 +107,17 @@ export default function GoogleReviewsSection({
         secondaryBtnBg: "rgba(255,255,255,0.04)",
       }
     : {
-        sectionBg: "linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%)",
-        border: "#DDE3FF",
+        // Fondo casi blanco con un borde algo mas marcado: sobre la pagina clara,
+        // el degrade lavanda y el borde suave hacian que la seccion no se
+        // despegara del fondo.
+        sectionBg: "linear-gradient(180deg, #FFFFFF 0%, #F6F7FE 100%)",
+        border: "#D5DBEC",
         textPrimary: "#0B1220",
-        textSecondary: "#475569",
+        // Antes #475569: el conteo de reseñas y el rotulo quedaban grisados.
+        textSecondary: "#3F4A5F",
         star: "#F59E0B",
-        emptyStar: "#C7D2FE",
-        secondaryBtnBg: "rgba(11,18,32,0.03)",
+        emptyStar: "#D7DDEA",
+        secondaryBtnBg: "#FFFFFF",
       };
 
   const tieneReseñas = data.rating !== null && data.total > 0;
@@ -146,7 +154,7 @@ export default function GoogleReviewsSection({
           </span>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <Estrellas rating={data.rating!} size={20} color={D.star} empty={D.emptyStar} />
-            <span style={{ fontSize: 13, color: D.textSecondary, fontWeight: 500 }}>
+            <span style={{ fontSize: 13, color: D.textSecondary, fontWeight: 600 }}>
               {t(data.total === 1 ? "reviews.google_count_one" : "reviews.google_count", {
                 total: data.total.toLocaleString(locale === "en" ? "en-US" : "es-AR"),
               })}
@@ -166,7 +174,7 @@ export default function GoogleReviewsSection({
           href={data.urlResena}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ ...botonBase, background: accent, color: "#fff" }}
+          style={{ ...botonBase, background: accent, color: accentTexto }}
         >
           ⭐ {t("reviews.google_leave")}
         </a>
@@ -175,7 +183,11 @@ export default function GoogleReviewsSection({
             href={data.urlVerResenas}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ ...botonBase, background: D.secondaryBtnBg, color: D.textPrimary, border: `1px solid ${D.border}`, fontWeight: 600 }}
+            style={{
+              ...botonBase, background: D.secondaryBtnBg, color: D.textPrimary,
+              border: `1px solid ${D.border}`, fontWeight: 700,
+              boxShadow: isDark ? "none" : "0 1px 2px rgba(11,18,32,0.05)",
+            }}
           >
             <GoogleG size={16} /> {t("reviews.google_see_all")}
           </a>
