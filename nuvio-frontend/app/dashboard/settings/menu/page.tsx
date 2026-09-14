@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { ImagePicker } from "@/components/ui/ImagePicker";
 import CintaAnuncios, { type AnuncioCinta, type MomentoPopup } from "@/app/m/[slug]/CintaAnuncios";
+import { parseSpotify } from "@/lib/spotify";
 
 import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, uploadAudio } from "@/lib/api";
 import { notify } from "@/lib/notify";
@@ -160,6 +161,11 @@ export default function MenuSettingsPage() {
   const [musicName, setMusicName] = useState("");
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [subiendoMusica, setSubiendoMusica] = useState(false);
+  // Reproductor de Spotify: apagado por defecto. NO es música de fondo (Spotify
+  // no permite reproducir solo, completo ni con volumen propio): es un
+  // reproductor visible que el comensal toca si quiere.
+  const [spotifyEnabled, setSpotifyEnabled] = useState(false);
+  const [spotifyUrl, setSpotifyUrl] = useState("");
   // Cinta de anuncios del menú (menuConfig.announcements).
   const [anunciosEnabled, setAnunciosEnabled] = useState(false);
   const [anunciosSize, setAnunciosSize] = useState<"sm" | "md" | "lg">("md");
@@ -250,6 +256,8 @@ export default function MenuSettingsPage() {
           setMusicUrl(mc.music?.url ?? "");
           setMusicName(mc.music?.nombre ?? "");
           setMusicEnabled(mc.music?.enabled !== false);
+          setSpotifyEnabled(mc.spotify?.enabled === true);
+          setSpotifyUrl(mc.spotify?.url ?? "");
           setAnunciosEnabled(mc.announcements?.enabled === true);
           setAnunciosSize(mc.announcements?.size === "sm" || mc.announcements?.size === "lg" ? mc.announcements.size : "md");
           setAnunciosColor(typeof mc.announcements?.color === "string" ? mc.announcements.color : "");
@@ -266,7 +274,7 @@ export default function MenuSettingsPage() {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
             cartOrderModes: _com, orderDateEnabled: _ode, cartEnabled: _ce,
-            music: _music, announcements: _anuncios,
+            music: _music, announcements: _anuncios, spotify: _spotify,
             ...rest
           } = mc;
           setMenuConfigRest(rest);
@@ -344,7 +352,15 @@ export default function MenuSettingsPage() {
     }
   }
 
+  // Prendido sin un link válido no tiene sentido: el menú no mostraría nada y
+  // el dueño creería que está andando.
+  const spotifyRef = parseSpotify(spotifyUrl);
+
   async function onSave() {
+    if (spotifyEnabled && !spotifyRef) {
+      notify.error(t("menu_settings.spotify_invalid"));
+      return;
+    }
     const cleanName = name.trim();
     const cleanSlug = slugify(slug);
     if (!cleanName) return notify.error(t("menu_settings.name_empty_error"));
@@ -383,6 +399,7 @@ export default function MenuSettingsPage() {
           orderDateEnabled,
           cartEnabled,
           music: musicUrl ? { url: musicUrl, nombre: musicName, enabled: musicEnabled } : null,
+          spotify: { enabled: spotifyEnabled, url: spotifyUrl.trim() },
           announcements: {
             enabled: anunciosEnabled && anunciosLimpios.length > 0,
             size: anunciosSize,
@@ -1101,6 +1118,55 @@ export default function MenuSettingsPage() {
                 )}
 
                 <p className="mt-3 text-xs text-slate-500">{t("menu_settings.music_autoplay_note")}</p>
+
+                {/* ── Reproductor de Spotify ── */}
+                <div className="mt-5 border-t border-slate-800 pt-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-100">{t("menu_settings.spotify_label")}</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">{t("menu_settings.spotify_hint")}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSpotifyEnabled((v) => !v)}
+                      aria-pressed={spotifyEnabled}
+                      aria-label={t("menu_settings.spotify_label")}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                        spotifyEnabled ? "bg-indigo-600" : "bg-slate-600"
+                      }`}
+                    >
+                      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        spotifyEnabled ? "translate-x-6" : "translate-x-1"
+                      }`} />
+                    </button>
+                  </div>
+
+                  {spotifyEnabled && (
+                    <div className="mt-3">
+                      <input
+                        type="url"
+                        name="link-spotify"
+                        autoComplete="off"
+                        data-1p-ignore
+                        data-lpignore="true"
+                        value={spotifyUrl}
+                        onChange={(e) => setSpotifyUrl(e.target.value)}
+                        placeholder={t("menu_settings.spotify_placeholder")}
+                        className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                      />
+                      {spotifyUrl.trim() && (
+                        spotifyRef ? (
+                          <p className="mt-1.5 text-xs text-emerald-400">
+                            ✓ {t("menu_settings.spotify_valid", { tipo: t(`menu_settings.spotify_tipo_${spotifyRef.tipo}`) })}
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 text-xs text-red-400">{t("menu_settings.spotify_invalid")}</p>
+                        )
+                      )}
+                      <p className="mt-2 text-xs text-slate-500">{t("menu_settings.spotify_note")}</p>
+                    </div>
+                  )}
+                </div>
               </Card>
             </div>
 

@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { buscarGoogleLugarPublic, type CartelGoogleResultado } from "@/lib/api";
+import { useTranslation } from "@/context/LanguageContext";
 
 type Props = {
   /** Cartel desde el que se busca (endpoint público de carteles). */
@@ -47,8 +48,10 @@ export function BuscadorGoogle({
   inputCls,
   labelCls,
   hintCls,
-  label = "⭐ Buscá tu negocio en Google",
+  label,
 }: Props) {
+  const { t } = useTranslation();
+  const etiqueta = label ?? `⭐ ${t("google_search.label")}`;
   const [query, setQuery] = useState("");
   const [resultados, setResultados] = useState<CartelGoogleResultado[]>([]);
   const [seleccionado, setSeleccionado] = useState<CartelGoogleResultado | null>(null);
@@ -110,7 +113,7 @@ export function BuscadorGoogle({
 
   return (
     <div>
-      <label className={labelCls}>{label}</label>
+      <label className={labelCls}>{etiqueta}</label>
 
       {seleccionado ? (
         <div className={`flex items-center justify-between rounded-xl border px-4 py-3 ${
@@ -123,7 +126,7 @@ export function BuscadorGoogle({
             )}
           </div>
           <button type="button" onClick={limpiar} className="text-xs text-red-400 hover:underline shrink-0 ml-2">
-            Cambiar
+            {t("google_search.change")}
           </button>
         </div>
       ) : pegarLink ? (
@@ -137,17 +140,17 @@ export function BuscadorGoogle({
             className={inputCls}
             value={linkPegado}
             onChange={(e) => escribirLink(e.target.value)}
-            placeholder="Pegá el link de tu negocio en Google Maps"
+            placeholder={t("google_search.paste_placeholder")}
           />
           <p className={hintCls}>
-            Buscalo en Google Maps, tocá &quot;Compartir&quot; y copiá el link.
+            {t("google_search.paste_hint")}{" "}
             {disponible && (
               <button
                 type="button"
                 onClick={() => { setPegarLink(false); setLinkPegado(""); onChange(""); }}
                 className="text-indigo-400 hover:underline ml-1"
               >
-                Volver a buscar
+                {t("google_search.back_to_search")}
               </button>
             )}
           </p>
@@ -169,9 +172,9 @@ export function BuscadorGoogle({
             className={inputCls}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ej: Pizzería Don Pepe, Palermo"
+            placeholder={t("google_search.search_placeholder")}
           />
-          {buscando && <p className={hintCls}>Buscando...</p>}
+          {buscando && <p className={hintCls}>{t("google_search.searching")}</p>}
 
           {resultados.length > 0 && (
             <div className={`mt-1.5 rounded-xl border overflow-hidden ${dark ? "border-slate-700" : "border-slate-200"}`}>
@@ -195,17 +198,17 @@ export function BuscadorGoogle({
               que buscar de nuevo lo reemplaza. */}
           {valorActual && (
             <p className={hintCls}>
-              Ahora apunta a: <span className="font-mono break-all">{valorActual}</span>
+              {t("google_search.current")} <span className="font-mono break-all">{valorActual}</span>
             </p>
           )}
 
           {!sinLinkPegado && (
             <button type="button" onClick={() => setPegarLink(true)} className={`${hintCls} text-indigo-400 hover:underline`}>
-              ¿No lo encontrás? Pegá el link de tu Google Maps
+              {t("google_search.not_found")}
             </button>
           )}
           {sinLinkPegado && !disponible && (
-            <p className={`${hintCls} text-amber-400`}>La búsqueda de Google no está disponible ahora. Probá de nuevo más tarde.</p>
+            <p className={`${hintCls} text-amber-400`}>{t("google_search.unavailable")}</p>
           )}
         </>
       )}

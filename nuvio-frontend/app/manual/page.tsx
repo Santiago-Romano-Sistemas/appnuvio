@@ -537,6 +537,7 @@ export default function ManualPage() {
           {/* ── 8. ASISTENTE IA ── */}
           <section id="ia">
             <SectionTitle n={10} icon="🤖" title={t("manual.s10_title")} sub={t("manual.s10_sub")} />
+            <div className="mb-5"><Warn>{t("manual.premium_only")}</Warn></div>
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               {t("manual.s10_body_1")} <strong className={text}>{t("manual.s10_body_bold")}</strong> {t("manual.s10_body_2")}
             </p>
@@ -578,6 +579,8 @@ export default function ManualPage() {
                 ["5", "manual.s11_tab5_title", "manual.s11_tab5_desc"],
                 ["6", "manual.s11_tab6_title", "manual.s11_tab6_desc"],
                 ["7", "manual.s11_tab7_title", "manual.s11_tab7_desc"],
+                ["8", "manual.s11_tab8_title", "manual.s11_tab8_desc"],
+                ["9", "manual.s11_tab9_title", "manual.s11_tab9_desc"],
               ].map(([n, titleKey, descKey]) => (
                 <div key={n} className={`flex items-start gap-4 p-4 rounded-xl border ${card}`}>
                   <div className={`w-8 h-8 rounded-lg border ${divider} ${cardAlt} flex items-center justify-center text-indigo-400 font-bold text-sm shrink-0`}>{n}</div>
@@ -589,6 +592,40 @@ export default function ManualPage() {
               ))}
             </div>
             <Warn>{t("manual.s11_warn_1")} <strong className={text}>WhatsApp</strong> {t("manual.s11_warn_2")} {t("manual.s11_warn_format")} <code className={`text-xs px-1.5 py-0.5 rounded border ${codeBg}`}>+5491155555555</code></Warn>
+
+            {/* Cinta de anuncios */}
+            <div className={`mt-6 rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>📣 {t("manual.s11_ann_title")}</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">{t("manual.new_badge")}</span>
+              </div>
+              <div className="px-5 py-4">
+                <p className={`text-sm mb-4 ${muted}`}>{t("manual.s11_ann_body")}</p>
+                <ul className={`text-sm space-y-2 ${muted}`}>
+                  {["manual.s11_ann_item1", "manual.s11_ann_item2", "manual.s11_ann_item3", "manual.s11_ann_item4", "manual.s11_ann_item5"].map((k) => (
+                    <li key={k} className="flex gap-2"><span className="text-indigo-400 shrink-0">→</span>{t(k)}</li>
+                  ))}
+                </ul>
+                <Tip>{t("manual.s11_ann_tip")}</Tip>
+              </div>
+            </div>
+
+            {/* Música y Spotify */}
+            <div className={`mt-4 rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>🎵 {t("manual.s11_music_title")}</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">{t("manual.new_badge")}</span>
+              </div>
+              <div className="px-5 py-4">
+                <p className={`text-sm mb-4 ${muted}`}>{t("manual.s11_music_body")}</p>
+                <ul className={`text-sm space-y-2 ${muted}`}>
+                  {["manual.s11_music_item1", "manual.s11_music_item2", "manual.s11_music_item3"].map((k) => (
+                    <li key={k} className="flex gap-2"><span className="text-indigo-400 shrink-0">→</span>{t(k)}</li>
+                  ))}
+                </ul>
+                <Warn>{t("manual.s11_music_warn")}</Warn>
+              </div>
+            </div>
           </section>
 
           {/* ── PROMOCIONES ── */}
@@ -683,6 +720,8 @@ export default function ManualPage() {
                 ["manual.s15_item2_label", "manual.s15_item2_desc"],
                 ["manual.s15_item3_label", "manual.s15_item3_desc"],
                 ["manual.s15_item4_label", "manual.s15_item4_desc"],
+                ["manual.s15_item5_label", "manual.s15_item5_desc"],
+                ["manual.s15_item6_label", "manual.s15_item6_desc"],
               ].map(([labelKey, descKey]) => (
                 <li key={labelKey} className="flex items-start gap-2">
                   <span className="text-emerald-500 mt-0.5 shrink-0">✓</span>
@@ -690,11 +729,45 @@ export default function ManualPage() {
                 </li>
               ))}
             </ul>
+
+            {/* Reseñas de Google */}
+            <div className={`mt-6 rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>⭐ {t("manual.s15_google_title")}</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">{t("manual.new_badge")}</span>
+              </div>
+              <div className="px-5 py-4">
+                <p className={`text-sm mb-4 ${muted}`}>{t("manual.s15_google_body")}</p>
+                <Steps items={[
+                  t("manual.s15_google_step1"),
+                  t("manual.s15_google_step2"),
+                  t("manual.s15_google_step3"),
+                ]} />
+                <Tip>{t("manual.s15_google_tip")}</Tip>
+              </div>
+            </div>
+
+            {/* Cambiar el email */}
+            <div className={`mt-4 rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>✉️ {t("manual.s15_email_title")}</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">{t("manual.new_badge")}</span>
+              </div>
+              <div className="px-5 py-4">
+                <Steps items={[
+                  t("manual.s15_email_step1"),
+                  t("manual.s15_email_step2"),
+                  t("manual.s15_email_step3"),
+                ]} />
+                <Tip>{t("manual.s15_email_tip")}</Tip>
+              </div>
+            </div>
           </section>
 
           {/* ── 11. ANALÍTICA ── */}
           <section id="analitica">
             <SectionTitle n={16} icon="📊" title={t("manual.s16_title")} sub={t("manual.s16_sub")} />
+            <div className="mb-5"><Warn>{t("manual.premium_only_analytics")}</Warn></div>
             <p className={`text-sm leading-relaxed mb-5 ${muted}`}>
               {t("manual.s16_filter_label")} <span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>{t("manual.s16_period_today")}</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>{t("manual.s16_period_7d")}</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>{t("manual.s16_period_30d")}</span><span className={`text-xs px-2 py-0.5 rounded-full border mx-1 ${codeBg}`}>{t("manual.s16_period_all")}</span>
             </p>
@@ -735,6 +808,9 @@ export default function ManualPage() {
                   "manual.s17_item9",
                   "manual.s17_item10",
                   "manual.s17_item11",
+                  "manual.s17_item12",
+                  "manual.s17_item13",
+                  "manual.s17_item14",
                 ].map((itemKey, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="text-indigo-400 shrink-0">→</span>
@@ -816,6 +892,11 @@ export default function ManualPage() {
                 ["manual.faq14_q", "manual.faq14_a"],
                 ["manual.faq15_q", "manual.faq15_a"],
                 ["manual.faq16_q", "manual.faq16_a"],
+                ["manual.faq17_q", "manual.faq17_a"],
+                ["manual.faq18_q", "manual.faq18_a"],
+                ["manual.faq19_q", "manual.faq19_a"],
+                ["manual.faq20_q", "manual.faq20_a"],
+                ["manual.faq21_q", "manual.faq21_a"],
               ].map(([qKey, aKey]) => (
                 <div key={qKey} className={`rounded-xl border ${card} p-5`}>
                   <h4 className={`font-semibold text-sm mb-1.5 ${text}`}>{t(qKey)}</h4>

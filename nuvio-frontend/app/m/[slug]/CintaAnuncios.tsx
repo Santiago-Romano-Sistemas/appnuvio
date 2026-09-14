@@ -13,6 +13,7 @@
 // un celular viejo.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
 
 export type TamanoCinta = "sm" | "md" | "lg";
@@ -91,6 +92,7 @@ export default function CintaAnuncios({
   /** Momento en que el detalle se abre solo. */
   popup?: MomentoPopup;
 }) {
+  const { t } = useTranslation();
   const uid = useId().replace(/:/g, "");
   const [sinMovimiento, setSinMovimiento] = useState(false);
   // Detalle: la cinta pasa rápido y una imagen ahí adentro se ve chiquita. Al
@@ -240,7 +242,7 @@ export default function CintaAnuncios({
       onClick={cerrar}
       role="dialog"
       aria-modal="true"
-      aria-label="Anuncios"
+      aria-label={t("menu.ann_title_plural")}
       style={{
         position: "fixed", inset: 0, zIndex: 60,
         background: "rgba(2,6,23,0.82)", backdropFilter: "blur(3px)",
@@ -270,12 +272,12 @@ export default function CintaAnuncios({
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-            {avisos.length === 1 ? "Anuncio" : "Anuncios"}
+            {t(avisos.length === 1 ? "menu.ann_title_one" : "menu.ann_title_plural")}
           </span>
           <button
             type="button"
             onClick={cerrar}
-            aria-label="Cerrar"
+            aria-label={t("common.close")}
             style={{
               border: "none", background: "rgba(0,0,0,0.15)", color: colorTexto,
               width: 30, height: 30, borderRadius: 999, fontSize: 16, lineHeight: 1,
@@ -398,7 +400,7 @@ export default function CintaAnuncios({
       <style>{estilos}</style>
       <div
         {...propsTocable}
-        aria-label={interactivo ? "Ver anuncios" : undefined}
+        aria-label={interactivo ? t("menu.ann_open") : undefined}
         style={{
           background: color, color: colorTexto, borderRadius: 12,
           height: "var(--cinta-alto)", overflow: "hidden", position: "relative",

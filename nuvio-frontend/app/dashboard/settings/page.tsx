@@ -10,7 +10,6 @@ import { Card } from "@/components/ui/Card";
 
 import { getMyBusiness, updateMyBusiness, changePassword, buscarGoogleLugarDueno, requestEmailChange, confirmEmailChange } from "@/lib/api";
 import { BuscadorGoogle } from "@/components/carteles/BuscadorGoogle";
-import { parseSpotify } from "@/lib/spotify";
 import { notify } from "@/lib/notify";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -53,11 +52,6 @@ export default function AccountSettingsPage() {
   // Account-level settings (stored in menuConfig)
   const [currency, setCurrency] = useState<string>("PESOS ARGENTINOS ($)");
   const [reviewsEnabled, setReviewsEnabled] = useState(true);
-  // Reproductor de Spotify en el menú: apagado por defecto. No es música de
-  // fondo (Spotify no lo permite): es un reproductor visible que el comensal
-  // toca si quiere. Vive en menuConfig.spotify.
-  const [spotifyEnabled, setSpotifyEnabled] = useState(false);
-  const [spotifyUrl, setSpotifyUrl] = useState("");
   // Lugar de Google vinculado: de acá salen el puntaje que muestra el menú y
   // el botón para dejar la reseña. Sin lugar vinculado el menú no muestra nada.
   const [googlePlace, setGooglePlace] = useState<{ placeId: string; nombre: string } | null>(null);
@@ -109,13 +103,11 @@ export default function AccountSettingsPage() {
         setCurrency(mc.currency || "PESOS ARGENTINOS ($)");
         setReviewsEnabled(mc.reviewsEnabled !== false);
         // Estricto a true: sin el dato guardado, queda apagado.
-        setSpotifyEnabled(mc.spotify?.enabled === true);
-        setSpotifyUrl(mc.spotify?.url ?? "");
         const bb = b as any;
         setGooglePlace(bb.googlePlaceId ? { placeId: bb.googlePlaceId, nombre: bb.googlePlaceName || bb.googlePlaceId } : null);
         setGooglePlaceGuardado(bb.googlePlaceId ?? null);
         // Store the rest of menuConfig so we preserve it on save
-        const { currency: _c, reviewsEnabled: _r, spotify: _sp, ...rest } = mc;
+        const { currency: _c, reviewsEnabled: _r, ...rest } = mc;
         setMenuConfigRest(rest);
       } catch {
         // silently fail — user can still change password
@@ -138,21 +130,10 @@ export default function AccountSettingsPage() {
   };
 
   async function onSaveAccount() {
-    // Prendido sin un link válido no tiene sentido: el menú no mostraría nada y
-    // el dueño creería que está andando.
-    if (spotifyEnabled && !parseSpotify(spotifyUrl)) {
-      notify.error(t("account.spotify_invalid"));
-      return;
-    }
     try {
       setSaving(true);
       await updateMyBusiness({
-        menuConfig: {
-          ...menuConfigRest,
-          currency,
-          reviewsEnabled,
-          spotify: { enabled: spotifyEnabled, url: spotifyUrl.trim() },
-        },
+        menuConfig: { ...menuConfigRest, currency, reviewsEnabled },
         googlePlaceId: googlePlace?.placeId ?? null,
         googlePlaceName: googlePlace?.nombre ?? null,
       } as any);
@@ -416,57 +397,6 @@ export default function AccountSettingsPage() {
                     }`}
                   />
                 </button>
-              </div>
-
-              {/* Reproductor de Spotify */}
-              <div className="rounded-xl border border-slate-700 bg-slate-800/40 px-4 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-medium text-slate-100">{t("account.spotify_label")}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{t("account.spotify_hint")}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSpotifyEnabled((v) => !v)}
-                    aria-pressed={spotifyEnabled}
-                    aria-label={t("account.spotify_label")}
-                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                      spotifyEnabled ? "bg-indigo-600" : "bg-slate-600"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                        spotifyEnabled ? "translate-x-6" : "translate-x-1"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                {spotifyEnabled && (
-                  <div className="mt-3">
-                    <input
-                      type="url"
-                      name="link-spotify"
-                      autoComplete="off"
-                      data-1p-ignore
-                      data-lpignore="true"
-                      value={spotifyUrl}
-                      onChange={(e) => setSpotifyUrl(e.target.value)}
-                      placeholder="Ej: https://open.spotify.com/playlist/..."
-                      className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
-                    />
-                    {spotifyUrl.trim() && (
-                      parseSpotify(spotifyUrl) ? (
-                        <p className="mt-1.5 text-xs text-emerald-400">
-                          ✓ {t("account.spotify_valid", { tipo: t(`account.spotify_tipo_${parseSpotify(spotifyUrl)!.tipo}`) })}
-                        </p>
-                      ) : (
-                        <p className="mt-1.5 text-xs text-red-400">{t("account.spotify_invalid")}</p>
-                      )
-                    )}
-                    <p className="mt-2 text-xs text-slate-500">{t("account.spotify_note")}</p>
-                  </div>
-                )}
               </div>
 
               {reviewsEnabled && (
