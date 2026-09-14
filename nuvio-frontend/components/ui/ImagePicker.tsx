@@ -77,8 +77,11 @@ export function ImagePicker({
       setLoading(true);
 
       let fileToUpload = file;
+      // Un GIF no se comprime: el canvas lo aplasta a un JPEG estático y la
+      // animación se pierde en silencio. Va tal cual (el bucket acepta hasta 6 MB).
+      const esGif = file.type === "image/gif";
       // Compress if >300KB or dimensions might be large
-      if (file.size > 300 * 1024) {
+      if (!esGif && file.size > 300 * 1024) {
         setProgress("compressing");
         fileToUpload = await compressImage(file, t("image_picker.read_error"));
       }

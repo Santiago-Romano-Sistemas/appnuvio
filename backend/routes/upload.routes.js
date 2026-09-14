@@ -62,6 +62,16 @@ router.post("/uploads", requireAuth, requireAnyActiveSubscription, upload.single
 
     if (error) {
       console.error("Supabase upload error:", error);
+      // El bucket tiene su propia lista de formatos y su tope de tamaño. Si
+      // rechaza el archivo, el motivo va al cliente: un "Error al subir" a secas
+      // dejaba al comercio sin saber que su GIF no entraba.
+      const detalle = String(error.message || "");
+      if (/mime|content type/i.test(detalle)) {
+        return res.status(400).json({ message: `Ese formato de imagen no está permitido (${req.file.mimetype}). Usá JPG, PNG, WEBP, GIF o AVIF.` });
+      }
+      if (/size|too large|exceeded/i.test(detalle)) {
+        return res.status(400).json({ message: "La imagen pesa más de lo permitido. Probá con una más liviana." });
+      }
       return res.status(500).json({ message: "Error al subir la imagen." });
     }
 
