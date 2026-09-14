@@ -236,6 +236,24 @@ export const updateMyBusiness = async (req, res) => {
         // El link de Spotify termina en un iframe del menú público: sólo se
         // guarda si es realmente de Spotify. Cualquier otra cosa se descarta
         // y el reproductor queda apagado.
+        // Cinta de anuncios: se guarda texto plano, recortado y acotado. El
+        // menú lo renderiza como texto (no como HTML), pero igual no conviene
+        // dejar entrar cualquier cosa ni listas infinitas.
+        if (menuConfig.announcements) {
+          const items = Array.isArray(menuConfig.announcements.items) ? menuConfig.announcements.items : [];
+          const limpios = items
+            .filter((x) => typeof x === "string")
+            .map((x) => x.trim().replace(/[\r\n\t]+/g, " ").slice(0, 140))
+            .filter(Boolean)
+            .slice(0, 5);
+          const size = ["sm", "md", "lg"].includes(menuConfig.announcements.size) ? menuConfig.announcements.size : "md";
+          menuConfig.announcements = {
+            enabled: menuConfig.announcements.enabled === true && limpios.length > 0,
+            size,
+            items: limpios,
+          };
+        }
+
         if (menuConfig.spotify) {
           const url = String(menuConfig.spotify.url || "").trim();
           const esSpotify = /^(https:\/\/open\.spotify\.com\/|spotify:)/i.test(url);

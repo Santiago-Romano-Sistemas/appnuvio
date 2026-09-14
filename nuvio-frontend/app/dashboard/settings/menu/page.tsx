@@ -9,6 +9,7 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { ImagePicker } from "@/components/ui/ImagePicker";
+import CintaAnuncios from "@/app/m/[slug]/CintaAnuncios";
 
 import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, uploadAudio } from "@/lib/api";
 import { notify } from "@/lib/notify";
@@ -78,6 +79,10 @@ function parseHoursFromApi(raw: any): Record<string, DaySchedule> {
 type CartOrderModeId = "takeaway" | "delivery" | "dinein" | "custom";
 const DEFAULT_CART_MODES: CartOrderModeId[] = ["takeaway", "delivery", "dinein", "custom"];
 
+// Topes de la cinta de anuncios. El backend valida lo mismo al guardar.
+const MAX_ANUNCIOS = 5;
+const MAX_LARGO_ANUNCIO = 140;
+
 export default function MenuSettingsPage() {
   const router = useRouter();
   const { t } = useTranslation();
@@ -102,6 +107,7 @@ export default function MenuSettingsPage() {
     { id: "ubicacion",     label: t("menu_settings.anchor_ubicacion") },
     { id: "horarios",      label: t("menu_settings.anchor_horarios") },
     { id: "apariencia",    label: t("menu_settings.anchor_apariencia") },
+    { id: "anuncios",      label: t("menu_settings.anchor_anuncios") },
     { id: "musica",        label: t("menu_settings.anchor_musica") },
     { id: "carrito",       label: t("menu_settings.anchor_carrito") },
   ];
@@ -154,6 +160,10 @@ export default function MenuSettingsPage() {
   const [musicName, setMusicName] = useState("");
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [subiendoMusica, setSubiendoMusica] = useState(false);
+  // Cinta de anuncios del menú (menuConfig.announcements).
+  const [anunciosEnabled, setAnunciosEnabled] = useState(false);
+  const [anunciosSize, setAnunciosSize] = useState<"sm" | "md" | "lg">("md");
+  const [anuncios, setAnuncios] = useState<string[]>([]);
   // Keep other menuConfig fields (currency, reviewsEnabled) so we don't overwrite them
   const [menuConfigRest, setMenuConfigRest] = useState<Record<string, any>>({});
 
@@ -234,11 +244,14 @@ export default function MenuSettingsPage() {
           setMusicUrl(mc.music?.url ?? "");
           setMusicName(mc.music?.nombre ?? "");
           setMusicEnabled(mc.music?.enabled !== false);
+          setAnunciosEnabled(mc.announcements?.enabled === true);
+          setAnunciosSize(mc.announcements?.size === "sm" || mc.announcements?.size === "lg" ? mc.announcements.size : "md");
+          setAnuncios(Array.isArray(mc.announcements?.items) ? mc.announcements.items.slice(0, MAX_ANUNCIOS) : []);
           const {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
             cartOrderModes: _com, orderDateEnabled: _ode, cartEnabled: _ce,
-            music: _music,
+            music: _music, announcements: _anuncios,
             ...rest
           } = mc;
           setMenuConfigRest(rest);
@@ -278,6 +291,14 @@ export default function MenuSettingsPage() {
       const ranges = prev[key].ranges.filter((_, i) => i !== idx);
       return { ...prev, [key]: { ...prev[key], ranges } };
     });
+  }
+
+  // Los vacíos se descartan al guardar: si quedaron renglones sin completar,
+  // no tiene sentido mandarlos ni que ocupen lugar en la cinta.
+  const anunciosLimpios = anuncios.map((a) => a.trim().slice(0, MAX_LARGO_ANUNCIO)).filter(Boolean);
+
+  function editarAnuncio(i: number, valor: string) {
+    setAnuncios((prev) => prev.map((a, idx) => (idx === i ? valor.slice(0, MAX_LARGO_ANUNCIO) : a)));
   }
 
   async function handleMusica(e: React.ChangeEvent<HTMLInputElement>) {
@@ -343,6 +364,11 @@ export default function MenuSettingsPage() {
           orderDateEnabled,
           cartEnabled,
           music: musicUrl ? { url: musicUrl, nombre: musicName, enabled: musicEnabled } : null,
+          announcements: {
+            enabled: anunciosEnabled && anunciosLimpios.length > 0,
+            size: anunciosSize,
+            items: anunciosLimpios,
+          },
         },
       } as any);
 
@@ -830,6 +856,102 @@ export default function MenuSettingsPage() {
                     </select>
                   </div>
                 </div>
+              </Card>
+            </div>
+
+            {/* Cinta de anuncios */}
+            <div id="anuncios" className="scroll-mt-16">
+              <Card>
+                <div className="flex items-start justify-between gap-3 mb-1">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-100">{t("menu_settings.ann_title")}</h2>
+                    <p className="text-xs text-slate-400 mt-1">{t("menu_settings.ann_hint")}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAnunciosEnabled((v) => !v)}
+                    aria-pressed={anunciosEnabled}
+                    aria-label={t("menu_settings.ann_title")}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${anunciosEnabled ? "bg-indigo-600" : "bg-slate-600"}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${anunciosEnabled ? "translate-x-6" : "translate-x-1"}`} />
+                  </button>
+                </div>
+
+                {anunciosEnabled && (
+                  <div className="mt-4 space-y-4">
+                    {/* Tamaño */}
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_size")}</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {([
+                          { id: "sm" as const, label: t("menu_settings.ann_size_sm") },
+                          { id: "md" as const, label: t("menu_settings.ann_size_md") },
+                          { id: "lg" as const, label: t("menu_settings.ann_size_lg") },
+                        ]).map((op) => (
+                          <button
+                            key={op.id}
+                            type="button"
+                            onClick={() => setAnunciosSize(op.id)}
+                            className={`rounded-xl border px-3 py-2 text-sm font-medium transition-all ${
+                              anunciosSize === op.id
+                                ? "border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-500/10 text-white"
+                                : "border-slate-700 text-slate-300 hover:border-slate-600"
+                            }`}
+                          >
+                            {op.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Mensajes */}
+                    <div>
+                      <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_messages")}</label>
+                      <div className="space-y-2">
+                        {anuncios.map((texto, i) => (
+                          <div key={i} className="flex items-center gap-2">
+                            <input
+                              value={texto}
+                              onChange={(e) => editarAnuncio(i, e.target.value)}
+                              maxLength={MAX_LARGO_ANUNCIO}
+                              placeholder={t("menu_settings.ann_placeholder")}
+                              className="flex-1 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setAnuncios((prev) => prev.filter((_, idx) => idx !== i))}
+                              aria-label={t("menu_settings.ann_remove")}
+                              className="shrink-0 rounded-lg border border-slate-700 px-2.5 py-2 text-sm text-red-400 hover:bg-red-950/30"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {anuncios.length < MAX_ANUNCIOS ? (
+                        <button
+                          type="button"
+                          onClick={() => setAnuncios((prev) => [...prev, ""])}
+                          className="mt-2 text-xs text-indigo-400 hover:underline"
+                        >
+                          + {t("menu_settings.ann_add")}
+                        </button>
+                      ) : (
+                        <p className="mt-2 text-xs text-slate-500">{t("menu_settings.ann_max", { max: String(MAX_ANUNCIOS) })}</p>
+                      )}
+                    </div>
+
+                    {/* Vista previa: la misma cinta que ve el comensal */}
+                    {anunciosLimpios.length > 0 && (
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1.5">{t("menu_settings.ann_preview")}</label>
+                        <CintaAnuncios items={anunciosLimpios} size={anunciosSize} color={primaryColor} />
+                      </div>
+                    )}
+                  </div>
+                )}
               </Card>
             </div>
 

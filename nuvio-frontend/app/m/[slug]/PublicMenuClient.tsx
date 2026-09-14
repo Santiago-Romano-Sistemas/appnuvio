@@ -6,6 +6,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import GoogleReviewsSection from "./GoogleReviewsSection";
 import MusicaDeFondo from "./MusicaDeFondo";
+import CintaAnuncios, { type TamanoCinta } from "./CintaAnuncios";
 import { spotifyEmbedUrl } from "@/lib/spotify";
 import { useTranslation } from "@/context/LanguageContext";
 
@@ -1743,6 +1744,11 @@ export default function PublicMenuClient({
       musicUrl: info.menuConfig?.music?.enabled !== false ? (info.menuConfig?.music?.url || null) : null,
       // Apagado salvo que el dueño lo haya prendido explícitamente.
       spotifyUrl: info.menuConfig?.spotify?.enabled === true ? (info.menuConfig?.spotify?.url || null) : null,
+      // Cinta de anuncios: apagada salvo que el dueño la prenda y cargue algo.
+      anuncios: (info.menuConfig?.announcements?.enabled === true
+        ? (info.menuConfig?.announcements?.items ?? []).filter((x: unknown) => typeof x === "string" && x.trim())
+        : []) as string[],
+      anunciosTamano: (info.menuConfig?.announcements?.size ?? "md") as TamanoCinta,
       orderDateEnabled: info.menuConfig?.orderDateEnabled === true,
       defaultCustom: info.menuConfig?.defaultCustom === true,
       productImageMode: (info.menuConfig?.productImageMode as "auto" | "all" | "none") || "auto",
@@ -1977,6 +1983,14 @@ export default function PublicMenuClient({
                 </a>
               )}
             </div>
+          )}
+
+          {businessInfo.anuncios.length > 0 && (
+            <CintaAnuncios
+              items={businessInfo.anuncios}
+              size={businessInfo.anunciosTamano}
+              color={primaryColor}
+            />
           )}
 
           {/* Controls row */}

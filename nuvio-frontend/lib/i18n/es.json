@@ -1779,5 +1779,18 @@
   "account.spotify_tipo_playlist": "playlist",
   "account.spotify_tipo_episode": "episodio",
   "account.spotify_tipo_show": "podcast",
-  "menu.spotify_title": "Nuestra música"
+  "menu.spotify_title": "Nuestra música",
+  "menu_settings.anchor_anuncios": "Anuncios",
+  "menu_settings.ann_title": "Cinta de anuncios",
+  "menu_settings.ann_hint": "Un cartel que va corriendo arriba del menú con lo que quieras avisar: promos, medios de pago, horarios especiales.",
+  "menu_settings.ann_size": "Tamaño",
+  "menu_settings.ann_size_sm": "Chico",
+  "menu_settings.ann_size_md": "Mediano",
+  "menu_settings.ann_size_lg": "Grande",
+  "menu_settings.ann_messages": "Mensajes",
+  "menu_settings.ann_placeholder": "Ej: Todos los martes 10% de descuento pagando en efectivo",
+  "menu_settings.ann_add": "Agregar mensaje",
+  "menu_settings.ann_remove": "Quitar mensaje",
+  "menu_settings.ann_max": "Hasta {max} mensajes.",
+  "menu_settings.ann_preview": "Así se va a ver"
 }

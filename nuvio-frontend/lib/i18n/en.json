@@ -1779,5 +1779,18 @@
   "account.spotify_tipo_playlist": "playlist",
   "account.spotify_tipo_episode": "episode",
   "account.spotify_tipo_show": "podcast",
-  "menu.spotify_title": "Our music"
+  "menu.spotify_title": "Our music",
+  "menu_settings.anchor_anuncios": "Announcements",
+  "menu_settings.ann_title": "Announcement ticker",
+  "menu_settings.ann_hint": "A banner scrolling at the top of your menu with whatever you want to announce: deals, payment methods, special hours.",
+  "menu_settings.ann_size": "Size",
+  "menu_settings.ann_size_sm": "Small",
+  "menu_settings.ann_size_md": "Medium",
+  "menu_settings.ann_size_lg": "Large",
+  "menu_settings.ann_messages": "Messages",
+  "menu_settings.ann_placeholder": "e.g. 10% off every Tuesday when you pay cash",
+  "menu_settings.ann_add": "Add message",
+  "menu_settings.ann_remove": "Remove message",
+  "menu_settings.ann_max": "Up to {max} messages.",
+  "menu_settings.ann_preview": "This is how it will look"
 }
