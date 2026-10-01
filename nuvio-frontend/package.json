@@ -11,9 +11,7 @@
   "dependencies": {
     "@react-oauth/google": "^0.13.4",
     "@tailwindcss/postcss": "^4",
-    "code": "^5.2.4",
     "next": "^16.0.10",
-    "qr": "^0.5.4",
     "qrcode": "^1.5.4",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
