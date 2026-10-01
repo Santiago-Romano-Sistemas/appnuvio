@@ -377,6 +377,12 @@ export default function AIDashboardPage() {
             </svg>
           </button>
         </div>
+
+        {/* El asistente ejecuta cambios reales sobre el menú (precios, altas,
+            bajas): conviene que quede a la vista que puede equivocarse. */}
+        <p className={`shrink-0 text-center text-[11px] leading-snug mt-1.5 ${isLight ? "text-slate-500" : "text-slate-500"}`}>
+          {t("ai.disclaimer")}
+        </p>
         </div> {/* fin sección chat */}
       </div> {/* fin contenedor principal */}
     </PageShell>

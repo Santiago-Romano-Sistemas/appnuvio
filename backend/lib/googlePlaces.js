@@ -27,9 +27,16 @@ export function urlDejarResena(placeId) {
   return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`;
 }
 
-/** Link a la ficha del lugar, con todas sus reseñas. */
+/**
+ * Link a las reseñas del lugar.
+ *
+ * NO se usa google.com/maps: en el celular, esa URL abre una pantalla
+ * intermedia de Google empujando a instalar la app de Maps, que además sale
+ * cortada y sin las reseñas a la vista. Esta, en cambio, abre directo la lista
+ * de opiniones en el navegador; es la misma familia que urlDejarResena.
+ */
 export function urlVerResenas(placeId) {
-  return `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}`;
+  return `https://search.google.com/local/reviews?placeid=${encodeURIComponent(placeId)}`;
 }
 
 /**

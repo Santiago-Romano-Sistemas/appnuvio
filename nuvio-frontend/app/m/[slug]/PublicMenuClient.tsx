@@ -41,6 +41,10 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
     content: t("menu.waiter_welcome", { name: businessName }),
   };
 
+  // Aviso fijo al pie del chat: es un asistente automático y puede equivocarse.
+  // Va siempre a la vista y no como un mensaje más, que se perdería al scrollear.
+  const avisoIa = t("menu.waiter_ai_disclaimer");
+
   // Cargar historial de sesión
   useEffect(() => {
     try {
@@ -191,7 +195,10 @@ function VirtualWaiter({ slug, businessName, theme }: { slug: string; businessNa
                 </svg>
               </button>
             </div>
-            <p className="text-center text-xs opacity-30 mt-1.5">Powered by Nuvio AI</p>
+            {/* Reemplaza al "Powered by Nuvio AI": dice lo mismo (que es IA) y
+                además avisa que puede equivocarse, que es lo que importa cuando
+                el comensal pregunta un precio. */}
+            <p className="text-center text-[11px] leading-snug opacity-50 mt-1.5">{avisoIa}</p>
           </div>
         </div>
       )}
@@ -330,6 +337,10 @@ function CartDrawer({
   }
 
   const cartTotal = cart.reduce((s, i) => s + getEffectivePrice(i) * i.qty, 0);
+  // Lo que se pide por peso recién se cobra exacto cuando lo pesan en el local:
+  // 300 g de queso nunca salen 300 g justos. Si hay algo así en el carrito, se
+  // avisa, para que el total no se lea como un precio cerrado.
+  const hayPorPeso = cart.some((i) => i.saleUnit === "KG" || i.saleUnit === "G100");
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
 
   const [orderMode, setOrderMode] = useState<OrderMode | null>(null);
@@ -586,9 +597,16 @@ function CartDrawer({
 
             {/* ── Total ── */}
             {cartTotal > 0 && (
-              <div className="flex items-center justify-between">
-                <span className={`text-sm font-medium ${textSub}`}>{t("menu.total_estimated")}</span>
-                <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className={`text-sm font-medium ${textSub}`}>{t("menu.total_estimated")}</span>
+                  <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
+                </div>
+                {hayPorPeso && (
+                  <p className={`mt-2 text-xs leading-relaxed ${textSub}`}>
+                    ⚖️ {t("menu.weight_estimate_note")}
+                  </p>
+                )}
               </div>
             )}
 

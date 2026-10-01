@@ -1872,5 +1872,8 @@
   "manual.faq21_q": "¿Puedo cambiar el email con el que entro?",
   "manual.faq21_a": "Sí, desde Mi Cuenta → Información → Cambiar. Te llega un código de 6 números al email nuevo y el cambio se aplica recién cuando lo ingresás. Le avisamos al email viejo por seguridad.",
   "menu_settings.ann_preview_light": "Modo claro",
-  "menu_settings.ann_preview_dark": "Modo oscuro"
+  "menu_settings.ann_preview_dark": "Modo oscuro",
+  "menu.weight_estimate_note": "Los productos por peso son estimativos: el precio final se ajusta al pesarlos en el local.",
+  "menu.waiter_ai_disclaimer": "Respuestas generadas por IA. Puede equivocarse: confirmá precios y disponibilidad con el negocio.",
+  "ai.disclaimer": "Respuestas generadas por IA. Puede cometer errores: revisá los cambios importantes antes de darlos por hechos."
 }

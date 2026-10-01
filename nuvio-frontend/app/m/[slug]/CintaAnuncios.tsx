@@ -342,7 +342,7 @@ export default function CintaAnuncios({
 
   if (sinMovimiento) {
     return (
-      <div className={`cinta-${uid}`}>
+      <div className={`cinta-${uid}`} style={{ width: "100%", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}>
         <style>{estilos}</style>
         <div
           role="status"
@@ -383,7 +383,7 @@ export default function CintaAnuncios({
   );
 
   return (
-    <div className={`cinta-${uid}`}>
+    <div className={`cinta-${uid}`} style={{ width: "100%", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}>
       <style>{estilos}</style>
       <div
         {...propsTocable}

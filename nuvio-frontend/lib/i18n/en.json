@@ -1872,5 +1872,8 @@
   "manual.faq21_q": "Can I change the email I sign in with?",
   "manual.faq21_a": "Yes, from My Account → Information → Change. A 6-digit code is sent to the new email and the change applies only when you enter it. We notify the old email for security.",
   "menu_settings.ann_preview_light": "Light mode",
-  "menu_settings.ann_preview_dark": "Dark mode"
+  "menu_settings.ann_preview_dark": "Dark mode",
+  "menu.weight_estimate_note": "Items sold by weight are an estimate: the final price is adjusted when they're weighed at the store.",
+  "menu.waiter_ai_disclaimer": "AI-generated answers. It can be wrong: confirm prices and availability with the business.",
+  "ai.disclaimer": "AI-generated answers. It can make mistakes: double-check important changes before considering them done."
 }

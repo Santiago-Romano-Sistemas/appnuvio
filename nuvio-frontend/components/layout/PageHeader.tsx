@@ -39,9 +39,14 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? "U";
 
+  // Hasta xl los botones van cuadrados y sin rótulo. Con los textos puestos, la
+  // fila de acciones no entra en una tablet y aplasta el título de la página
+  // hasta dejarlo en una letra: el ícono alcanza para reconocer cada acción.
+  const btnBase =
+    "h-10 w-10 xl:w-auto xl:px-4 rounded-xl border transition-all duration-150 inline-flex items-center justify-center xl:gap-2 text-sm font-medium shrink-0";
   const btnNeutral = isLight
-    ? "h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 hover:text-slate-900 shadow-sm transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium"
-    : "h-10 px-4 rounded-xl border border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium";
+    ? `${btnBase} border-slate-200 bg-white hover:bg-slate-50 text-slate-800 hover:text-slate-900 shadow-sm`
+    : `${btnBase} border-slate-700/60 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white`;
 
   return (
     <header className={`border-b pb-4 ${isLight ? "border-slate-200" : "border-slate-800"}`}>
@@ -66,7 +71,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             className={btnNeutral}
           >
             <span className="text-base leading-none">📖</span>
-            <span className="hidden md:inline">{t("common.manual")}</span>
+            <span className="hidden xl:inline">{t("common.manual")}</span>
           </Link>
 
           {/* WhatsApp soporte */}
@@ -75,14 +80,14 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             target="_blank"
             rel="noreferrer"
             title={t("common.support_title")}
-            className={`h-10 px-4 rounded-xl border transition-all duration-150 inline-flex items-center gap-2 text-sm font-medium ${
+            className={`${btnBase} ${
               isLight
                 ? "border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 hover:text-emerald-800 shadow-sm"
                 : "border-emerald-800/60 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-400 hover:text-emerald-300"
             }`}
           >
             <WhatsAppIcon />
-            <span className="hidden md:inline">{t("common.support")}</span>
+            <span className="hidden xl:inline">{t("common.support")}</span>
           </a>
 
           {/* Tema claro/oscuro */}
@@ -92,7 +97,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
             className={btnNeutral}
           >
             <span className="text-base leading-none">{isLight ? "🌙" : "☀️"}</span>
-            <span className="hidden md:inline">
+            <span className="hidden xl:inline">
               {isLight ? t("common.dark_mode") : t("common.light_mode")}
             </span>
           </button>
@@ -109,10 +114,10 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
           {user && (
             <>
               {/* Divider */}
-              <div className={`hidden md:block w-px h-7 mx-1 ${isLight ? "bg-slate-200" : "bg-slate-700/60"}`} />
+              <div className={`hidden xl:block w-px h-7 mx-1 ${isLight ? "bg-slate-200" : "bg-slate-700/60"}`} />
 
               {/* User pill */}
-              <div className={`flex items-center gap-3 rounded-xl border px-3 h-10 ${
+              <div className={`flex items-center justify-center xl:justify-start gap-3 rounded-xl border w-10 xl:w-auto xl:px-3 h-10 shrink-0 ${
                 isLight
                   ? "border-slate-200 bg-white shadow-sm"
                   : "border-slate-700/50 bg-slate-900/80"
@@ -122,7 +127,7 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
                   <span className="text-white font-bold text-[10px] leading-none">{initial}</span>
                 </div>
                 {/* Info */}
-                <div className="hidden md:block leading-tight">
+                <div className="hidden xl:block leading-tight">
                   <div className={`text-sm font-semibold ${isLight ? "text-slate-900" : "text-slate-100"}`}>{user.name}</div>
                   <div className={`text-xs truncate max-w-35 ${isLight ? "text-slate-400" : "text-slate-500"}`}>{user.email}</div>
                 </div>
@@ -133,14 +138,14 @@ export function PageHeader({ title, subtitle, user, onLogout }: PageHeaderProps)
                 <button
                   onClick={onLogout}
                   title={t("common.logout_title")}
-                  className={`h-10 w-10 md:w-auto md:px-4 rounded-xl border transition-all duration-150 inline-flex items-center justify-center md:gap-2 text-sm font-medium ${
+                  className={`${btnBase} ${
                     isLight
                       ? "border-slate-200 bg-white hover:bg-red-50 hover:border-red-200 text-slate-500 hover:text-red-600 shadow-sm"
                       : "border-slate-700/60 bg-slate-900 hover:bg-red-950/50 hover:border-red-900/60 text-slate-400 hover:text-red-400"
                   }`}
                 >
                   <LogoutIcon />
-                  <span className="hidden md:inline">{t("common.logout")}</span>
+                  <span className="hidden xl:inline">{t("common.logout")}</span>
                 </button>
               )}
             </>
