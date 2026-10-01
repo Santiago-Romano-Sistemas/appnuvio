@@ -1025,7 +1025,16 @@ export async function cancelSubscription(): Promise<{ message: string }> {
   return apiFetch("/api/payments/subscription", { method: "DELETE" });
 }
 
-export async function createSubscription(plan: string, cycle: string): Promise<{ init_point: string; subscriptionId: string }> {
+/**
+ * El backend decide por dónde se cobra: mientras la facturación no esté en
+ * regla devuelve un link de WhatsApp con el pedido armado, y cuando vuelva a
+ * estar activo Mercado Pago devuelve el init_point de siempre.
+ */
+export type InicioDeCobro =
+  | { modo: "whatsapp"; url: string }
+  | { modo?: "mercadopago"; init_point: string; subscriptionId: string };
+
+export async function createSubscription(plan: string, cycle: string): Promise<InicioDeCobro & { init_point?: string; subscriptionId?: string }> {
   return apiFetch("/api/payments/subscribe", {
     method: "POST",
     body: JSON.stringify({ plan, cycle }),

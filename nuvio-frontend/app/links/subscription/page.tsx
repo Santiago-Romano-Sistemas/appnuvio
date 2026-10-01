@@ -78,7 +78,8 @@ export default function LinksSubscriptionPage() {
     setChangingPlan(planKey);
     try {
       const res = await subscribeLinks(planKey as "PRO" | "BUSINESS", cycle);
-      window.location.href = res.init_point;
+      // Sin cobro automático, el alta se cierra por WhatsApp.
+      window.location.href = res.modo === "whatsapp" ? res.url! : res.init_point!;
     } catch (e: any) {
       notify.error(e?.message || "Error iniciando suscripción");
       setChangingPlan(null);

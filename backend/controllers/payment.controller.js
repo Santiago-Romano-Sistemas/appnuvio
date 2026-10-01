@@ -13,6 +13,7 @@ import {
   LINKS_PLAN_PRICES,
   ACTUALIZACION_SEMANAL_PRECIO,
 } from "../services/mercadopago.service.js";
+import { cobraPorWhatsapp, linkPedidoWhatsapp } from "../lib/cobro.js";
 import {
   createProductPreapproval,
   getPreapproval,
@@ -280,7 +281,7 @@ export const subscribe = async (req, res) => {
     const productType = getProductType(req);
     if (!productType) return res.status(400).json({ message: "product inválido (menu | links)" });
 
-    const { plan, cycle, includeSetup, includeWeeklyUpdates } = req.body;
+    const { plan, cycle, includeSetup, setupTier, includeWeeklyUpdates } = req.body;
 
     if (!VALID_PLANS[productType].includes(plan)) {
       return res.status(400).json({ message: `Plan inválido para ${productType}` });
@@ -302,8 +303,42 @@ export const subscribe = async (req, res) => {
 
     const userRecord = await prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true },
+      select: { email: true, name: true },
     });
+
+    // ── Alta sin cobro automático ──────────────────────────────────────────
+    // Mientras la facturación no esté en regla, las altas NUEVAS no generan
+    // preapproval: quedan registradas igual y el pedido se cierra por WhatsApp.
+    // Los negocios que ya venían de Mercado Pago siguen por ahí (ver
+    // cobraPorWhatsapp). El plan lo activa el admin una vez cobrado.
+    if (cobraPorWhatsapp(record)) {
+      const datos = {
+        subscriptionStatus: "PENDING",
+        subscriptionCycle: cycle,
+        ...(productType === "MENU" && includeSetup ? { setupFeePaid: false } : {}),
+        ...(productType === "MENU" && includeWeeklyUpdates === true ? { weeklyUpdates: true } : {}),
+      };
+      if (productType === "MENU") {
+        await prisma.business.update({ where: { id: record.id }, data: datos });
+      } else {
+        await prisma.linkPage.update({ where: { id: record.id }, data: datos });
+      }
+
+      const url = linkPedidoWhatsapp({
+        productType,
+        plan,
+        cycle,
+        negocio: record.name ?? record.title ?? null,
+        nombre: userRecord?.name,
+        email: userRecord?.email,
+        includeSetup,
+        setupTier,
+        includeWeeklyUpdates,
+      });
+
+      console.log(`alta por WhatsApp: ${productType} ${plan} ${cycle} — ${userRecord?.email}`);
+      return res.json({ modo: "whatsapp", url });
+    }
 
     const result = await createProductPreapproval({
       productType,
@@ -329,7 +364,7 @@ export const subscribe = async (req, res) => {
       await prisma.linkPage.update({ where: { id: record.id }, data: updateData });
     }
 
-    return res.json({ init_point: result.init_point, subscriptionId: result.id });
+    return res.json({ modo: "mercadopago", init_point: result.init_point, subscriptionId: result.id });
   } catch (e) {
     console.error("subscribe error:", e?.cause ?? e);
     const mpMsg = e?.cause?.message || e?.message || "Error creando suscripción";

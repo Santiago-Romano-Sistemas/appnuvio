@@ -149,8 +149,8 @@ function RegistroContent() {
         return;
       }
 
-      // 3. Redirigir a Mercado Pago
-      window.location.href = subData.init_point;
+      // 3. Al pago: Mercado Pago, o WhatsApp mientras el cobro sea a mano.
+      window.location.href = subData.modo === "whatsapp" ? subData.url : subData.init_point;
     } catch (err: any) {
       setError(err.message || "Ocurrió un error");
     } finally {

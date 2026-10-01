@@ -155,7 +155,10 @@ export async function getLinksSubscription(): Promise<LinksSubscriptionInfo> {
   return authedFetch("/api/payments/subscription?product=links");
 }
 
-export async function subscribeLinks(plan: "PRO" | "BUSINESS", cycle: "monthly" | "annual"): Promise<{ init_point: string; subscriptionId: string }> {
+export async function subscribeLinks(
+  plan: "PRO" | "BUSINESS",
+  cycle: "monthly" | "annual"
+): Promise<{ modo?: "whatsapp" | "mercadopago"; url?: string; init_point?: string; subscriptionId?: string }> {
   return authedFetch("/api/payments/subscribe?product=links", {
     method: "POST",
     body: JSON.stringify({ product: "links", plan, cycle }),

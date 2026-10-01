@@ -544,7 +544,8 @@ export default function SubscriptionPage() {
     setChangingPlan(planKey);
     try {
       const res = await createSubscription(planKey, changeCycle);
-      window.location.href = res.init_point;
+      // Sin cobro automático, el alta se cierra por WhatsApp.
+      window.location.href = res.modo === "whatsapp" ? res.url : res.init_point!;
     } catch (e: any) {
       notify.error(e?.message || "Error iniciando cambio de plan");
       setChangingPlan(null);
