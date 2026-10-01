@@ -472,7 +472,7 @@
   "registro.password_hint": "Minimum 6 characters",
   "registro.processing": "Processing...",
   "registro.continue_payment": "Continue to payment →",
-  "registro.disclaimer": "By continuing you accept Nuvio Studio's Terms and Conditions. Payment is securely processed by Mercado Pago.",
+  "registro.disclaimer": "By continuing you accept Nuvio Studio's Terms and Conditions. We'll open WhatsApp with your order ready so we can arrange payment.",
   "registro.already_account": "Already have an account? Sign in",
   "nav.dashboard": "Dashboard",
   "nav.products": "Products",

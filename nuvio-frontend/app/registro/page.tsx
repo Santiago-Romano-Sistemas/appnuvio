@@ -6,7 +6,7 @@ import Link from "next/link";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { useTheme } from "@/context/ThemeContext";
-import { googleAuthRequest } from "@/lib/api";
+import { googleAuthRequest, destinoDeCobro } from "@/lib/api";
 import { useTranslation } from "@/context/LanguageContext";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -150,7 +150,7 @@ function RegistroContent() {
       }
 
       // 3. Al pago: Mercado Pago, o WhatsApp mientras el cobro sea a mano.
-      window.location.href = subData.modo === "whatsapp" ? subData.url : subData.init_point;
+      window.location.href = destinoDeCobro(subData);
     } catch (err: any) {
       setError(err.message || "Ocurrió un error");
     } finally {

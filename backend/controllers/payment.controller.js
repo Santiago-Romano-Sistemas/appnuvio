@@ -337,7 +337,11 @@ export const subscribe = async (req, res) => {
       });
 
       console.log(`alta por WhatsApp: ${productType} ${plan} ${cycle} — ${userRecord?.email}`);
-      return res.json({ modo: "whatsapp", url });
+      // `init_point` repetido a propósito: el panel viejo manda al navegador a
+      // esa clave sin mirar el modo, y backend y frontend no se despliegan
+      // juntos. Sin esto, entre un deploy y el otro el alta termina en una
+      // pantalla 404 en vez del pedido por WhatsApp.
+      return res.json({ modo: "whatsapp", url, init_point: url });
     }
 
     const result = await createProductPreapproval({

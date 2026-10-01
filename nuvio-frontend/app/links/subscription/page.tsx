@@ -11,6 +11,7 @@ import {
   type LinksSubscriptionInfo,
   type LinksPlan,
 } from "@/lib/linksApi";
+import { destinoDeCobro } from "@/lib/api";
 
 const PLANS: Array<{
   key: LinksPlan;
@@ -79,7 +80,7 @@ export default function LinksSubscriptionPage() {
     try {
       const res = await subscribeLinks(planKey as "PRO" | "BUSINESS", cycle);
       // Sin cobro automático, el alta se cierra por WhatsApp.
-      window.location.href = res.modo === "whatsapp" ? res.url! : res.init_point!;
+      window.location.href = destinoDeCobro(res);
     } catch (e: any) {
       notify.error(e?.message || "Error iniciando suscripción");
       setChangingPlan(null);

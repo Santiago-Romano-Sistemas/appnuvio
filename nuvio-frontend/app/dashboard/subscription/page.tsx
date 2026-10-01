@@ -22,6 +22,7 @@ import {
   type FiscalInfo,
   type FiscalDocType,
   type FiscalCondition,
+  destinoDeCobro,
 } from "@/lib/api";
 
 /* ─── Constantes de planes ─────────────────────────────────── */
@@ -545,7 +546,7 @@ export default function SubscriptionPage() {
     try {
       const res = await createSubscription(planKey, changeCycle);
       // Sin cobro automático, el alta se cierra por WhatsApp.
-      window.location.href = res.modo === "whatsapp" ? res.url : res.init_point!;
+      window.location.href = destinoDeCobro(res);
     } catch (e: any) {
       notify.error(e?.message || "Error iniciando cambio de plan");
       setChangingPlan(null);

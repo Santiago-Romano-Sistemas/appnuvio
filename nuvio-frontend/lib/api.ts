@@ -1034,6 +1034,21 @@ export type InicioDeCobro =
   | { modo: "whatsapp"; url: string }
   | { modo?: "mercadopago"; init_point: string; subscriptionId: string };
 
+/**
+ * A dónde mandar al navegador para terminar de contratar.
+ *
+ * Si la respuesta no trae destino, corta con un error en vez de navegar: pasarle
+ * `undefined` a window.location deja al cliente en un 404, sin pedido ni pista
+ * de qué pasó.
+ */
+export function destinoDeCobro(res: Partial<InicioDeCobro> & Record<string, any>): string {
+  const url = res?.modo === "whatsapp" ? res.url : res?.init_point ?? res?.url;
+  if (typeof url !== "string" || !url) {
+    throw new Error("No pudimos abrir el pago. Escribinos por WhatsApp al 11 7371-3810 y lo resolvemos.");
+  }
+  return url;
+}
+
 export async function createSubscription(plan: string, cycle: string): Promise<InicioDeCobro & { init_point?: string; subscriptionId?: string }> {
   return apiFetch("/api/payments/subscribe", {
     method: "POST",
