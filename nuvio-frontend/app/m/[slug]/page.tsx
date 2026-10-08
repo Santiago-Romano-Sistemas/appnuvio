@@ -37,7 +37,7 @@ async function fetchMenu(slug: string): Promise<MenuResponse> {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string } | Promise<{ slug: string }>;
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await Promise.resolve(params);
   try {
@@ -91,7 +91,7 @@ function processCategory(c: any): MenuCategory {
 export default async function PublicMenuPage({
   params,
 }: {
-  params: { slug: string } | Promise<{ slug: string }>;
+  params: Promise<{ slug: string }>;
 }) {
   const { slug } = await Promise.resolve(params);
 

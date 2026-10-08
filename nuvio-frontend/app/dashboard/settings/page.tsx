@@ -14,7 +14,7 @@ import { notify } from "@/lib/notify";
 import { useTranslation } from "@/context/LanguageContext";
 
 // ── Monedas ──────────────────────────────────────────────────────────────────
-export const CURRENCIES = [
+const CURRENCIES = [
   "PESOS INTERNACIONAL ($)",
   "PESOS ARGENTINOS ($)",
   "PESOS COLOMBIANOS (COP$)",
