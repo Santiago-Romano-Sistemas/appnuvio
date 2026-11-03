@@ -22,6 +22,8 @@ export type MenuProduct = {
   status: "ACTIVE" | "INACTIVE" | string;
   description?: string | null;
   imageUrl?: string | null;
+  // Fotos extra (galería). imageUrl es la portada.
+  images?: string[];
   sortOrder?: number | null;
   categoryId?: number | null;
   sectionId?: number | null;
@@ -95,7 +97,9 @@ export type MenuBusiness = {
 
 export type MenuPromotion = {
   id: number;
-  productId: number | null;
+  // Alcance: productos y/o categorías. Ambas vacías = toda la tienda.
+  productIds: number[];
+  categoryIds: number[];
   name: string;
   discountType: "PERCENTAGE" | "FIXED";
   discountValue: number;

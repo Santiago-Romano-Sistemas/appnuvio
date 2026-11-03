@@ -745,7 +745,7 @@ export default function AdminCartelesPage() {
 
       {/* Modal: confirmar reset individual */}
       {resetModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
               Resetear cartel {resetModal.codigo}
@@ -786,7 +786,7 @@ export default function AdminCartelesPage() {
 
       {/* Modal: confirmar acción en lote */}
       {accionLote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
               {accionLote === "eliminar" ? "Eliminar" : "Resetear"} {seleccion.length}{" "}
@@ -845,7 +845,7 @@ export default function AdminCartelesPage() {
 
       {/* Modal: confirmar borrado */}
       {borrarModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>
               Eliminar cartel {borrarModal.codigo}
@@ -887,7 +887,7 @@ export default function AdminCartelesPage() {
 
       {/* Modal: generar lote */}
       {genOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <h3 className={`text-base font-semibold ${isLight ? "text-slate-800" : "text-slate-100"}`}>Generar lote</h3>
@@ -942,7 +942,7 @@ export default function AdminCartelesPage() {
 
       {/* Modal: editar cartel */}
       {editModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>

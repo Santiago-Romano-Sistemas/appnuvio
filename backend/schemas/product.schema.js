@@ -30,6 +30,9 @@ const deliveryModesField = z
 
 const labelsField = z.array(z.string().trim().max(50)).max(20).optional();
 
+// Galería: hasta 10 fotos extra además de la portada (imageUrl).
+const imagesField = z.array(z.string().trim().url().max(1000)).max(10).optional();
+
 const saleUnitField = z.enum(["UNIT", "KG", "G100", "DOCENA"]).optional();
 
 const flavorCategoriesField = z
@@ -46,6 +49,7 @@ export const productCreateSchema = z.object({
   sectionId: intField(1, 1_000_000_000).nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
+  images: imagesField,
   sortOrder: intField(0, 10000).optional(),
   isFeatured: z.boolean().optional(),
   isAvailable: z.boolean().optional(),
@@ -68,6 +72,7 @@ export const productUpdateSchema = z.object({
   sectionId: intField(1, 1_000_000_000).nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
+  images: imagesField,
   sortOrder: intField(0, 10000).optional(),
   isFeatured: z.boolean().optional(),
   isAvailable: z.boolean().optional(),

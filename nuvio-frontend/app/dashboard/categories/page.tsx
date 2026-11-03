@@ -12,8 +12,7 @@ import { ImagePicker } from "@/components/ui/ImagePicker";
 import { ManageSectionsModal } from "@/components/modals/ManageSectionsModal";
 import { resolveMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
-import Swal from "sweetalert2";
-import withReactContent from "sweetalert2-react-content";
+import { confirmAction } from "@/lib/confirm";
 
 import {
   listCategories, createCategory, updateCategory, deleteCategory,
@@ -25,7 +24,6 @@ import { SortableList } from "@/components/ui/SortableList";
 import { FlavorsManager } from "@/components/links/FlavorsManager";
 import type { BusinessType } from "@/lib/businessType";
 
-const MySwal = withReactContent(Swal);
 
 type StoredUser = { name: string; email: string; role?: string };
 type NewType = "normal" | "super";
@@ -160,13 +158,13 @@ function CategoriesPageInner() {
   // ── Edit category ─────────────────────────────────────────────────────────
   async function startCatEdit(cat: Category) {
     if (cat.isActive) {
-      const res = await MySwal.fire({
+      const deactivate = await confirmAction({
         title: "¿Desactivar mientras editás?",
-        icon: "question", showCancelButton: true,
-        confirmButtonText: "Desactivar y editar", cancelButtonText: "Editar sin desactivar",
-        confirmButtonColor: "#6366f1",
+        text: "Así los clientes no ven la categoría a medio editar.",
+        icon: "question", tone: "primary",
+        confirmText: "Desactivar y editar", cancelText: "Editar sin desactivar",
       });
-      if (res.isConfirmed) {
+      if (deactivate) {
         try { await updateCategory(cat.id, { isActive: false }); setCategories(p => p.map(c => c.id === cat.id ? {...c, isActive: false} : c)); }
         catch { notify.error("No se pudo desactivar la categoría"); }
       }
@@ -290,13 +288,12 @@ function CategoriesPageInner() {
 
   async function onDeleteCat(cat: Category) {
     const count = catProductCount[cat.id] ?? 0;
-    const result = await MySwal.fire({
-      title: "¿Eliminar categoría?",
+    const ok = await confirmAction({
+      title: `¿Eliminar "${cat.name}"?`,
       html: count > 0 ? `Tiene <b>${count}</b> productos que quedarán <b>sin categoría</b>.` : "Se eliminará permanentemente.",
-      icon: "warning", showCancelButton: true,
-      confirmButtonText: "Sí, eliminar", cancelButtonText: "Cancelar",
+      tone: "danger",
     });
-    if (!result.isConfirmed) return;
+    if (!ok) return;
     try {
       await deleteCategory(cat.id);
       setCategories(p => p.filter(c => c.id !== cat.id));
@@ -306,15 +303,14 @@ function CategoriesPageInner() {
 
   async function onDeleteSuperCat(sc: SuperCategory) {
     const assignedCount = categories.filter(c => c.superCategoryId === sc.id).length;
-    const result = await MySwal.fire({
-      title: "¿Eliminar categoría superior?",
+    const ok = await confirmAction({
+      title: `¿Eliminar "${sc.name}"?`,
       html: assignedCount > 0
         ? `Tiene <b>${assignedCount}</b> categorías asignadas que quedarán <b>sin categoría superior</b>.`
         : "Se eliminará permanentemente.",
-      icon: "warning", showCancelButton: true,
-      confirmButtonText: "Sí, eliminar", cancelButtonText: "Cancelar",
+      tone: "danger",
     });
-    if (!result.isConfirmed) return;
+    if (!ok) return;
     try {
       await deleteSuperCategory(sc.id);
       setSuperCategories(p => p.filter(s => s.id !== sc.id));

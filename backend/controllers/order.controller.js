@@ -1,6 +1,14 @@
 // controllers/order.controller.js
 import prisma from "../prismaClient.js";
 
+// Cada ítem trae la foto del producto para mostrarla en el panel.
+const orderInclude = {
+  items: {
+    orderBy: { id: "asc" },
+    include: { product: { select: { id: true, imageUrl: true, images: true } } },
+  },
+};
+
 async function getOwnBusiness(userId) {
   return prisma.business.findFirst({ where: { ownerId: userId } });
 }
@@ -8,7 +16,7 @@ async function getOwnBusiness(userId) {
 // POST /api/orders  (público, sin auth — lo llama el menú al confirmar pedido)
 export const createOrder = async (req, res) => {
   try {
-    const { businessSlug, items, note, orderMode } = req.body || {};
+    const { businessSlug, items, note, orderMode, discount, discountLabel } = req.body || {};
 
     if (!businessSlug) return res.status(400).json({ message: "businessSlug requerido" });
 
@@ -30,13 +38,34 @@ export const createOrder = async (req, res) => {
     if (note?.trim()) parts.push(note.trim());
     const fullNote = parts.join(" | ") || null;
 
+    const lineItems = items.slice(0, 100);
+
+    // Solo se vinculan productos que existan y sean de este negocio: el pedido
+    // llega de un endpoint público, así que el productId no se toma a ciegas.
+    const askedIds = [...new Set(lineItems.map((i) => Number(i.productId)).filter((n) => Number.isInteger(n) && n > 0))];
+    const validIds = new Set(
+      askedIds.length
+        ? (await prisma.product.findMany({ where: { id: { in: askedIds }, businessId: business.id }, select: { id: true } })).map((p) => p.id)
+        : []
+    );
+
+    const subtotal = lineItems.reduce(
+      (s, i) => s + (Number(i.priceSnapshot) || 0) * Math.max(0.01, Number(i.qty ?? 1)),
+      0
+    );
+    const discountValue = Math.round(Number(discount));
+    const safeDiscount = Number.isFinite(discountValue) && discountValue > 0 ? Math.min(discountValue, Math.round(subtotal)) : null;
+
     const order = await prisma.order.create({
       data: {
         businessId: business.id,
         note: fullNote,
         status: "NEW",
+        discount: safeDiscount,
+        discountLabel: safeDiscount ? String(discountLabel || "Descuento").slice(0, 200) : null,
         items: {
-          create: items.slice(0, 100).map((item) => ({
+          create: lineItems.map((item) => ({
+            productId: validIds.has(Number(item.productId)) ? Number(item.productId) : null,
             nameSnapshot: String(item.nameSnapshot || item.name || "Producto").slice(0, 500),
             // priceSnapshot: precio unitario efectivo (entero, en moneda local)
             priceSnapshot: item.priceSnapshot != null ? Math.round(Number(item.priceSnapshot)) : null,
@@ -67,7 +96,7 @@ export const listOrders = async (req, res) => {
 
     const orders = await prisma.order.findMany({
       where,
-      include: { items: { orderBy: { id: "asc" } } },
+      include: orderInclude,
       orderBy: { createdAt: "desc" },
       take: Math.min(Number(limit) || 50, 200),
     });
@@ -99,7 +128,7 @@ export const updateOrderStatus = async (req, res) => {
     const order = await prisma.order.update({
       where: { id },
       data: { status },
-      include: { items: { orderBy: { id: "asc" } } },
+      include: orderInclude,
     });
 
     return res.json({ order });

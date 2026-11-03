@@ -10,8 +10,9 @@ import {
   listPromotions, createPromotion, updatePromotion, deletePromotion,
   type Promotion, type PromotionInput,
 } from "@/lib/api";
-import { listProducts } from "@/lib/api";
+import { listProducts, listCategories } from "@/lib/api";
 import { useTranslation } from "@/context/LanguageContext";
+import { notify } from "@/lib/notify";
 
 type StoredUser = { name: string; email: string };
 
@@ -47,9 +48,18 @@ const EMPTY_FORM: PromotionInput = {
   discountValue: 10,
   startDate: TODAY,
   endDate: IN_7,
-  productId: null,
+  productIds: [],
+  categoryIds: [],
   isActive: true,
 };
+
+type Scope = "ALL" | "PRODUCTS" | "CATEGORIES";
+
+function scopeOf(p: { productIds?: number[]; categoryIds?: number[] }): Scope {
+  if ((p.productIds?.length ?? 0) > 0) return "PRODUCTS";
+  if ((p.categoryIds?.length ?? 0) > 0) return "CATEGORIES";
+  return "ALL";
+}
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
@@ -82,7 +92,10 @@ export default function PromotionsPage() {
   };
 
   const [promotions, setPromotions] = useState<Promotion[]>([]);
-  const [products, setProducts] = useState<{ id: number; name: string }[]>([]);
+  const [products, setProducts] = useState<{ id: number; name: string; categoryId?: number | null }[]>([]);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [scope, setScope] = useState<Scope>("ALL");
+  const [pickerQuery, setPickerQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,12 +116,14 @@ export default function PromotionsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [promoRes, prodRes] = await Promise.all([
+      const [promoRes, prodRes, catRes] = await Promise.all([
         listPromotions(),
         listProducts(),
+        listCategories().catch(() => ({ categories: [] })),
       ]);
       setPromotions(promoRes.promotions);
       setProducts((prodRes as any).products ?? prodRes ?? []);
+      setCategories(catRes.categories ?? []);
     } catch (e: any) {
       setError(e.message || t("promotions.load_error"));
     } finally {
@@ -123,6 +138,8 @@ export default function PromotionsPage() {
   function openCreate() {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setScope("ALL");
+    setPickerQuery("");
     setFormError(null);
     setModalOpen(true);
   }
@@ -136,9 +153,12 @@ export default function PromotionsPage() {
       discountValue: p.discountValue,
       startDate: p.startDate.slice(0, 10),
       endDate: p.endDate.slice(0, 10),
-      productId: p.productId ?? null,
+      productIds: p.productIds ?? [],
+      categoryIds: p.categoryIds ?? [],
       isActive: p.isActive,
     });
+    setScope(scopeOf(p));
+    setPickerQuery("");
     setFormError(null);
     setModalOpen(true);
   }
@@ -155,19 +175,25 @@ export default function PromotionsPage() {
     if (!form.discountValue || form.discountValue <= 0) { setFormError(t("promotions.discount_gt_zero")); return; }
     if (!form.startDate || !form.endDate) { setFormError(t("promotions.dates_required")); return; }
     if (form.startDate >= form.endDate) { setFormError(t("promotions.end_after_start")); return; }
+    if (scope === "PRODUCTS" && !form.productIds?.length) { setFormError(t("promotions.pick_products_required")); return; }
+    if (scope === "CATEGORIES" && !form.categoryIds?.length) { setFormError(t("promotions.pick_categories_required")); return; }
 
     setSaving(true);
     try {
+      // Solo viaja la lista del alcance elegido; las otras quedan vacías.
       const payload: PromotionInput = {
         ...form,
-        productId: form.productId ? Number(form.productId) : null,
+        productIds: scope === "PRODUCTS" ? form.productIds : [],
+        categoryIds: scope === "CATEGORIES" ? form.categoryIds : [],
       };
       if (editing) {
         const res = await updatePromotion(editing.id, payload);
         setPromotions(prev => prev.map(p => p.id === editing.id ? res.promotion : p));
+        notify.success(t("promotions.saved_toast"));
       } else {
         const res = await createPromotion(payload);
         setPromotions(prev => [res.promotion, ...prev]);
+        notify.success(t("promotions.created_toast"));
       }
       closeModal();
     } catch (e: any) {
@@ -187,8 +213,9 @@ export default function PromotionsPage() {
     try {
       await deletePromotion(deleting.id);
       setPromotions(prev => prev.filter(p => p.id !== deleting.id));
+      notify.success(t("promotions.deleted_toast"));
     } catch (e: any) {
-      setError(e.message || t("promotions.delete_error"));
+      notify.error(e.message || t("promotions.delete_error"));
     } finally {
       setDeleting(null);
       setConfirmDelete(false);
@@ -199,8 +226,9 @@ export default function PromotionsPage() {
     try {
       const res = await updatePromotion(p.id, { isActive: !p.isActive });
       setPromotions(prev => prev.map(x => x.id === p.id ? res.promotion : x));
+      notify.info(res.promotion.isActive ? t("promotions.activated_toast") : t("promotions.paused_toast"));
     } catch (e: any) {
-      setError(e.message || t("promotions.update_error"));
+      notify.error(e.message || t("promotions.update_error"));
     }
   }
 
@@ -218,6 +246,37 @@ export default function PromotionsPage() {
   const labelCls = `block text-xs font-semibold uppercase tracking-wide mb-1.5 ${muted}`;
   const divider = isLight ? "border-slate-100" : "border-slate-800";
   const rowHover = isLight ? "hover:bg-slate-50" : "hover:bg-slate-800/50";
+
+  const appliesTo = (p: Promotion) => {
+    const s = scopeOf(p);
+    if (s === "ALL") return <span className="text-indigo-400">{t("promotions.scope_all")}</span>;
+    const ids = s === "PRODUCTS" ? p.productIds : p.categoryIds;
+    const source = s === "PRODUCTS" ? products : categories;
+    const names = ids.map((id) => source.find((x) => x.id === id)?.name).filter(Boolean) as string[];
+    if (names.length === 1) return names[0];
+    return t(s === "PRODUCTS" ? "promotions.n_products" : "promotions.n_categories", { count: ids.length });
+  };
+
+  const pickerItems = (scope === "CATEGORIES" ? categories : products).filter((x) =>
+    x.name.toLowerCase().includes(pickerQuery.trim().toLowerCase())
+  );
+  const selectedIds = (scope === "CATEGORIES" ? form.categoryIds : form.productIds) ?? [];
+  function togglePick(id: number) {
+    const key = scope === "CATEGORIES" ? "categoryIds" : "productIds";
+    setForm((f) => {
+      const cur = f[key] ?? [];
+      return { ...f, [key]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+    });
+  }
+  function pickAllVisible(on: boolean) {
+    const key = scope === "CATEGORIES" ? "categoryIds" : "productIds";
+    const visible = pickerItems.map((x) => x.id);
+    setForm((f) => {
+      const cur = new Set(f[key] ?? []);
+      visible.forEach((id) => (on ? cur.add(id) : cur.delete(id)));
+      return { ...f, [key]: [...cur] };
+    });
+  }
 
   const statusBadge = (p: Promotion) => {
     const s = promoStatus(p);
@@ -291,17 +350,18 @@ export default function PromotionsPage() {
               </tr>
             </thead>
             <tbody>
-              {promotions.map((p) => (
-                <tr key={p.id} className={`border-b last:border-0 ${divider} ${rowHover} transition-colors`}>
+              {promotions.map((p, i) => (
+                <tr key={p.id} style={{ animationDelay: `${Math.min(i, 10) * 35}ms` }} className={`anim-list-item border-b last:border-0 ${divider} ${rowHover} transition-colors`}>
                   <td className={`px-4 py-3.5 font-medium ${text}`}>
                     {p.name}
                     <div className={`sm:hidden text-xs mt-0.5 ${muted}`}>{fmtDiscount(p)}</div>
+                    <div className={`md:hidden text-xs mt-0.5 ${muted}`}>{appliesTo(p)}</div>
                   </td>
                   <td className={`px-4 py-3.5 hidden sm:table-cell`}>
                     <span className="font-bold text-emerald-500">{fmtDiscount(p)}</span>
                   </td>
                   <td className={`px-4 py-3.5 hidden md:table-cell ${muted}`}>
-                    {p.product ? p.product.name : <span className="text-indigo-400">{t("promotions.all_products")}</span>}
+                    {appliesTo(p)}
                   </td>
                   <td className={`px-4 py-3.5 hidden lg:table-cell text-xs ${muted}`}>
                     {fmtDate(p.startDate)} → {fmtDate(p.endDate)}
@@ -336,9 +396,9 @@ export default function PromotionsPage() {
 
       {/* ── Create/Edit Modal ── */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4" onClick={closeModal}>
+        <div className="anim-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm sm:p-4" onClick={closeModal}>
           <div
-            className={`w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border overflow-hidden shadow-2xl ${card}`}
+            className={`anim-sheet w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border overflow-hidden shadow-2xl ${card}`}
             style={{ maxHeight: "92dvh", overflowY: "auto" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -417,16 +477,71 @@ export default function PromotionsPage() {
               {/* Aplica a */}
               <div>
                 <label className={labelCls}>{t("promotions.applies_to_label")}</label>
-                <select
-                  className={selectCls}
-                  value={form.productId ?? ""}
-                  onChange={(e) => setForm(f => ({ ...f, productId: e.target.value ? Number(e.target.value) : null }))}
-                >
-                  <option value="">{t("promotions.all_products")}</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
+                <div className={`grid grid-cols-3 gap-1 rounded-xl p-1 ${isLight ? "bg-slate-100" : "bg-slate-800"}`}>
+                  {(["ALL", "PRODUCTS", "CATEGORIES"] as const).map((sc) => (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={() => { setScope(sc); setPickerQuery(""); }}
+                      className={`rounded-lg px-2 py-2 text-xs sm:text-sm font-semibold transition-all ${
+                        scope === sc
+                          ? "bg-indigo-600 text-white shadow"
+                          : isLight ? "text-slate-600 hover:bg-white" : "text-slate-300 hover:bg-slate-700"
+                      }`}
+                    >
+                      {sc === "ALL" ? t("promotions.scope_all") : sc === "PRODUCTS" ? t("promotions.scope_products") : t("promotions.scope_categories")}
+                    </button>
                   ))}
-                </select>
+                </div>
+
+                {scope === "ALL" ? (
+                  <p className={`mt-2 text-xs ${muted}`}>{t("promotions.scope_all_hint")}</p>
+                ) : (
+                  <div key={scope} className={`mt-2 rounded-xl border animate-fade-in ${isLight ? "border-slate-200" : "border-slate-700"}`}>
+                    <div className={`flex items-center gap-2 border-b px-3 py-2 ${divider}`}>
+                      <input
+                        className={`flex-1 min-w-0 bg-transparent text-sm outline-none ${text}`}
+                        placeholder={scope === "PRODUCTS" ? t("promotions.search_products") : t("promotions.search_categories")}
+                        value={pickerQuery}
+                        onChange={(e) => setPickerQuery(e.target.value)}
+                      />
+                      <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-0.5 text-xs font-bold text-indigo-400 tabular-nums">
+                        {selectedIds.length}
+                      </span>
+                    </div>
+                    <div className="max-h-56 overflow-y-auto py-1">
+                      {pickerItems.length === 0 ? (
+                        <p className={`px-3 py-4 text-center text-xs ${muted}`}>{t("promotions.picker_empty")}</p>
+                      ) : pickerItems.map((x) => {
+                        const on = selectedIds.includes(x.id);
+                        return (
+                          <button
+                            key={x.id}
+                            type="button"
+                            onClick={() => togglePick(x.id)}
+                            className={`flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors ${on ? (isLight ? "bg-indigo-50" : "bg-indigo-500/10") : rowHover}`}
+                          >
+                            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${on ? "border-indigo-500 bg-indigo-600 text-white" : isLight ? "border-slate-300" : "border-slate-600"}`}>
+                              {on && (
+                                <svg className="h-3 w-3 animate-pop" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </span>
+                            <span className={`truncate ${text}`}>{x.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {pickerItems.length > 0 && (
+                      <div className={`flex justify-between gap-2 border-t px-3 py-2 text-xs ${divider}`}>
+                        <button type="button" onClick={() => pickAllVisible(true)} className="font-semibold text-indigo-400 hover:underline">{t("promotions.select_all")}</button>
+                        <button type="button" onClick={() => pickAllVisible(false)} className={`font-semibold hover:underline ${muted}`}>{t("promotions.select_none")}</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <p className={`mt-2 text-xs ${muted}`}>💡 {t("promotions.total_hint")}</p>
               </div>
 
               {/* Fechas */}

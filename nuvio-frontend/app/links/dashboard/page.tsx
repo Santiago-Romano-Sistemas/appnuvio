@@ -21,6 +21,7 @@ import {
 } from "@/lib/linksApi";
 import { BlockEditor } from "./BlockEditor";
 import { ThemePicker } from "./ThemePicker";
+import { confirmAction } from "@/lib/confirm";
 
 export default function LinksDashboardPage() {
   const router = useRouter();
@@ -175,7 +176,7 @@ export default function LinksDashboardPage() {
   }
 
   async function handleDeleteBlock(id: number) {
-    if (!confirm("¿Eliminar este bloque?")) return;
+    if (!(await confirmAction({ title: "¿Eliminar este bloque?", text: "Deja de verse en tu página de links." }))) return;
     try {
       await deleteBlock(id);
       setPage((p) => p ? { ...p, blocks: p.blocks.filter((b) => b.id !== id) } : p);

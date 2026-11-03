@@ -12,6 +12,7 @@ import {
   type LinksPlan,
 } from "@/lib/linksApi";
 import { destinoDeCobro } from "@/lib/api";
+import { confirmAction } from "@/lib/confirm";
 
 const PLANS: Array<{
   key: LinksPlan;
@@ -88,7 +89,7 @@ export default function LinksSubscriptionPage() {
   }
 
   async function handleCancel() {
-    if (!confirm("¿Cancelar tu suscripción de Nuvio Links? El acceso se mantiene hasta el fin del período pagado.")) return;
+    if (!(await confirmAction({ title: "¿Cancelar tu suscripción de Nuvio Links?", text: "El acceso se mantiene hasta el fin del período pagado.", confirmText: "Sí, cancelar", cancelText: "Volver" }))) return;
     try {
       await cancelLinksSubscription();
       notify.success("Suscripción cancelada");

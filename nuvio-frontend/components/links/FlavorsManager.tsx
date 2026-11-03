@@ -11,6 +11,7 @@ import {
   type Flavor,
 } from "@/lib/api";
 import { useTranslation } from "@/context/LanguageContext";
+import { confirmAction } from "@/lib/confirm";
 
 /**
  * CRUD de sabores. Pensado para vivir embebido dentro de la página de Categorías.
@@ -92,7 +93,7 @@ export function FlavorsManager() {
   }
 
   async function handleDelete(f: Flavor) {
-    if (!confirm(t("flavors_manager.delete_confirm", { name: f.name }))) return;
+    if (!(await confirmAction({ title: t("flavors_manager.delete_confirm", { name: f.name }) }))) return;
     try {
       await deleteFlavor(f.id);
       notify.success(t("flavors_manager.deleted"));

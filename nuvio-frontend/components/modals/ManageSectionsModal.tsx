@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { SortableList } from "@/components/ui/SortableList";
 import { useTranslation } from "@/context/LanguageContext";
+import { confirmAction } from "@/lib/confirm";
 
 type Props = {
   categoryId: number;
@@ -96,7 +97,7 @@ export function ManageSectionsModal({ categoryId, categoryName, isOpen, onClose,
   }
 
   async function handleDelete(sectionId: number) {
-    if (!confirm(t("sections.delete_confirm"))) return;
+    if (!(await confirmAction({ title: t("sections.delete_confirm") }))) return;
 
     try {
       setLoading(true);

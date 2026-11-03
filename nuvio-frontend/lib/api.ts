@@ -489,6 +489,7 @@ export type Product = {
   categoryId: number | null;
   description?: string | null;
   imageUrl?: string | null;
+  images?: string[];
   sortOrder?: number | null;
   deliveryModes?: string[];
   isOnSale?: boolean;
@@ -534,6 +535,9 @@ export type Promotion = {
   businessId: number;
   productId: number | null;
   product?: { id: number; name: string } | null;
+  // Alcance: productos y/o categorías. Ambas vacías = toda la tienda.
+  productIds: number[];
+  categoryIds: number[];
   name: string;
   description?: string | null;
   discountType: "PERCENTAGE" | "FIXED";
@@ -552,7 +556,8 @@ export type PromotionInput = {
   discountValue: number;
   startDate: string;
   endDate: string;
-  productId?: number | null;
+  productIds?: number[];
+  categoryIds?: number[];
   isActive?: boolean;
 };
 
@@ -629,22 +634,26 @@ export async function setVariantGroupProducts(groupId: number, productIds: numbe
 
 export type OrderItem = {
   id: number;
+  productId?: number | null;
   nameSnapshot: string;
   priceSnapshot: number | null;
   qty: number; // almacenado como qty*100 (0.25 kg → 25)
+  product?: { id: number; imageUrl: string | null; images?: string[] } | null;
 };
 
 export type Order = {
   id: number;
   status: "NEW" | "DONE" | "CANCELLED";
   note: string | null;
+  discount?: number | null;
+  discountLabel?: string | null;
   createdAt: string;
   items: OrderItem[];
 };
 
 export type OrderCreateInput = {
   businessSlug: string;
-  items: { nameSnapshot: string; priceSnapshot: number | null; qty: number }[];
+  items: { productId?: number; nameSnapshot: string; priceSnapshot: number | null; qty: number }[];
   note?: string | null;
   orderMode?: string | null;
 };

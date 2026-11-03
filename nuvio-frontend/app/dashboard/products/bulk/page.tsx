@@ -18,11 +18,9 @@ import {
   type PlanType,
 } from "@/lib/api";
 
-import Swal from "sweetalert2";
-import withReactContent from "sweetalert2-react-content";
+import { confirmAction } from "@/lib/confirm";
 import { notify } from "@/lib/notify";
 
-const MySwal = withReactContent(Swal);
 import { resolveMediaUrl } from "@/lib/media";
 import { useTheme } from "@/context/ThemeContext";
 import { useTranslation } from "@/context/LanguageContext";
@@ -499,15 +497,14 @@ export default function BulkEditorPage() {
                 <button
                   onClick={async () => {
                     const count = selectedIds.size;
-                    const res = await MySwal.fire({
+                    const ok = await confirmAction({
                       title: t(count > 1 ? "bulk.delete_confirm_title_plural" : "bulk.delete_confirm_title_singular", { count }),
                       text: t("bulk.delete_confirm_text"),
-                      icon: "warning",
-                      showCancelButton: true,
-                      confirmButtonText: t("bulk.delete_confirm_yes"),
-                      cancelButtonText: t("common.cancel"),
+                      tone: "danger",
+                      confirmText: t("bulk.delete_confirm_yes"),
+                      cancelText: t("common.cancel"),
                     });
-                    if (!res.isConfirmed) return;
+                    if (!ok) return;
                     try {
                       await Promise.all([...selectedIds].map((id) => deleteProduct(id)));
                       setProducts((prev) => prev.filter((p) => !selectedIds.has(p.id)));
@@ -698,7 +695,7 @@ export default function BulkEditorPage() {
 
       {/* Modal: Cambiar categoría */}
       {showCategoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowCategoryModal(false)} />
           
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
@@ -755,7 +752,7 @@ export default function BulkEditorPage() {
 
       {/* Modal: Ajustar precios */}
       {showPriceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowPriceModal(false)} />
           
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>
@@ -857,7 +854,7 @@ export default function BulkEditorPage() {
 
       {/* Modal: Cambiar modalidad de entrega */}
       {showDeliveryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowDeliveryModal(false)} />
 
           <div className={`relative rounded-2xl p-6 w-full max-w-md mx-4 border ${isLight ? "bg-white border-slate-200 shadow-xl" : "bg-slate-950 border-slate-800"}`}>

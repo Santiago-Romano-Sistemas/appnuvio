@@ -262,8 +262,17 @@ router.get("/:slug", async (req, res) => {
           startDate: { lte: now },
           endDate: { gte: now },
         },
-        select: { id: true, productId: true, name: true, discountType: true, discountValue: true },
+        select: { id: true, productId: true, productIds: true, categoryIds: true, name: true, discountType: true, discountValue: true },
       });
+      // Las promos viejas tenían un solo productId: se pasan al formato nuevo.
+      promotions = promotions.map((p) => ({
+        id: p.id,
+        name: p.name,
+        discountType: p.discountType,
+        discountValue: Number(p.discountValue),
+        productIds: p.productIds?.length ? p.productIds : p.productId ? [p.productId] : [],
+        categoryIds: p.categoryIds ?? [],
+      }));
     } catch { /* por si la migración aún no corrió en algún deploy */ }
 
     const superCategories = rawSuperCategories

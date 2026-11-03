@@ -5,10 +5,12 @@ import type { MenuBusiness, MenuCategory, MenuProduct, MenuPromotion, MenuVarian
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import GoogleReviewsSection from "./GoogleReviewsSection";
+import ProductGallery from "./ProductGallery";
 import MusicaDeFondo from "./MusicaDeFondo";
 import CintaAnuncios, { type TamanoCinta, type AnuncioEntrada, type MomentoPopup } from "./CintaAnuncios";
 import { spotifyEmbedUrl } from "@/lib/spotify";
 import { useTranslation } from "@/context/LanguageContext";
+import { findPromoForProduct, computeCartDiscount, promoBadgeLabel } from "./promos";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
 type WaiterMessage = { role: "user" | "assistant"; content: string };
@@ -241,18 +243,6 @@ function formatMoney(value: Money, symbol: string = "$") {
   return `${symbol} ${formatted}`;
 }
 
-function getPromoForProduct(productId: number, promotions: MenuPromotion[]): MenuPromotion | undefined {
-  return (
-    promotions.find((pr) => pr.productId === productId) ??
-    promotions.find((pr) => pr.productId === null)
-  );
-}
-
-function applyPromo(price: number, promo: MenuPromotion): number {
-  if (promo.discountType === "PERCENTAGE") return price * (1 - promo.discountValue / 100);
-  return Math.max(0, price - promo.discountValue);
-}
-
 function buildWaLink(waBase: string, text: string) {
   try {
     const url = new URL(waBase);
@@ -314,6 +304,7 @@ function CartDrawer({
   theme,
   promotions = [],
   businessSlug,
+  productCategory,
 }: {
   cart: CartItem[];
   onAdd: (id: number) => void;
@@ -328,15 +319,19 @@ function CartDrawer({
   theme: Theme;
   promotions?: MenuPromotion[];
   businessSlug: string;
+  productCategory: Record<number, number | null>;
 }) {
   const { t } = useTranslation();
-  function getEffectivePrice(item: CartItem): number {
-    if (item.price == null) return 0;
-    const promo = getPromoForProduct(item.id, promotions);
-    return promo ? applyPromo(item.price, promo) : item.price;
-  }
+  const linePrice = (item: CartItem) => item.price ?? 0;
 
-  const cartTotal = cart.reduce((s, i) => s + getEffectivePrice(i) * i.qty, 0);
+  const cartSubtotal = cart.reduce((s, i) => s + linePrice(i) * i.qty, 0);
+  // Las promos descuentan sobre el total, no producto por producto.
+  const discount = computeCartDiscount(
+    cart.map((i) => ({ productId: i.id, categoryId: productCategory[i.id], lineTotal: linePrice(i) * i.qty })),
+    promotions
+  );
+  const cartTotal = Math.max(0, cartSubtotal - discount.total);
+  const discountLabel = discount.lines.map((l) => l.promo.name).join(" + ");
   // Lo que se pide por peso recién se cobra exacto cuando lo pesan en el local:
   // 300 g de queso nunca salen 300 g justos. Si hay algo así en el carrito, se
   // avisa, para que el total no se lea como un precio cerrado.
@@ -394,11 +389,15 @@ function CartDrawer({
       const flavorsLabel = item.flavors && item.flavors.length > 0 ? ` (${item.flavors.join(", ")})` : "";
       const variantsLabel = item.variants && Object.keys(item.variants).length > 0
         ? ` [${Object.values(item.variants).flat().join(", ")}]` : "";
-      const effPrice = getEffectivePrice(item);
-      const priceLabel = effPrice ? ` - ${formatMoney(effPrice * item.qty, currencySymbol)}` : "";
+      const price = linePrice(item);
+      const priceLabel = price ? ` - ${formatMoney(price * item.qty, currencySymbol)}` : "";
       return `• ${qtyLabel} ${item.name}${flavorsLabel}${variantsLabel}${priceLabel}`;
     });
-    const totalLine = cartTotal > 0 ? `\nTotal: ${formatMoney(cartTotal, currencySymbol)}` : "";
+    const discountLines = discount.total > 0
+      ? `\nSubtotal: ${formatMoney(cartSubtotal, currencySymbol)}` +
+        discount.lines.map((l) => `\nDescuento (${l.promo.name}): -${formatMoney(l.amount, currencySymbol)}`).join("")
+      : "";
+    const totalLine = cartTotal > 0 ? `${discountLines}\nTotal: ${formatMoney(cartTotal, currencySymbol)}` : "";
     const modeLine  = modeLabel ? `\nModalidad: ${modeLabel}` : "";
     const dateLine  = orderDate
       ? `\nFecha: ${new Date(orderDate).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}`
@@ -416,23 +415,27 @@ function CartDrawer({
       body: JSON.stringify({
         businessSlug,
         items: cart.map((item) => ({
+          productId: item.id,
           nameSnapshot: item.name,
-          priceSnapshot: Math.round(getEffectivePrice(item)),
-          qty: Math.round(item.qty * 100),
+          priceSnapshot: Math.round(linePrice(item)),
+          // Cantidad real (0.25 kg, 2 unidades…): el backend la guarda ×100.
+          qty: item.qty,
         })),
         note: note.trim() || null,
         orderMode: modeLabel ?? null,
+        discount: discount.total > 0 ? discount.total : null,
+        discountLabel: discount.total > 0 ? discountLabel : null,
       }),
     }).catch(() => {});
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4"
+      className="anim-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4"
       onClick={onClose}
     >
       <div
-        className={`w-full md:max-w-md max-h-[90dvh] flex flex-col rounded-t-2xl md:rounded-2xl border-t md:border ${cardBg} ${textMain} shadow-2xl`}
+        className={`anim-sheet w-full md:max-w-md max-h-[90dvh] flex flex-col rounded-t-2xl md:rounded-2xl border-t md:border ${cardBg} ${textMain} shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -508,10 +511,7 @@ function CartDrawer({
                     )}
                     {item.price != null && (
                       <div className={`text-xs mt-0.5 ${textSub}`}>
-                        {formatMoney(getEffectivePrice(item), currencySymbol)}{unitSuffix}
-                        {getEffectivePrice(item) < item.price && (
-                          <span className="ml-1 line-through opacity-50">{formatMoney(item.price, currencySymbol)}</span>
-                        )}
+                        {formatMoney(item.price, currencySymbol)}{unitSuffix}
                       </div>
                     )}
                   </div>
@@ -520,7 +520,7 @@ function CartDrawer({
                     <span className="min-w-12 px-1 text-center text-xs font-semibold whitespace-nowrap">{qtyLabel}</span>
                     <button onClick={() => onAdd(item.id)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
                     {item.price != null && (
-                      <div className="w-20 text-right text-sm font-semibold">{formatMoney(getEffectivePrice(item) * item.qty, currencySymbol)}</div>
+                      <div className="w-20 text-right text-sm font-semibold">{formatMoney(linePrice(item) * item.qty, currencySymbol)}</div>
                     )}
                   </div>
                 </div>
@@ -590,17 +590,34 @@ function CartDrawer({
                 value={note}
                 onChange={(e) => { if (e.target.value.length <= 280) setNote(e.target.value); }}
                 rows={2}
-                placeholder={t("menu.note_placeholder")}
                 className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 resize-none ${inputBg}`}
               />
             </div>
 
             {/* ── Total ── */}
-            {cartTotal > 0 && (
+            {cartSubtotal > 0 && (
               <div>
-                <div className="flex items-center justify-between">
+                {discount.total > 0 && (
+                  <div className="space-y-1 mb-2">
+                    <div className={`flex items-center justify-between text-sm ${textSub}`}>
+                      <span>{t("menu.subtotal")}</span>
+                      <span className="tabular-nums">{formatMoney(cartSubtotal, currencySymbol)}</span>
+                    </div>
+                    {discount.lines.map((l) => (
+                      <div key={l.promo.id} className="flex items-center justify-between gap-3 text-sm font-semibold text-emerald-500 animate-fade-in">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span aria-hidden>🏷️</span>
+                          <span className="truncate">{l.promo.name}</span>
+                          <span className="shrink-0 text-[10px] font-bold rounded-full px-1.5 py-0.5 bg-emerald-500/15">{promoBadgeLabel(l.promo, currencySymbol)}</span>
+                        </span>
+                        <span className="tabular-nums shrink-0">−{formatMoney(l.amount, currencySymbol)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className={`flex items-center justify-between ${discount.total > 0 ? `pt-2 border-t ${divider}` : ""}`}>
                   <span className={`text-sm font-medium ${textSub}`}>{t("menu.total_estimated")}</span>
-                  <span className="text-xl font-bold">{formatMoney(cartTotal, currencySymbol)}</span>
+                  <span className="text-xl font-bold tabular-nums">{formatMoney(cartTotal, currencySymbol)}</span>
                 </div>
                 {hayPorPeso && (
                   <p className={`mt-2 text-xs leading-relaxed ${textSub}`}>
@@ -721,14 +738,10 @@ function ProductRow({
   const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
   const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
   const rawPrice = p.price != null ? Number(p.price) : null;
-  const effectivePrice = rawPrice != null && promo ? applyPromo(rawPrice, promo) : rawPrice;
-  const priceLabel = effectivePrice != null ? `${formatMoney(effectivePrice, currencySymbol)}${_unitSuffix}` : null;
-  const originalPriceLabel = (promo && rawPrice != null) ? `${formatMoney(rawPrice, currencySymbol)}${_unitSuffix}` : null;
-  const promoBadge = promo
-    ? promo.discountType === "PERCENTAGE"
-      ? `${promo.discountValue}% OFF`
-      : `-${currencySymbol} ${Number(promo.discountValue).toLocaleString("es-AR")}`
-    : null;
+  // El descuento se aplica sobre el total del pedido: acá se muestra el precio
+  // normal y un aviso de que el producto entra en la promo.
+  const priceLabel = rawPrice != null ? `${formatMoney(rawPrice, currencySymbol)}${_unitSuffix}` : null;
+  const promoBadge = promo ? promoBadgeLabel(promo, currencySymbol) : null;
   const imgSrc = useMemo(() => resolveMediaUrl(p.imageUrl), [p.imageUrl]);
   const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
   const hasLabels = (p.labels?.length ?? 0) > 0;
@@ -815,13 +828,15 @@ function ProductRow({
 
           {/* Bottom: price + cart controls */}
           <div className="flex items-center justify-between gap-2 mt-auto">
-            {originalPriceLabel ? (
-              <div className="flex flex-col gap-0.5">
-                <span className={`text-[11px] line-through opacity-50 whitespace-nowrap ${textSub}`}>{originalPriceLabel}</span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-bold text-base sm:text-lg whitespace-nowrap text-emerald-500">{priceLabel}</span>
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white text-red-600 leading-none shadow-sm">{promoBadge}</span>
-                </div>
+            {promoBadge && priceLabel ? (
+              <div className="flex flex-col gap-1">
+                <span className="font-bold text-base sm:text-lg whitespace-nowrap">{priceLabel}</span>
+                <span
+                  title={promo?.name}
+                  className="self-start px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white leading-tight shadow-sm"
+                >
+                  {promoBadge}
+                </span>
               </div>
             ) : priceLabel ? (
               <span className="font-bold text-base sm:text-lg whitespace-nowrap">{priceLabel}</span>
@@ -896,8 +911,11 @@ function ProductDetailModal({
   imageMode?: "auto" | "all" | "none";
 }) {
   const { t } = useTranslation();
-  const imgSrc = resolveMediaUrl(p.imageUrl);
-  const showImage = imageMode === "all" || (imageMode === "auto" && !!imgSrc);
+  // Portada + fotos extra, sin repetidas.
+  const gallery = Array.from(
+    new Set([p.imageUrl, ...(p.images ?? [])].map((u) => resolveMediaUrl(u)).filter((u): u is string => !!u))
+  );
+  const showImage = imageMode === "all" || (imageMode === "auto" && gallery.length > 0);
   const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
   const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
   const priceLabel = p.price != null ? `${formatMoney(p.price, currencySymbol)}${_unitSuffix}` : null;
@@ -914,7 +932,7 @@ function ProductDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
+      className="anim-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4"
       onClick={onClose}
     >
       {/*
@@ -922,7 +940,7 @@ function ProductDetailModal({
         Desktop → centered dialog, two columns (image left + content right)
       */}
       <div
-        className={`w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row ${cardBg}`}
+        className={`anim-sheet w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col sm:flex-row ${cardBg}`}
         style={{ maxHeight: "92dvh" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -930,15 +948,15 @@ function ProductDetailModal({
         {/* ── Image panel (mobile: full-width top | desktop: left column) ── */}
         {showImage && (
           <div className="relative w-full sm:w-[42%] shrink-0 aspect-4/3 sm:aspect-auto overflow-hidden">
-            {imgSrc ? (
-              <img src={imgSrc} alt={p.name} className="absolute inset-0 w-full h-full object-cover" />
+            {gallery.length > 0 ? (
+              <ProductGallery srcs={gallery} alt={p.name} />
             ) : (
               <div className={`absolute inset-0 flex items-center justify-center text-6xl ${isLight ? "bg-gray-100" : isWarm ? "bg-amber-100" : "bg-slate-800"}`}>
                 🍽️
               </div>
             )}
             {/* gradient on mobile only */}
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/50 to-transparent sm:hidden" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-black/50 to-transparent sm:hidden" />
             {p.isOnSale && (
               <span className="absolute top-3 left-3 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-red-500 text-white shadow-lg">
                 {t("menu.on_sale_badge")}
@@ -1144,9 +1162,9 @@ function ConfigureProductModal({
   const unitSuffix = unit === "KG" ? " /kg" : unit === "G100" ? " /100g" : unit === "DOCENA" ? " /doc" : "";
 
   return (
-    <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
+    <div className="anim-overlay fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <div
-        className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl ${cardBg} shadow-2xl flex flex-col overflow-hidden`}
+        className={`anim-sheet w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl ${cardBg} shadow-2xl flex flex-col overflow-hidden`}
         style={{ maxHeight: "92dvh" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1411,6 +1429,18 @@ export default function PublicMenuClient({
       return items.filter((i) => validIds.has(i.id));
     } catch { return []; }
   }
+
+  // Categoría de cada producto: las promos por categoría la necesitan en el carrito.
+  const productCategory = useMemo(() => {
+    const map: Record<number, number | null> = {};
+    const all = [
+      ...categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])]),
+      ...superCategories.flatMap((sc) => sc.categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])])),
+      ...ungroupedProducts,
+    ];
+    for (const p of all) map[p.id] = p.categoryId ?? null;
+    return map;
+  }, [categories, superCategories, ungroupedProducts]);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
@@ -1930,6 +1960,7 @@ export default function PublicMenuClient({
           theme={theme}
           promotions={promotions}
           businessSlug={slug}
+          productCategory={productCategory}
         />
       )}
 
@@ -2281,7 +2312,7 @@ export default function PublicMenuClient({
                                   {section.products.length > 0 && (
                                     <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                       {section.products.map((p) => (
-                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
+                                        <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={findPromoForProduct(p.id, p.categoryId, promotions)} cartEnabled={businessInfo.cartEnabled} />
                                       ))}
                                     </ul>
                                   )}
@@ -2296,7 +2327,7 @@ export default function PublicMenuClient({
                                   )}
                                   <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                                     {cat.products.map((p) => (
-                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
+                                      <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={findPromoForProduct(p.id, p.categoryId, promotions)} cartEnabled={businessInfo.cartEnabled} />
                                     ))}
                                   </ul>
                                 </>
@@ -2326,7 +2357,7 @@ export default function PublicMenuClient({
               {open[-1] !== false && (
                 <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                   {filteredUngrouped.map((p) => (
-                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
+                    <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p)} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={findPromoForProduct(p.id, p.categoryId, promotions)} cartEnabled={businessInfo.cartEnabled} />
                   ))}
                 </ul>
               )}
@@ -2370,7 +2401,7 @@ export default function PublicMenuClient({
                         {section.products.length > 0 && (
                           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                             {section.products.map((p) => (
-                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
+                              <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={findPromoForProduct(p.id, p.categoryId, promotions)} cartEnabled={businessInfo.cartEnabled} />
                             ))}
                           </ul>
                         )}
@@ -2386,7 +2417,7 @@ export default function PublicMenuClient({
                         )}
                         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 p-3">
                           {cat.products.map((p) => (
-                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={getPromoForProduct(p.id, promotions)} cartEnabled={businessInfo.cartEnabled} />
+                            <ProductRow key={p.id} p={p} qty={getQty(p.id)} onAdd={() => handleAddProduct(p, { categoryName: cat.name })} onRemove={() => removeFromCart(p.id)} onViewDetail={() => setDetailProduct(p)} businessId={business.id} theme={theme} currencySymbol={businessInfo.currencySymbol} imageMode={businessInfo.productImageMode} promo={findPromoForProduct(p.id, p.categoryId, promotions)} cartEnabled={businessInfo.cartEnabled} />
                           ))}
                         </ul>
                       </>

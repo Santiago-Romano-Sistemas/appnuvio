@@ -6,8 +6,11 @@ import { PageShell } from "@/components/layout/PageShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useTheme } from "@/context/ThemeContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { listOrders, updateOrderStatus, deleteOrder, type Order } from "@/lib/api";
+import { listOrders, updateOrderStatus, deleteOrder, getMyBusiness, type Order, type OrderItem } from "@/lib/api";
 import { useTranslation } from "@/context/LanguageContext";
+import { resolveMediaUrl } from "@/lib/media";
+import { notify } from "@/lib/notify";
+import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, type ReceiptBusiness } from "@/lib/receipt";
 
 type StoredUser = { name: string; email: string };
 
@@ -26,15 +29,36 @@ function fmtQty(qty: number) {
   return v === Math.floor(v) ? String(v) : v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 }
 
-function fmtMoney(n: number) {
-  return `$ ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(n)}`;
+function symbolFromCurrencyLabel(label: string | null | undefined): string {
+  if (!label) return "$";
+  return label.match(/\(([^)]+)\)/)?.[1] ?? "$";
 }
 
-function orderTotal(order: Order): number {
-  return order.items.reduce((s, i) => {
-    if (i.priceSnapshot == null) return s;
-    return s + (i.qty / 100) * i.priceSnapshot;
-  }, 0);
+function itemImage(item: OrderItem): string | null {
+  return resolveMediaUrl(item.product?.imageUrl ?? item.product?.images?.[0] ?? null);
+}
+
+// Miniatura del producto; si no tiene foto (o se borró), la inicial.
+function ItemThumb({ item, size, isLight }: { item: OrderItem; size: "sm" | "md"; isLight: boolean }) {
+  const src = itemImage(item);
+  const [broken, setBroken] = useState(false);
+  const box = size === "md" ? "h-12 w-12 rounded-xl text-base" : "h-8 w-8 rounded-lg text-xs";
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setBroken(true)}
+        className={`${box} shrink-0 object-cover border ${isLight ? "border-gray-200" : "border-slate-700"}`}
+      />
+    );
+  }
+  return (
+    <span className={`${box} shrink-0 flex items-center justify-center font-bold border ${isLight ? "bg-gray-100 border-gray-200 text-gray-400" : "bg-slate-800 border-slate-700 text-slate-500"}`}>
+      {item.nameSnapshot.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
 }
 
 // ── componente principal ───────────────────────────────────────────────────────
@@ -46,6 +70,7 @@ export default function OrdersPage() {
   const { t } = useTranslation();
 
   const [user, setUser] = useState<StoredUser | null>(null);
+  const [business, setBusiness] = useState<ReceiptBusiness>({ name: "" });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -58,6 +83,22 @@ export default function OrdersPage() {
     } catch {
       router.replace("/login");
     }
+    setBusiness({
+      name: localStorage.getItem("nuvio_business_name") ?? "",
+      logo: resolveMediaUrl(localStorage.getItem("nuvio_business_logo")),
+    });
+    // Datos del encabezado del recibo (dirección, WhatsApp, moneda).
+    getMyBusiness()
+      .then((b) =>
+        setBusiness({
+          name: b.name,
+          address: b.address,
+          whatsapp: b.whatsapp,
+          logo: resolveMediaUrl(b.logo),
+          currencySymbol: symbolFromCurrencyLabel(b.menuConfig?.currency),
+        })
+      )
+      .catch(() => {});
   }, [router]);
 
   const handleLogout = () => {
@@ -73,6 +114,9 @@ export default function OrdersPage() {
     CANCELLED: t("orders.filter_cancelled"),
   };
 
+  const symbol = business.currencySymbol || "$";
+  const money = (n: number) => `${symbol} ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(n)}`;
+
   const bg       = isLight ? "bg-gray-50 text-gray-900"           : "bg-slate-950 text-slate-100";
   const card     = isLight ? "bg-white border-gray-200 shadow-sm" : "bg-slate-800/60 border-slate-700/50";
   const textSub  = isLight ? "text-gray-500"                      : "text-slate-400";
@@ -82,24 +126,28 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"ALL" | "NEW" | "DONE" | "CANCELLED">("ALL");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionId, setActionId] = useState<number | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [removingId, setRemovingId] = useState<number | null>(null);
 
-  async function load() {
-    setLoading(true);
+  async function load(opts?: { silent?: boolean }) {
+    if (opts?.silent) setRefreshing(true); else setLoading(true);
     setError(null);
     try {
       const res = await listOrders({ limit: 100 });
       setOrders(res.orders);
     } catch (e: any) {
-      setError(e.message || "Error cargando pedidos");
+      setError(e.message || t("orders.load_error"));
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   async function handleStatus(id: number, status: Order["status"]) {
@@ -107,8 +155,11 @@ export default function OrdersPage() {
     try {
       const res = await updateOrderStatus(id, status);
       setOrders((prev) => prev.map((o) => o.id === id ? res.order : o));
-    } catch {
-      // silently ignore
+      if (status === "DONE") notify.success(t("orders.marked_ready_toast", { id }));
+      else if (status === "CANCELLED") notify.info(t("orders.cancelled_toast", { id }));
+      else notify.info(t("orders.reset_toast", { id }));
+    } catch (e: any) {
+      notify.error(e?.message || t("orders.update_error"));
     } finally {
       setActionId(null);
     }
@@ -118,13 +169,23 @@ export default function OrdersPage() {
     setActionId(id);
     try {
       await deleteOrder(id);
-      setOrders((prev) => prev.filter((o) => o.id !== id));
-    } catch {
-      // silently ignore
+      // Primero se anima la salida de la tarjeta y después se saca de la lista.
+      setRemovingId(id);
+      setTimeout(() => {
+        setOrders((prev) => prev.filter((o) => o.id !== id));
+        setRemovingId(null);
+      }, 260);
+      notify.success(t("orders.deleted_toast", { id }));
+    } catch (e: any) {
+      notify.error(e?.message || t("orders.delete_error"));
     } finally {
       setActionId(null);
       setDeleteConfirm(null);
     }
+  }
+
+  function handlePrint(order: Order) {
+    printReceipt(order, { ...business, name: business.name || "Nuvio" });
   }
 
   const visible = filter === "ALL" ? orders : orders.filter((o) => o.status === filter);
@@ -148,46 +209,53 @@ export default function OrdersPage() {
       />
 
       <div className={`min-h-screen ${bg} pb-16`}>
-        <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
+        <div className="mx-auto max-w-4xl px-0 sm:px-4 py-4 sm:py-8 space-y-5">
 
-          {/* Header */}
-          <div className="flex items-center justify-end gap-4 flex-wrap">
+          {/* Filtros + actualizar */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex gap-2 overflow-x-auto pb-1 -mb-1 flex-1 min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {(["ALL", "NEW", "DONE", "CANCELLED"] as const).map((s) => {
+                const active = filter === s;
+                const color =
+                  s === "NEW"       ? (active ? "bg-blue-600 border-blue-500 text-white"     : `${btnBase} hover:border-blue-400`)
+                  : s === "DONE"    ? (active ? "bg-emerald-600 border-emerald-500 text-white" : `${btnBase} hover:border-emerald-400`)
+                  : s === "CANCELLED" ? (active ? "bg-red-600 border-red-500 text-white"       : `${btnBase} hover:border-red-400`)
+                  : (active ? (isLight ? "bg-gray-800 border-gray-700 text-white" : "bg-slate-200 border-slate-300 text-slate-900") : btnBase);
+                return (
+                  <button
+                    key={s}
+                    onClick={() => setFilter(s)}
+                    className={`shrink-0 h-9 px-3 rounded-xl border text-xs font-semibold transition-all active:scale-95 ${color}`}
+                  >
+                    {s === "ALL" ? t("orders.filter_all") : STATUS_LABEL[s]}
+                    <span className="ml-1.5 tabular-nums opacity-70">{counts[s]}</span>
+                  </button>
+                );
+              })}
+            </div>
             <button
-              onClick={load}
-              className={`h-9 px-4 rounded-xl border text-sm font-medium transition-colors ${btnBase}`}
+              onClick={() => load({ silent: true })}
+              disabled={refreshing}
+              className={`shrink-0 h-9 px-3 sm:px-4 rounded-xl border text-sm font-medium transition-all active:scale-95 flex items-center gap-2 ${btnBase}`}
             >
-              {t("orders.update_btn")}
+              <svg className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span className="hidden sm:inline">{t("orders.update_btn")}</span>
             </button>
-          </div>
-
-          {/* Filtros de estado */}
-          <div className="flex gap-2 flex-wrap">
-            {(["ALL", "NEW", "DONE", "CANCELLED"] as const).map((s) => {
-              const active = filter === s;
-              const color =
-                s === "NEW"       ? (active ? "bg-blue-600 border-blue-500 text-white"     : `${btnBase} hover:border-blue-400`)
-                : s === "DONE"    ? (active ? "bg-emerald-600 border-emerald-500 text-white" : `${btnBase} hover:border-emerald-400`)
-                : s === "CANCELLED" ? (active ? "bg-red-600 border-red-500 text-white"       : `${btnBase} hover:border-red-400`)
-                : (active ? (isLight ? "bg-gray-800 border-gray-700 text-white" : "bg-slate-200 border-slate-300 text-slate-900") : btnBase);
-              return (
-                <button
-                  key={s}
-                  onClick={() => setFilter(s)}
-                  className={`h-8 px-3 rounded-lg border text-xs font-semibold transition-colors ${color}`}
-                >
-                  {s === "ALL" ? t("orders.filter_all") : STATUS_LABEL[s]} ({counts[s]})
-                </button>
-              );
-            })}
           </div>
 
           {/* Contenido */}
           {loading ? (
-            <div className={`py-20 text-center text-sm ${textSub}`}>{t("orders.loading")}</div>
+            <div className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className={`h-16 rounded-2xl border animate-pulse ${card}`} />
+              ))}
+            </div>
           ) : error ? (
-            <div className="py-10 text-center text-red-400 text-sm">{error}</div>
+            <div className="py-10 text-center text-red-400 text-sm animate-fade-in">{error}</div>
           ) : visible.length === 0 ? (
-            <div className={`py-20 text-center ${textSub}`}>
+            <div className={`py-20 text-center animate-fade-in ${textSub}`}>
               <div className="text-4xl mb-3">📋</div>
               <p className="text-sm font-medium">
                 {filter === "ALL" ? t("orders.no_orders") : t("orders.no_orders_status").replace("{status}", STATUS_LABEL[filter as Order["status"]] ?? filter)}
@@ -198,10 +266,13 @@ export default function OrdersPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {visible.map((order) => {
+              {visible.map((order, idx) => {
+                const subtotal = orderSubtotal(order);
                 const total = orderTotal(order);
+                const discount = order.discount ?? 0;
                 const expanded = expandedId === order.id;
                 const busy = actionId === order.id;
+                const { mode, note } = splitOrderNote(order.note);
 
                 const statusBadge =
                   order.status === "NEW"
@@ -211,122 +282,161 @@ export default function OrdersPage() {
                     : "bg-red-500/15 text-red-400 border-red-500/30";
 
                 return (
-                  <div key={order.id} className={`rounded-2xl border overflow-hidden ${card}`}>
+                  <div
+                    key={order.id}
+                    style={{ animationDelay: `${Math.min(idx, 10) * 35}ms` }}
+                    className={`rounded-2xl border overflow-hidden transition-all ${removingId === order.id ? "anim-collapse-out" : "anim-list-item"} ${card}`}
+                  >
                     {/* Row principal */}
                     <button
                       onClick={() => setExpandedId(expanded ? null : order.id)}
-                      className="w-full flex items-center gap-2 sm:gap-3 px-4 sm:px-5 py-3 sm:py-4 text-left min-w-0"
+                      aria-expanded={expanded}
+                      className="w-full flex items-center gap-3 px-3 sm:px-5 py-3 sm:py-4 text-left min-w-0"
                     >
-                      {/* Número */}
-                      <span className={`shrink-0 text-xs font-mono font-bold opacity-40`}>#{order.id}</span>
+                      {/* Fotos de los productos, apiladas */}
+                      <div className="flex -space-x-3 shrink-0">
+                        {order.items.slice(0, 3).map((item) => (
+                          <span key={item.id} className={`rounded-lg ring-2 ${isLight ? "ring-white" : "ring-slate-800"}`}>
+                            <ItemThumb item={item} size="sm" isLight={isLight} />
+                          </span>
+                        ))}
+                      </div>
 
-                      {/* Fecha — oculta en mobile */}
-                      <span className={`shrink-0 text-xs hidden sm:inline ${textSub}`}>{fmtDate(order.createdAt)}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="shrink-0 text-xs font-mono font-bold opacity-50">#{order.id}</span>
+                          <span className="text-sm font-medium truncate">
+                            {order.items.map((i) => i.nameSnapshot).join(", ")}
+                          </span>
+                        </div>
+                        <div className={`text-xs mt-0.5 truncate ${textSub}`}>
+                          {fmtDate(order.createdAt)}{mode ? ` · ${mode}` : ""}
+                        </div>
+                      </div>
 
-                      {/* Items resumidos */}
-                      <span className="flex-1 text-sm truncate min-w-0">
-                        {order.items.map((i) => i.nameSnapshot).join(", ")}
-                      </span>
+                      <div className="shrink-0 flex flex-col items-end gap-1">
+                        {subtotal > 0 && (
+                          <span className="text-sm font-bold tabular-nums">{money(total)}</span>
+                        )}
+                        <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${statusBadge}`}>
+                          {STATUS_LABEL[order.status]}
+                        </span>
+                      </div>
 
-                      {/* Total — más chico en mobile */}
-                      {total > 0 && (
-                        <span className="shrink-0 text-xs sm:text-sm font-bold tabular-nums">{fmtMoney(total)}</span>
-                      )}
-
-                      {/* Estado badge */}
-                      <span className={`shrink-0 px-2.5 py-1 rounded-full border text-xs font-semibold ${statusBadge}`}>
-                        {STATUS_LABEL[order.status]}
-                      </span>
-
-                      {/* Chevron */}
                       <svg
-                        className={`w-4 h-4 shrink-0 transition-transform ${textSub} ${expanded ? "rotate-180" : ""}`}
+                        className={`w-4 h-4 shrink-0 transition-transform duration-300 ${textSub} ${expanded ? "rotate-180" : ""}`}
                         fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                       </svg>
                     </button>
 
-                    {/* Detalle expandido */}
-                    {expanded && (
-                      <div className={`border-t px-4 sm:px-5 py-4 space-y-4 ${divider}`}>
+                    {/* Detalle expandido (abre/cierra con animación de altura) */}
+                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      {/* inert: cerrado, sus botones no se alcanzan con Tab */}
+                      <div className="overflow-hidden" inert={!expanded}>
+                        <div className={`border-t px-3 sm:px-5 py-4 space-y-4 ${divider}`}>
 
-                        {/* Fecha (visible solo en mobile) */}
-                        <p className={`text-xs sm:hidden ${textSub}`}>{fmtDate(order.createdAt)}</p>
+                          {/* Items con foto */}
+                          <div className="space-y-2">
+                            {order.items.map((item) => {
+                              const lineTotal = item.priceSnapshot != null
+                                ? (item.qty / 100) * item.priceSnapshot
+                                : null;
+                              return (
+                                <div key={item.id} className="flex items-center gap-3 text-sm">
+                                  <ItemThumb item={item} size="md" isLight={isLight} />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="font-medium leading-snug wrap-break-word">{item.nameSnapshot}</div>
+                                    <div className={`text-xs ${textSub}`}>
+                                      {fmtQty(item.qty)} ×{item.priceSnapshot != null ? ` ${money(item.priceSnapshot)}` : ""}
+                                    </div>
+                                  </div>
+                                  {lineTotal != null && (
+                                    <span className="shrink-0 font-semibold tabular-nums">{money(lineTotal)}</span>
+                                  )}
+                                </div>
+                              );
+                            })}
 
-                        {/* Items */}
-                        <div className="space-y-1.5">
-                          {order.items.map((item) => {
-                            const qty = fmtQty(item.qty);
-                            const lineTotal = item.priceSnapshot != null
-                              ? (item.qty / 100) * item.priceSnapshot
-                              : null;
-                            return (
-                              <div key={item.id} className="flex items-baseline justify-between gap-3 text-sm">
-                                <span>{qty}× {item.nameSnapshot}</span>
-                                {lineTotal != null && (
-                                  <span className={`shrink-0 font-medium ${textSub}`}>{fmtMoney(lineTotal)}</span>
+                            {subtotal > 0 && (
+                              <div className={`pt-2 mt-1 border-t space-y-1 ${divider}`}>
+                                {discount > 0 && (
+                                  <>
+                                    <div className={`flex justify-between gap-3 text-sm ${textSub}`}>
+                                      <span>{t("orders.subtotal")}</span>
+                                      <span className="tabular-nums">{money(subtotal)}</span>
+                                    </div>
+                                    <div className="flex justify-between gap-3 text-sm font-medium text-emerald-500">
+                                      <span className="truncate">🏷️ {order.discountLabel || t("orders.discount")}</span>
+                                      <span className="tabular-nums shrink-0">−{money(discount)}</span>
+                                    </div>
+                                  </>
                                 )}
+                                <div className="flex justify-between gap-3 text-base font-bold">
+                                  <span>{t("orders.total")}</span>
+                                  <span className="tabular-nums">{money(total)}</span>
+                                </div>
                               </div>
-                            );
-                          })}
-                          {total > 0 && (
-                            <div className={`flex items-baseline justify-between gap-3 text-sm font-bold pt-1 border-t mt-1 ${divider}`}>
-                              <span>Total</span>
-                              <span>{fmtMoney(total)}</span>
+                            )}
+                          </div>
+
+                          {/* Nota */}
+                          {note && (
+                            <div className={`text-sm rounded-xl px-3 py-2 border whitespace-pre-wrap wrap-break-word ${isLight ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-amber-500/10 border-amber-500/20 text-amber-200"}`}>
+                              <span className="font-semibold">{t("orders.note")}: </span>{note}
                             </div>
                           )}
-                        </div>
 
-                        {/* Nota */}
-                        {order.note && (
-                          <div className={`text-xs rounded-xl px-3 py-2 border ${isLight ? "bg-gray-50 border-gray-200 text-gray-600" : "bg-slate-900/50 border-slate-700 text-slate-400"}`}>
-                            {order.note}
-                          </div>
-                        )}
+                          {/* Acciones */}
+                          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap">
+                            {order.status !== "DONE" && (
+                              <button
+                                onClick={() => handleStatus(order.id, "DONE")}
+                                disabled={busy}
+                                className="h-10 sm:h-9 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-all active:scale-95"
+                              >
+                                ✓ {t("orders.mark_ready")}
+                              </button>
+                            )}
+                            {order.status !== "CANCELLED" && (
+                              <button
+                                onClick={() => handleStatus(order.id, "CANCELLED")}
+                                disabled={busy}
+                                className="h-10 sm:h-9 px-4 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white transition-all active:scale-95"
+                              >
+                                ✕ {t("orders.cancel_order")}
+                              </button>
+                            )}
+                            {order.status !== "NEW" && (
+                              <button
+                                onClick={() => handleStatus(order.id, "NEW")}
+                                disabled={busy}
+                                className={`h-10 sm:h-9 px-4 rounded-xl text-xs font-medium border transition-all active:scale-95 ${btnBase}`}
+                              >
+                                ↩ {t("orders.reset")}
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handlePrint(order)}
+                              className={`h-10 sm:h-9 px-4 rounded-xl text-xs font-semibold border transition-all active:scale-95 flex items-center justify-center gap-1.5 ${btnBase}`}
+                            >
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                              </svg>
+                              {t("orders.print_receipt")}
+                            </button>
 
-                        {/* Acciones de estado */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {order.status !== "DONE" && (
-                            <button
-                              onClick={() => handleStatus(order.id, "DONE")}
-                              disabled={busy}
-                              className="h-8 px-4 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-colors"
-                            >
-                              ✓ Marcar como listo
-                            </button>
-                          )}
-                          {order.status !== "CANCELLED" && (
-                            <button
-                              onClick={() => handleStatus(order.id, "CANCELLED")}
-                              disabled={busy}
-                              className="h-8 px-4 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white transition-colors"
-                            >
-                              ✕ Cancelar pedido
-                            </button>
-                          )}
-                          {order.status !== "NEW" && (
-                            <button
-                              onClick={() => handleStatus(order.id, "NEW")}
-                              disabled={busy}
-                              className={`h-8 px-4 rounded-xl text-xs font-medium border transition-colors ${btnBase}`}
-                            >
-                              ↩ Restablecer
-                            </button>
-                          )}
-
-                          {/* Eliminar */}
-                          <div className="ml-auto">
                             <button
                               onClick={() => setDeleteConfirm(order.id)}
-                              className={`h-8 px-3 rounded-xl text-xs border transition-colors ${btnBase} opacity-60 hover:opacity-100`}
+                              className={`h-10 sm:h-9 px-3 rounded-xl text-xs border transition-all active:scale-95 sm:ml-auto text-red-400 ${isLight ? "border-red-200 hover:bg-red-50" : "border-red-900/60 hover:bg-red-950/40"}`}
                             >
-                              Eliminar
+                              {t("orders.delete")}
                             </button>
                           </div>
                         </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
@@ -337,9 +447,9 @@ export default function OrdersPage() {
 
       <ConfirmDialog
         open={deleteConfirm !== null}
-        title={`¿Eliminar pedido #${deleteConfirm ?? ""}?`}
-        message="Esta acción no se puede deshacer."
-        confirmText="Eliminar"
+        title={t("orders.delete_confirm_title", { id: deleteConfirm ?? "" })}
+        message={t("orders.delete_confirm_msg")}
+        confirmText={t("orders.delete")}
         danger
         onConfirm={() => deleteConfirm !== null && handleDelete(deleteConfirm)}
         onClose={() => setDeleteConfirm(null)}

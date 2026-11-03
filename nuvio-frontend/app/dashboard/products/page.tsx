@@ -32,13 +32,11 @@ import {
 } from "@/lib/api";
 import { labelsOf, type BusinessType } from "@/lib/businessType";
 
-import Swal from "sweetalert2";
-import withReactContent from "sweetalert2-react-content";
+import { confirmAction } from "@/lib/confirm";
 import { notify } from "@/lib/notify";
-import { ImagePicker } from "@/components/ui/ImagePicker";
+import { MultiImagePicker } from "@/components/ui/MultiImagePicker";
 import { TagInput } from "@/components/ui/TagInput";
 
-const MySwal = withReactContent(Swal);
 
 type StoredUser = {
   id: number;
@@ -87,7 +85,8 @@ export default function ProductsPage() {
   const [newSectionId, setNewSectionId] = useState<string>(""); // ✨ NUEVO
   const [newDescription, setNewDescription] = useState<string>("");
   const [newSortOrder, setNewSortOrder] = useState<string>("1");
-  const [newImageUrl, setNewImageUrl] = useState<string>("");
+  // Fotos del producto: la primera es la portada.
+  const [newImages, setNewImages] = useState<string[]>([]);
 
   // ✨ NUEVO: Secciones para editar
   const [editSections, setEditSections] = useState<Section[]>([]);
@@ -101,7 +100,7 @@ export default function ProductsPage() {
   const [editSectionId, setEditSectionId] = useState<string>(""); // ✨ NUEVO
   const [editDescription, setEditDescription] = useState<string>("");
   const [editSortOrder, setEditSortOrder] = useState<string>("0");
-  const [editImageUrl, setEditImageUrl] = useState<string>("");
+  const [editImages, setEditImages] = useState<string[]>([]);
 
     // ✨ MÓDULO 5: Destacado y disponibilidad
   const [newIsFeatured, setNewIsFeatured] = useState(false);
@@ -330,7 +329,8 @@ export default function ProductsPage() {
         sectionId: secId,
         description: newDescription.trim() ? newDescription.trim() : null,
         sortOrder: sortOrderNum,
-        imageUrl: newImageUrl.trim() ? newImageUrl.trim() : null,
+        imageUrl: newImages[0] ?? null,
+        images: newImages,
         isFeatured: newIsFeatured,
         isAvailable: newIsAvailable,
         deliveryModes: newDeliveryModes,
@@ -350,7 +350,7 @@ export default function ProductsPage() {
       setNewSectionId("");
       setNewDescription("");
       setNewSortOrder("0");
-      setNewImageUrl("");
+      setNewImages([]);
       setNewIsFeatured(false);
       setNewIsAvailable(true);
       setNewDeliveryModes([]);
@@ -377,16 +377,15 @@ export default function ProductsPage() {
 
   async function startEdit(p: Product) {
     if (p.status === "ACTIVE") {
-      const res = await MySwal.fire({
+      const deactivate = await confirmAction({
         title: "¿Desactivar mientras editás?",
         text: "Se recomienda desactivar el producto para que los clientes no vean datos desactualizados durante la edición.",
         icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "Desactivar y editar",
-        cancelButtonText: "Editar sin desactivar",
-        confirmButtonColor: "#6366f1",
+        tone: "primary",
+        confirmText: "Desactivar y editar",
+        cancelText: "Editar sin desactivar",
       });
-      if (res.isConfirmed) {
+      if (deactivate) {
         try {
           await updateProduct(p.id, { status: "INACTIVE" } as any);
           setProducts((prev) => prev.map((x) => x.id === p.id ? { ...x, status: "INACTIVE" } : x));
@@ -404,7 +403,9 @@ export default function ProductsPage() {
     setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId));
     setEditDescription(p.description ?? "");
     setEditSortOrder(p.sortOrder == null ? "1" : String(p.sortOrder));
-    setEditImageUrl((p.imageUrl as any) ?? "");
+    setEditImages(
+      Array.from(new Set([p.imageUrl, ...((p as any).images ?? [])].filter((u): u is string => !!u && !!String(u).trim())))
+    );
     setEditIsFeatured((p as any).isFeatured ?? false);
     setEditIsAvailable((p as any).isAvailable ?? true);
     setEditDeliveryModes((p as any).deliveryModes ?? []);
@@ -429,7 +430,7 @@ export default function ProductsPage() {
     setEditSectionId(""); // ✨ NUEVO
     setEditDescription("");
     setEditSortOrder("0");
-    setEditImageUrl("");
+    setEditImages([]);
 
     setEditIsFeatured(false);
     setEditIsAvailable(true);
@@ -469,7 +470,8 @@ export default function ProductsPage() {
         sectionId: secId,
         description: editDescription.trim() ? editDescription.trim() : null,
         sortOrder: sortOrderNum,
-        imageUrl: editImageUrl.trim() ? editImageUrl.trim() : null,
+        imageUrl: editImages[0] ?? null,
+        images: editImages,
         isFeatured: editIsFeatured,
         isAvailable: editIsAvailable,
         deliveryModes: editDeliveryModes,
@@ -527,16 +529,14 @@ export default function ProductsPage() {
   }
 
   async function onDelete(p: Product) {
-    const res = await MySwal.fire({
-      title: "¿Eliminar producto definitivamente?",
-      text: "Esto lo borra de la base de datos (no se puede deshacer).",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Sí, eliminar",
-      cancelButtonText: "Cancelar",
+    const ok = await confirmAction({
+      title: `¿Eliminar "${p.name}"?`,
+      text: "Se borra definitivamente del menú. No se puede deshacer.",
+      tone: "danger",
+      confirmText: "Sí, eliminar",
     });
 
-    if (!res.isConfirmed) return;
+    if (!ok) return;
 
     try {
       setLoading(true);
@@ -830,11 +830,10 @@ export default function ProductsPage() {
 
             <div className="md:col-span-12">
               {PLAN_LIMITS[plan].hasImages ? (
-                <ImagePicker
-                  label={t("products.image_label")}
-                  value={newImageUrl}
-                  onChange={setNewImageUrl}
-                  hint="Recomendado: 400×400px, formato cuadrado, menos de 1MB (JPG o PNG)."
+                <MultiImagePicker
+                  label={t("products.images_label")}
+                  value={newImages}
+                  onChange={setNewImages}
                 />
               ) : (
                 <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">
@@ -1149,8 +1148,8 @@ export default function ProductsPage() {
       {/* ── Edit slide panel ── */}
       {editingId !== null && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={cancelEdit} />
-          <div className="fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-120 -slate-950 border-l border-slate-800 shadow-2xl">
+          <div className="anim-overlay fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={cancelEdit} />
+          <div className="anim-slide-in-right fixed inset-y-0 right-0 z-50 flex flex-col w-full sm:w-120 bg-slate-950 border-l border-slate-800 shadow-2xl">
 
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
@@ -1248,11 +1247,10 @@ export default function ProductsPage() {
               </div>
 
               {PLAN_LIMITS[plan].hasImages ? (
-                <ImagePicker
-                  label="Imagen del producto"
-                  value={editImageUrl}
-                  onChange={setEditImageUrl}
-                  hint="Recomendado: 400×400px, formato cuadrado, menos de 1MB (JPG o PNG)."
+                <MultiImagePicker
+                  label={t("products.images_label")}
+                  value={editImages}
+                  onChange={setEditImages}
                 />
               ) : (
                 <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 px-4 py-3 text-sm text-amber-300">

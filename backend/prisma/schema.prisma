@@ -318,6 +318,8 @@ model Product {
   description String?
   stock       Int?          @default(0)
   imageUrl    String?
+  // Galería: fotos extra del producto. imageUrl sigue siendo la portada.
+  images      String[]      @default([])
   sortOrder   Int           @default(0)
 
   // ✨ MÓDULO 5: Destacado
@@ -373,6 +375,9 @@ model Order {
   businessId Int
   status     OrderStatus @default(NEW)
   note       String?
+  // Descuento de promociones aplicado al total al momento del pedido.
+  discount      Int?
+  discountLabel String?
   createdAt  DateTime    @default(now())
 
   business Business    @relation(fields: [businessId], references: [id])
@@ -441,6 +446,11 @@ model Promotion {
 
   productId Int?
   product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  // Alcance: productos y/o categorías elegidas. Si ambas listas están vacías
+  // (y no hay productId viejo), la promo aplica a toda la tienda.
+  productIds  Int[] @default([])
+  categoryIds Int[] @default([])
 
   name        String  @db.VarChar(255)
   description String? @db.Text

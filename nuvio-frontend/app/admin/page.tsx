@@ -801,7 +801,7 @@ export default function AdminPage() {
 
       {/* Modal eliminar usuario */}
       {deleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
           <div className={modalCls + " border-red-800/60"}>
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-xl shrink-0">
@@ -858,7 +858,7 @@ export default function AdminPage() {
 
       {/* Modal cambio de plan */}
       {planModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             {/* Header */}
             <div className="flex items-start justify-between mb-5">
@@ -952,7 +952,7 @@ export default function AdminPage() {
 
       {/* Modal cambio de plan Nuvio Links */}
       {linksPlanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -1043,7 +1043,7 @@ export default function AdminPage() {
 
       {/* Modal cambio de rubro */}
       {rubroModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -1124,7 +1124,7 @@ export default function AdminPage() {
 
       {/* Modal alerta de pago */}
       {alertModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -1211,7 +1211,7 @@ export default function AdminPage() {
 
       {/* Modal cambio de email */}
       {emailModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>
@@ -1267,7 +1267,7 @@ export default function AdminPage() {
 
       {/* Modal cambio de contraseña */}
       {pwModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className={modalCls}>
             <div className="flex items-start justify-between mb-5">
               <div>

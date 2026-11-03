@@ -6,12 +6,12 @@ import { uploadImage } from "@/lib/upload";
 import { resolveMediaUrl } from "@/lib/media";
 import { useTranslation } from "@/context/LanguageContext";
 
-const MAX_SIZE_MB = 6;
+export const MAX_SIZE_MB = 6;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 const TARGET_MAX_PX = 1200; // max width or height after resize
 const JPEG_QUALITY = 0.82;
 
-async function compressImage(file: File, readErrorMsg: string): Promise<File> {
+export async function compressImage(file: File, readErrorMsg: string): Promise<File> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -45,6 +45,18 @@ async function compressImage(file: File, readErrorMsg: string): Promise<File> {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(readErrorMsg)); };
     img.src = url;
   });
+}
+
+/**
+ * Optimiza (si hace falta) y sube una imagen. Devuelve la URL pública.
+ * Los GIF van tal cual: el canvas los aplasta a un JPEG estático.
+ */
+export async function prepareAndUploadImage(file: File, readErrorMsg: string): Promise<string> {
+  let fileToUpload = file;
+  if (file.type !== "image/gif" && file.size > 300 * 1024) {
+    fileToUpload = await compressImage(file, readErrorMsg);
+  }
+  return uploadImage(fileToUpload);
 }
 
 export function ImagePicker({

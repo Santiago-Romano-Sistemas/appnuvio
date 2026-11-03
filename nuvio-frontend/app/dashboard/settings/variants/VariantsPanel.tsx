@@ -241,8 +241,8 @@ function GroupFormModal({
   const [multiSelect, setMultiSelect] = useState(initial?.multiSelect ?? false);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 confirm-dialog-overlay" onClick={onClose}>
-      <div className={`w-full max-w-sm rounded-2xl ${cardBg} shadow-2xl overflow-hidden confirm-dialog-panel`} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 anim-overlay" onClick={onClose}>
+      <div className={`w-full max-w-sm rounded-2xl ${cardBg} shadow-2xl overflow-hidden anim-sheet`} onClick={(e) => e.stopPropagation()}>
         <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
           <p className="font-bold">{mode === "create" ? t("variants.new_group_modal_title") : t("variants.edit_group_modal_title")}</p>
           <button onClick={onClose} className="opacity-50 hover:opacity-100">✕</button>

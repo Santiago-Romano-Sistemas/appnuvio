@@ -162,7 +162,7 @@ function CancelModal({
   const CONFIRM_WORD = "CANCELAR";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+    <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
       <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-red-800/60 shadow-2xl overflow-hidden">
         <div className="bg-red-950/60 px-6 pt-6 pb-4 border-b border-red-800/40">
           <div className="flex items-center gap-3 mb-1">

@@ -73,6 +73,13 @@ function normalizeSaleUnit(raw) {
   return VALID_SALE_UNITS.has(up) ? up : "UNIT";
 }
 
+// Galería: lista de URLs sin vacíos ni repetidas, máximo 10.
+function normalizeImages(images) {
+  if (images === undefined) return undefined;
+  if (!Array.isArray(images)) return [];
+  return [...new Set(images.map((u) => String(u).trim()).filter(Boolean))].slice(0, 10);
+}
+
 export async function createProduct(req, res) {
   try {
     const businessId = Number(req.params.businessId);
@@ -87,6 +94,7 @@ export async function createProduct(req, res) {
       categoryId,
       sectionId,
       imageUrl,
+      images,
       deliveryModes,
       isOnSale,
       isFeatured,
@@ -143,6 +151,7 @@ export async function createProduct(req, res) {
         categoryId: normalizedCategoryId,
         sectionId: normalizedSectionId,
         imageUrl: imageUrl ?? null,
+        images: normalizeImages(images) ?? [],
         deliveryModes: Array.isArray(deliveryModes) ? deliveryModes : [],
         isOnSale: isOnSale ?? false,
         isFeatured: isFeatured ?? false,
@@ -223,6 +232,7 @@ export async function updateProduct(req, res) {
       categoryId,
       sectionId,
       imageUrl,
+      images,
       isFeatured,
       isAvailable,
       deliveryModes,
@@ -307,6 +317,8 @@ export async function updateProduct(req, res) {
             : imageUrl === null
               ? null
               : (String(imageUrl).trim() || null),
+
+        images: normalizeImages(images),
 
         isFeatured: isFeatured === undefined ? undefined : isFeatured,
         isAvailable: isAvailable === undefined ? undefined : isAvailable,

@@ -638,7 +638,7 @@ export default function DashboardPage() {
 
       {/* ── Popup alerta de pago pendiente ── */}
       {showPaymentAlert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="anim-modal fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
           <div className="relative w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
             {/* Header rojo */}
             <div className="bg-red-600 px-6 pt-6 pb-4 text-center">
