@@ -5,7 +5,7 @@ import type { MenuBusiness, MenuCategory, MenuProduct, MenuPromotion, MenuVarian
 import { resolveMediaUrl } from "@/lib/media";
 import { FeaturedProducts } from "@/components/FeaturedProducts";
 import GoogleReviewsSection from "./GoogleReviewsSection";
-import ProductGallery from "./ProductGallery";
+import ProductGallery from "@/components/ui/ProductGallery";
 import MusicaDeFondo from "./MusicaDeFondo";
 import CintaAnuncios, { type TamanoCinta, type AnuncioEntrada, type MomentoPopup } from "./CintaAnuncios";
 import { spotifyEmbedUrl } from "@/lib/spotify";
@@ -419,6 +419,8 @@ function CartDrawer({
           nameSnapshot: item.name,
           priceSnapshot: Math.round(linePrice(item)),
           // Cantidad real (0.25 kg, 2 unidades…): el backend la guarda ×100.
+          // Va en qtyUnits; qty se manda igual por compatibilidad.
+          qtyUnits: item.qty,
           qty: item.qty,
         })),
         note: note.trim() || null,

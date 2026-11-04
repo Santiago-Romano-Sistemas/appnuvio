@@ -653,7 +653,7 @@ export type Order = {
 
 export type OrderCreateInput = {
   businessSlug: string;
-  items: { productId?: number; nameSnapshot: string; priceSnapshot: number | null; qty: number }[];
+  items: { productId?: number; nameSnapshot: string; priceSnapshot: number | null; qty: number; qtyUnits?: number }[];
   note?: string | null;
   orderMode?: string | null;
 };

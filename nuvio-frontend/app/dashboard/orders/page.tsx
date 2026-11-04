@@ -10,6 +10,7 @@ import { listOrders, updateOrderStatus, deleteOrder, getMyBusiness, type Order, 
 import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
+import ProductGallery from "@/components/ui/ProductGallery";
 import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, type ReceiptBusiness } from "@/lib/receipt";
 
 type StoredUser = { name: string; email: string };
@@ -34,17 +35,20 @@ function symbolFromCurrencyLabel(label: string | null | undefined): string {
   return label.match(/\(([^)]+)\)/)?.[1] ?? "$";
 }
 
-function itemImage(item: OrderItem): string | null {
-  return resolveMediaUrl(item.product?.imageUrl ?? item.product?.images?.[0] ?? null);
+// Todas las fotos del producto (portada + galería), sin repetidas.
+function itemImages(item: OrderItem): string[] {
+  const all = [item.product?.imageUrl, ...(item.product?.images ?? [])].map((u) => resolveMediaUrl(u));
+  return Array.from(new Set(all.filter((u): u is string => !!u)));
 }
 
 // Miniatura del producto; si no tiene foto (o se borró), la inicial.
-function ItemThumb({ item, size, isLight }: { item: OrderItem; size: "sm" | "md"; isLight: boolean }) {
-  const src = itemImage(item);
+// Con onOpen, tocarla abre la foto en grande.
+function ItemThumb({ item, size, isLight, onOpen }: { item: OrderItem; size: "sm" | "md"; isLight: boolean; onOpen?: () => void }) {
+  const src = itemImages(item)[0] ?? null;
   const [broken, setBroken] = useState(false);
-  const box = size === "md" ? "h-12 w-12 rounded-xl text-base" : "h-8 w-8 rounded-lg text-xs";
+  const box = size === "md" ? "h-14 w-14 sm:h-16 sm:w-16 rounded-xl text-base" : "h-8 w-8 rounded-lg text-xs";
   if (src && !broken) {
-    return (
+    const img = (
       <img
         src={src}
         alt=""
@@ -53,11 +57,73 @@ function ItemThumb({ item, size, isLight }: { item: OrderItem; size: "sm" | "md"
         className={`${box} shrink-0 object-cover border ${isLight ? "border-gray-200" : "border-slate-700"}`}
       />
     );
+    if (!onOpen) return img;
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Ver foto de ${item.nameSnapshot}`}
+        className="group relative shrink-0 rounded-xl transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      >
+        {img}
+        <span className="pointer-events-none absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 8v6m-3-3h6m5 0a8 8 0 11-16 0 8 8 0 0116 0z" />
+          </svg>
+        </span>
+      </button>
+    );
   }
   return (
     <span className={`${box} shrink-0 flex items-center justify-center font-bold border ${isLight ? "bg-gray-100 border-gray-200 text-gray-400" : "bg-slate-800 border-slate-700 text-slate-500"}`}>
       {item.nameSnapshot.trim().charAt(0).toUpperCase() || "?"}
     </span>
+  );
+}
+
+// Foto en grande, como el detalle del menú: se desliza si hay varias.
+function PhotoViewer({ item, onClose }: { item: OrderItem; onClose: () => void }) {
+  const srcs = itemImages(item);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="anim-overlay fixed inset-0 z-60 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.nameSnapshot}
+    >
+      <div
+        className="anim-sheet relative w-full sm:max-w-lg overflow-hidden rounded-t-3xl sm:rounded-3xl bg-slate-900 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative aspect-square w-full bg-black">
+          <ProductGallery srcs={srcs} alt={item.nameSnapshot} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75 active:scale-90"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div className="px-5 py-4 text-slate-100" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+          <p className="text-base font-bold leading-snug">{item.nameSnapshot}</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -132,6 +198,7 @@ export default function OrdersPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const [photoItem, setPhotoItem] = useState<OrderItem | null>(null);
 
   async function load(opts?: { silent?: boolean }) {
     if (opts?.silent) setRefreshing(true); else setLoading(true);
@@ -345,7 +412,12 @@ export default function OrdersPage() {
                                 : null;
                               return (
                                 <div key={item.id} className="flex items-center gap-3 text-sm">
-                                  <ItemThumb item={item} size="md" isLight={isLight} />
+                                  <ItemThumb
+                                    item={item}
+                                    size="md"
+                                    isLight={isLight}
+                                    onOpen={itemImages(item).length > 0 ? () => setPhotoItem(item) : undefined}
+                                  />
                                   <div className="flex-1 min-w-0">
                                     <div className="font-medium leading-snug wrap-break-word">{item.nameSnapshot}</div>
                                     <div className={`text-xs ${textSub}`}>
@@ -444,6 +516,8 @@ export default function OrdersPage() {
           )}
         </div>
       </div>
+
+      {photoItem && <PhotoViewer item={photoItem} onClose={() => setPhotoItem(null)} />}
 
       <ConfirmDialog
         open={deleteConfirm !== null}

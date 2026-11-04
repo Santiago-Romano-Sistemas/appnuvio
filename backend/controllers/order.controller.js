@@ -9,6 +9,43 @@ const orderInclude = {
   },
 };
 
+// Cantidad guardada en centésimas (1 unidad → 100, 0,25 kg → 25).
+// El menú actual manda `qtyUnits` con la cantidad real. Los menús viejos
+// (cacheados en algún celular) mandan solo `qty`, ya multiplicada por 100:
+// esa se guarda tal cual. Antes se volvía a multiplicar y quedaba ×100.
+function storedQty(item) {
+  if (item.qtyUnits != null && Number.isFinite(Number(item.qtyUnits))) {
+    return Math.max(1, Math.round(Number(item.qtyUnits) * 100));
+  }
+  const legacy = Number(item.qty ?? 100);
+  return Number.isFinite(legacy) ? Math.max(1, Math.round(legacy)) : 100;
+}
+
+// Pedidos sin productId (los anteriores a guardarlo): se busca el producto por
+// nombre dentro del negocio para poder mostrar su foto en el panel.
+async function attachProductsByName(orders, businessId) {
+  const names = new Set();
+  for (const o of orders) for (const i of o.items) if (!i.product) names.add(i.nameSnapshot.trim().toLowerCase());
+  if (names.size === 0) return orders;
+
+  const products = await prisma.product.findMany({
+    where: { businessId, name: { in: [...names], mode: "insensitive" } },
+    select: { id: true, name: true, imageUrl: true, images: true },
+    orderBy: { id: "desc" },
+  });
+  const byName = new Map();
+  for (const p of products) {
+    const key = p.name.trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, { id: p.id, imageUrl: p.imageUrl, images: p.images });
+  }
+  for (const o of orders) {
+    for (const i of o.items) {
+      if (!i.product) i.product = byName.get(i.nameSnapshot.trim().toLowerCase()) ?? null;
+    }
+  }
+  return orders;
+}
+
 async function getOwnBusiness(userId) {
   return prisma.business.findFirst({ where: { ownerId: userId } });
 }
@@ -50,7 +87,7 @@ export const createOrder = async (req, res) => {
     );
 
     const subtotal = lineItems.reduce(
-      (s, i) => s + (Number(i.priceSnapshot) || 0) * Math.max(0.01, Number(i.qty ?? 1)),
+      (s, i) => s + (Number(i.priceSnapshot) || 0) * (storedQty(i) / 100),
       0
     );
     const discountValue = Math.round(Number(discount));
@@ -69,8 +106,7 @@ export const createOrder = async (req, res) => {
             nameSnapshot: String(item.nameSnapshot || item.name || "Producto").slice(0, 500),
             // priceSnapshot: precio unitario efectivo (entero, en moneda local)
             priceSnapshot: item.priceSnapshot != null ? Math.round(Number(item.priceSnapshot)) : null,
-            // qty almacenada en centésimas para preservar fracciones (0.25 kg → 25)
-            qty: Math.round(Math.max(1, Number(item.qty ?? 1) * 100)),
+            qty: storedQty(item),
           })),
         },
       },
@@ -101,7 +137,7 @@ export const listOrders = async (req, res) => {
       take: Math.min(Number(limit) || 50, 200),
     });
 
-    return res.json({ orders });
+    return res.json({ orders: await attachProductsByName(orders, business.id) });
   } catch (e) {
     console.error("listOrders error:", e);
     return res.status(500).json({ message: "Error listando pedidos" });
@@ -131,7 +167,8 @@ export const updateOrderStatus = async (req, res) => {
       include: orderInclude,
     });
 
-    return res.json({ order });
+    const [withProducts] = await attachProductsByName([order], business.id);
+    return res.json({ order: withProducts });
   } catch (e) {
     console.error("updateOrderStatus error:", e);
     return res.status(500).json({ message: "Error actualizando estado" });
