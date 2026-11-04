@@ -733,7 +733,7 @@ export default function PropuestaPage() {
                 </p>
                 <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.85rem" }}>
                   <li className="check-li"><span>Productos top y abandono de carrito en tiempo real.</span></li>
-                  <li className="check-li"><span>Control de stock: si se agota, se oculta solo del menú.</span></li>
+                  <li className="check-li"><span>Control de stock: si se agota, aparece como "Agotado" y no se puede pedir.</span></li>
                   <li className="check-li"><span>Pedidos con estados: <strong>Nuevo</strong> → <strong>Preparando</strong> → <strong>Entregado</strong>.</span></li>
                   <li className="check-li"><span>Picos por hora y día para planear mejor la operación.</span></li>
                 </ul>

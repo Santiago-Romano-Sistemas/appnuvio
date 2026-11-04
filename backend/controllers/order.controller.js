@@ -1,5 +1,6 @@
 // controllers/order.controller.js
 import prisma from "../prismaClient.js";
+import { takeStock, returnStock } from "../lib/stock.js";
 
 // Cada ítem trae la foto del producto para mostrarla en el panel.
 const orderInclude = {
@@ -102,7 +103,7 @@ export const createOrder = async (req, res) => {
         data: { lastOrderNumber: { increment: 1 } },
         select: { lastOrderNumber: true },
       });
-      return tx.order.create({
+      const created = await tx.order.create({
         data: {
           number: lastOrderNumber,
           businessId: business.id,
@@ -122,6 +123,11 @@ export const createOrder = async (req, res) => {
         },
         include: { items: true },
       });
+
+      // Descuenta el stock de los productos con stock limitado.
+      const taken = await takeStock(tx, created.items);
+      created.items = created.items.map((i) => ({ ...i, stockTaken: taken.get(i.id) ?? 0 }));
+      return created;
     });
 
     return res.status(201).json({ order });
@@ -172,10 +178,17 @@ export const updateOrderStatus = async (req, res) => {
     const owned = await prisma.order.findFirst({ where: { id, businessId: business.id } });
     if (!owned) return res.status(404).json({ message: "Pedido no encontrado" });
 
-    const order = await prisma.order.update({
-      where: { id },
-      data: { status },
-      include: orderInclude,
+    // Cancelar devuelve el stock; sacar un pedido de "cancelado" lo vuelve a
+    // descontar. El pedido se bloquea para que dos clics seguidos no
+    // devuelvan el stock dos veces.
+    const order = await prisma.$transaction(async (tx) => {
+      const [{ status: prev }] = await tx.$queryRaw`SELECT status FROM "Order" WHERE id = ${id} FOR UPDATE`;
+      if (prev !== status) {
+        const items = await tx.orderItem.findMany({ where: { orderId: id } });
+        if (status === "CANCELLED") await returnStock(tx, items);
+        else if (prev === "CANCELLED") await takeStock(tx, items);
+      }
+      return tx.order.update({ where: { id }, data: { status }, include: orderInclude });
     });
 
     const [withProducts] = await attachProductsByName([order], business.id);
@@ -198,7 +211,13 @@ export const deleteOrder = async (req, res) => {
     const owned = await prisma.order.findFirst({ where: { id, businessId: business.id } });
     if (!owned) return res.status(404).json({ message: "Pedido no encontrado" });
 
-    await prisma.order.delete({ where: { id } });
+    // Si el pedido seguía vigente, su stock vuelve a los productos.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
+      const items = await tx.orderItem.findMany({ where: { orderId: id } });
+      await returnStock(tx, items);
+      await tx.order.delete({ where: { id } });
+    });
     return res.json({ ok: true });
   } catch (e) {
     console.error("deleteOrder error:", e);

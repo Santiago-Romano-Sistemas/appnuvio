@@ -11,6 +11,8 @@ import CintaAnuncios, { type TamanoCinta, type AnuncioEntrada, type MomentoPopup
 import { spotifyEmbedUrl } from "@/lib/spotify";
 import { useTranslation } from "@/context/LanguageContext";
 import { findPromoForProduct, computeCartDiscount, promoBadgeLabel } from "./promos";
+import { parseStock, formatStock, isLowStock } from "@/lib/stock";
+import { notify } from "@/lib/notify";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
 type WaiterMessage = { role: "user" | "assistant"; content: string };
@@ -305,6 +307,7 @@ function CartDrawer({
   promotions = [],
   businessSlug,
   productCategory,
+  canAddMore,
 }: {
   cart: CartItem[];
   onAdd: (id: number) => void;
@@ -320,6 +323,7 @@ function CartDrawer({
   promotions?: MenuPromotion[];
   businessSlug: string;
   productCategory: Record<number, number | null>;
+  canAddMore: (item: CartItem) => boolean;
 }) {
   const { t } = useTranslation();
   const linePrice = (item: CartItem) => item.price ?? 0;
@@ -520,7 +524,7 @@ function CartDrawer({
                   <div className="flex items-center gap-2 shrink-0">
                     <button onClick={() => onRemove(item.id)} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${btnCtrl}`}>−</button>
                     <span className="min-w-12 px-1 text-center text-xs font-semibold whitespace-nowrap">{qtyLabel}</span>
-                    <button onClick={() => onAdd(item.id)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">+</button>
+                    <button onClick={() => onAdd(item.id)} disabled={!canAddMore(item)} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 disabled:hover:bg-emerald-600 text-white transition-colors">+</button>
                     {item.price != null && (
                       <div className="w-20 text-right text-sm font-semibold">{formatMoney(linePrice(item) * item.qty, currencySymbol)}</div>
                     )}
@@ -739,6 +743,9 @@ function ProductRow({
   const { t } = useTranslation();
   const _saleUnit = ((p as any).saleUnit ?? "UNIT") as "UNIT" | "KG" | "G100" | "DOCENA";
   const _unitSuffix = _saleUnit === "KG" ? "/kg" : _saleUnit === "G100" ? "/100g" : _saleUnit === "DOCENA" ? "/doc" : "";
+  const stock = parseStock(p.stock);
+  const soldOut = stock !== null && stock <= 0;
+  const atMax = stock !== null && qty >= stock;
   const rawPrice = p.price != null ? Number(p.price) : null;
   // El descuento se aplica sobre el total del pedido: acá se muestra el precio
   // normal y un aviso de que el producto entra en la promo.
@@ -770,6 +777,7 @@ function ProductRow({
     theme === "dark" ? "bg-slate-700/60" : theme === "light" ? "bg-gray-100" : "bg-amber-100";
 
   function handleAdd() {
+    if (soldOut) return;
     trackProductClick(businessId, p.id);
     onAdd();
   }
@@ -783,7 +791,7 @@ function ProductRow({
           role="button"
           tabIndex={0}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleAdd()}
-          className="flex-1 p-3 sm:p-4 flex flex-col min-w-0 gap-2 text-left focus:outline-none h-full cursor-pointer"
+          className={`flex-1 p-3 sm:p-4 flex flex-col min-w-0 gap-2 text-left focus:outline-none h-full ${soldOut ? "cursor-default" : "cursor-pointer"}`}
         >
           {/* Top: badge + name */}
           <div className="space-y-1">
@@ -792,7 +800,10 @@ function ProductRow({
                 {t("menu.on_sale_badge")}
               </span>
             )}
-            <p className="font-bold text-sm sm:text-base leading-snug">{p.name}</p>
+            <p className={`font-bold text-sm sm:text-base leading-snug ${soldOut ? "opacity-60" : ""}`}>{p.name}</p>
+            {stock !== null && isLowStock(stock, (p as any).saleUnit) && (
+              <p className="text-xs font-semibold text-amber-500">{t("stock.last_units", { n: formatStock(stock, (p as any).saleUnit) })}</p>
+            )}
             {p.description && (
               <p className={`text-xs sm:text-sm leading-snug line-clamp-2 ${textSub}`}>{p.description}</p>
             )}
@@ -845,7 +856,11 @@ function ProductRow({
             ) : (
               <span />
             )}
-            {cartEnabled && (qty === 0 ? (
+            {soldOut ? (
+              <span className="shrink-0 rounded-full border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-500">
+                {t("stock.out")}
+              </span>
+            ) : cartEnabled && (qty === 0 ? (
               <button
                 onClick={(e) => { e.stopPropagation(); handleAdd(); }}
                 className="h-9 w-9 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-500/40 transition-all active:scale-90 shrink-0"
@@ -858,7 +873,7 @@ function ProductRow({
               <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                 <button onClick={onRemove} className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors shrink-0 ${btnMinus}`}>−</button>
                 <span className="min-w-10 text-center text-sm font-bold tabular-nums px-1">{qty}</span>
-                <button onClick={handleAdd} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shrink-0">+</button>
+                <button onClick={handleAdd} disabled={atMax} aria-disabled={atMax} className="h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 disabled:hover:bg-emerald-600 text-white transition-colors shrink-0">+</button>
               </div>
             ))}
           </div>
@@ -913,6 +928,7 @@ function ProductDetailModal({
   imageMode?: "auto" | "all" | "none";
 }) {
   const { t } = useTranslation();
+  const detailStock = parseStock(p.stock);
   // Portada + fotos extra, sin repetidas.
   const gallery = Array.from(
     new Set([p.imageUrl, ...(p.images ?? [])].map((u) => resolveMediaUrl(u)).filter((u): u is string => !!u))
@@ -1002,6 +1018,9 @@ function ProductDetailModal({
               {priceLabel && (
                 <p className="text-2xl font-extrabold mt-1">{priceLabel}</p>
               )}
+              {detailStock !== null && isLowStock(detailStock, (p as any).saleUnit) && (
+                <p className="mt-1 text-sm font-semibold text-amber-500">{t("stock.last_units", { n: formatStock(detailStock, (p as any).saleUnit) })}</p>
+              )}
             </div>
 
             {p.description && (
@@ -1027,7 +1046,14 @@ function ProductDetailModal({
 
           {/* Footer sticky */}
           <div className={`px-5 py-4 border-t ${divider} flex items-center justify-between gap-3 shrink-0`}>
-            {qty === 0 ? (
+            {detailStock !== null && detailStock <= 0 ? (
+              <>
+                <span />
+                <span className="rounded-xl border border-red-500/40 bg-red-500/10 px-6 py-3 text-sm font-bold text-red-500">
+                  {t("stock.out")}
+                </span>
+              </>
+            ) : qty === 0 ? (
               <>
                 <span />
                 <button
@@ -1045,7 +1071,7 @@ function ProductDetailModal({
                 <div className="flex items-center gap-2.5">
                   <button onClick={onRemove} className={`h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold transition-colors ${btnMinus}`}>−</button>
                   <span className="w-7 text-center text-lg font-bold tabular-nums">{qty}</span>
-                  <button onClick={onAdd} className="h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition-colors">+</button>
+                  <button onClick={onAdd} disabled={detailStock !== null && qty >= detailStock} className="h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 disabled:hover:bg-emerald-500 text-white transition-colors">+</button>
                 </div>
                 <button
                   onClick={onClose}
@@ -1444,13 +1470,50 @@ export default function PublicMenuClient({
     return map;
   }, [categories, superCategories, ungroupedProducts]);
 
+  // Stock de cada producto (null = ilimitado).
+  const productStock = useMemo(() => {
+    const map: Record<number, number | null> = {};
+    const all = [
+      ...categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])]),
+      ...superCategories.flatMap((sc) => sc.categories.flatMap((c) => [...(c.products ?? []), ...(c.sections ?? []).flatMap((s) => s.products ?? [])])),
+      ...ungroupedProducts,
+    ];
+    for (const p of all) map[p.id] = parseStock(p.stock);
+    return map;
+  }, [categories, superCategories, ungroupedProducts]);
+
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
+
+  // Un carrito guardado puede tener más de lo que hoy queda: se recorta, y las
+  // líneas de productos agotados se quitan.
+  function clampCartToStock(items: CartItem[]): CartItem[] {
+    const left: Record<number, number> = {};
+    const out: CartItem[] = [];
+    for (const item of items) {
+      const st = productStock[item.id];
+      if (st === null || st === undefined) { out.push(item); continue; }
+      const avail = left[item.id] ?? st;
+      const qty = Math.min(item.qty, avail);
+      left[item.id] = Math.max(0, Math.round((avail - qty) * 100) / 100);
+      if (qty > 0) out.push({ ...item, qty });
+    }
+    return out;
+  }
+
+  // Cuánto más se puede agregar de un producto (todas sus líneas del carrito
+  // juntas, con o sin sabores). Infinity = stock ilimitado.
+  function remainingStock(productId: number, inCart: CartItem[] = cart): number {
+    const st = productStock[productId];
+    if (st === null || st === undefined) return Infinity;
+    const used = inCart.filter((i) => i.id === productId).reduce((s, i) => s + i.qty, 0);
+    return Math.max(0, Math.round((st - used) * 100) / 100);
+  }
   const [cartOpen, setCartOpen] = useState(false);
 
   // Hidratar carrito desde localStorage tras el mount (evita hydration mismatch SSR)
   useEffect(() => {
-    setCart(loadPersistedCart());
+    setCart(clampCartToStock(loadPersistedCart()));
     setCartHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1489,8 +1552,19 @@ export default function PublicMenuClient({
   function addToCart(p: MenuProduct, opts?: { qty?: number; flavors?: string[]; variants?: Record<number, string[]>; categoryName?: string }) {
     const flavors = opts?.flavors;
     const variants = opts?.variants;
-    const qty = opts?.qty ?? 1;
+    let qty = opts?.qty ?? 1;
     const lineKey = buildLineKey(p.id, flavors, variants);
+
+    // No se puede pedir más de lo que hay en stock.
+    const left = remainingStock(p.id);
+    if (left <= 0) {
+      notify.info(productStock[p.id] === 0 ? tr("stock.out_toast", { name: p.name }) : tr("stock.max_reached_toast", { name: p.name }));
+      return;
+    }
+    if (qty > left) {
+      qty = left;
+      notify.info(tr("stock.only_left_toast", { n: formatStock(left, (p as any).saleUnit), name: p.name }));
+    }
 
     setCart((prev) => {
       const existing = prev.find((item) => item.lineKey === lineKey);
@@ -1527,6 +1601,15 @@ export default function PublicMenuClient({
 
   // Para los productos simples (UNIT sin sabores), incrementa la línea por defecto.
   function addOneByLine(lineKey: string) {
+    const line = cart.find((i) => i.lineKey === lineKey);
+    if (line) {
+      const unit = line.saleUnit ?? "UNIT";
+      const step = unit === "KG" ? 0.25 : unit === "G100" ? 1 : unit === "DOCENA" ? 0.5 : 1;
+      if (remainingStock(line.id) < step) {
+        notify.info(tr("stock.max_reached_toast", { name: line.name }));
+        return;
+      }
+    }
     setCart((prev) => prev.map((item) => {
       if (item.lineKey !== lineKey) return item;
       const unit = item.saleUnit ?? "UNIT";
@@ -1963,6 +2046,11 @@ export default function PublicMenuClient({
           promotions={promotions}
           businessSlug={slug}
           productCategory={productCategory}
+          canAddMore={(item) => {
+            const unit = item.saleUnit ?? "UNIT";
+            const step = unit === "KG" ? 0.25 : unit === "G100" ? 1 : unit === "DOCENA" ? 0.5 : 1;
+            return remainingStock(item.id) >= step;
+          }}
         />
       )}
 

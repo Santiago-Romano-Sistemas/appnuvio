@@ -24,6 +24,8 @@ export type MenuProduct = {
   imageUrl?: string | null;
   // Fotos extra (galería). imageUrl es la portada.
   images?: string[];
+  // null = ilimitado; si no, lo que queda (string decimal desde el backend).
+  stock?: number | string | null;
   sortOrder?: number | null;
   categoryId?: number | null;
   sectionId?: number | null;

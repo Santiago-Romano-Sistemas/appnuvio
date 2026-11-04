@@ -35,6 +35,8 @@ import { labelsOf, type BusinessType } from "@/lib/businessType";
 import { confirmAction } from "@/lib/confirm";
 import { notify } from "@/lib/notify";
 import { MultiImagePicker } from "@/components/ui/MultiImagePicker";
+import { StockField, StockBadge } from "@/components/ui/StockField";
+import { parseStock, formatStock } from "@/lib/stock";
 import { TagInput } from "@/components/ui/TagInput";
 
 
@@ -81,6 +83,8 @@ export default function ProductsPage() {
   const [newName, setNewName] = useState("");
   const [newPrice, setNewPrice] = useState<string>("");
   const [newCost, setNewCost] = useState<string>("");
+  // Stock: vacío = ilimitado.
+  const [newStock, setNewStock] = useState<string>("");
   const [newCategoryId, setNewCategoryId] = useState<string>("");
   const [newSectionId, setNewSectionId] = useState<string>(""); // ✨ NUEVO
   const [newDescription, setNewDescription] = useState<string>("");
@@ -96,6 +100,7 @@ export default function ProductsPage() {
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState<string>("");
   const [editCost, setEditCost] = useState<string>("");
+  const [editStock, setEditStock] = useState<string>("");
   const [editCategoryId, setEditCategoryId] = useState<string>("");
   const [editSectionId, setEditSectionId] = useState<string>(""); // ✨ NUEVO
   const [editDescription, setEditDescription] = useState<string>("");
@@ -325,6 +330,7 @@ export default function ProductsPage() {
         name,
         price: priceNum,
         cost: newCost.trim() ? Number(newCost) : null,
+        stock: newStock.trim() ? Math.max(0, Number(newStock)) : null,
         categoryId: catId,
         sectionId: secId,
         description: newDescription.trim() ? newDescription.trim() : null,
@@ -358,6 +364,7 @@ export default function ProductsPage() {
       setNewLabels([]);
       setNewCustomLabels([]);
       setNewSaleUnit("UNIT");
+      setNewStock("");
       setNewAllowFlavors(false);
       setNewMaxFlavors(3);
       setNewFlavorCategories([]);
@@ -399,6 +406,10 @@ export default function ProductsPage() {
     setEditName(p.name);
     setEditPrice(p.price == null ? "" : String(p.price));
     setEditCost((p as any).cost == null ? "" : String((p as any).cost));
+    {
+      const st = parseStock((p as any).stock);
+      setEditStock(st === null ? "" : String(st));
+    }
     setEditCategoryId(p.categoryId == null ? "" : String(p.categoryId));
     setEditSectionId((p as any).sectionId == null ? "" : String((p as any).sectionId));
     setEditDescription(p.description ?? "");
@@ -426,6 +437,7 @@ export default function ProductsPage() {
     setEditName("");
     setEditPrice("");
     setEditCost("");
+    setEditStock("");
     setEditCategoryId("");
     setEditSectionId(""); // ✨ NUEVO
     setEditDescription("");
@@ -466,6 +478,7 @@ export default function ProductsPage() {
         name,
         price: priceNum,
         cost: editCost.trim() ? Number(editCost) : null,
+        stock: editStock.trim() ? Math.max(0, Number(editStock)) : null,
         categoryId: catId,
         sectionId: secId,
         description: editDescription.trim() ? editDescription.trim() : null,
@@ -749,6 +762,10 @@ export default function ProductsPage() {
                 placeholder="Opcional"
                 className="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm text-white outline-none focus:border-indigo-500"
               />
+            </div>
+
+            <div className="md:col-span-4">
+              <StockField value={newStock} onChange={setNewStock} saleUnit={newSaleUnit} />
             </div>
 
             {(() => {
@@ -1191,6 +1208,8 @@ export default function ProductsPage() {
                 </div>
               </div>
 
+              <StockField value={editStock} onChange={setEditStock} saleUnit={editSaleUnit} compact />
+
               {(() => {
                 const pv = Number(editPrice);
                 const c = Number(editCost);
@@ -1541,6 +1560,10 @@ function ProductRow({
                 );
               }
               return null;
+            })()}
+            {(() => {
+              const st = parseStock((p as any).stock);
+              return <StockBadge stock={st} saleUnit={(p as any).saleUnit} formatted={st === null ? "" : formatStock(st, (p as any).saleUnit)} />;
             })()}
             {(p as any).allowFlavorSelection && (
               <span className="inline-flex items-center gap-1 rounded-full border border-violet-700/60 bg-violet-950/40 text-violet-300 px-2 py-0.5 text-xs font-semibold">

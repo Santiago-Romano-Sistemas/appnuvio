@@ -20,6 +20,8 @@ import {
 
 import { confirmAction } from "@/lib/confirm";
 import { MultiImagePicker } from "@/components/ui/MultiImagePicker";
+import { StockField, StockBadge } from "@/components/ui/StockField";
+import { parseStock, formatStock } from "@/lib/stock";
 import { notify } from "@/lib/notify";
 
 import { resolveMediaUrl } from "@/lib/media";
@@ -86,6 +88,8 @@ export default function BulkEditorPage() {
     // ✨ MÓDULO 6
     deliveryModes: [] as string[],
     isOnSale: false,
+    // Stock: vacío = ilimitado.
+    stock: "",
   });
 
   // Auth check
@@ -194,6 +198,7 @@ export default function BulkEditorPage() {
       name: product.name,
       price: String(product.price || ""),
       cost: String((product as any).cost || ""),
+      stock: (() => { const st = parseStock((product as any).stock); return st === null ? "" : String(st); })(),
       categoryId: String(product.categoryId ?? ""),
       status: product.status,
       description: product.description || "",
@@ -221,6 +226,7 @@ export default function BulkEditorPage() {
           name: editForm.name.trim(),
           price: editForm.price ? Number(editForm.price) : null,
           cost: editForm.cost ? Number(editForm.cost) : null,
+          stock: editForm.stock.trim() ? Math.max(0, Number(editForm.stock)) : null,
           categoryId: editForm.categoryId ? Number(editForm.categoryId) : null,
           status: editForm.status,
           description: editForm.description.trim() || null,
@@ -640,7 +646,13 @@ export default function BulkEditorPage() {
 
                           <div className="min-w-0">
                             <div className="text-base text-slate-100 font-semibold truncate">{product.name}</div>
-                            <div className="text-xs text-slate-500 font-mono mt-1">#{product.id}</div>
+                            <div className="flex flex-wrap items-center gap-2 mt-1">
+                              <span className="text-xs text-slate-500 font-mono">#{product.id}</span>
+                              {(() => {
+                                const st = parseStock((product as any).stock);
+                                return <StockBadge stock={st} saleUnit={(product as any).saleUnit} formatted={st === null ? "" : formatStock(st, (product as any).saleUnit)} />;
+                              })()}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -983,6 +995,13 @@ export default function BulkEditorPage() {
                         />
                       </div>
                     </div>
+
+                    <StockField
+                      value={editForm.stock}
+                      onChange={(stock) => setEditForm((f) => ({ ...f, stock }))}
+                      saleUnit={(editingProduct as any)?.saleUnit}
+                      compact
+                    />
 
                     {(() => {
                       const pv = Number(editForm.price);

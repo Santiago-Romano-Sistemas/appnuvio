@@ -73,6 +73,15 @@ function normalizeSaleUnit(raw) {
   return VALID_SALE_UNITS.has(up) ? up : "UNIT";
 }
 
+// Stock: undefined = no tocar; null/"" = ilimitado; número ≥ 0 con 2 decimales.
+function normalizeStock(stock) {
+  if (stock === undefined) return undefined;
+  if (stock === null || stock === "") return null;
+  const n = Number(stock);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return new Prisma.Decimal(n.toFixed(2));
+}
+
 // Galería: lista de URLs sin vacíos ni repetidas, máximo 10.
 function normalizeImages(images) {
   if (images === undefined) return undefined;
@@ -145,7 +154,7 @@ export async function createProduct(req, res) {
         price: toDecimal(price),
         cost: toDecimal(cost),
         description: description ?? null,
-        stock: stock != null ? Number(stock) : null,
+        stock: normalizeStock(stock) ?? null,
         sortOrder: typeof sortOrder === "number" ? sortOrder : 0,
         status: status ?? "ACTIVE",
         categoryId: normalizedCategoryId,
@@ -295,10 +304,7 @@ export async function updateProduct(req, res) {
 
         description: description === undefined ? undefined : (description ?? null),
 
-        stock:
-          stock === undefined
-            ? undefined
-            : (Number.isFinite(Number(stock)) ? Number(stock) : 0),
+        stock: normalizeStock(stock),
 
         sortOrder:
           sortOrder === undefined
@@ -543,6 +549,8 @@ export async function updateProductsBulk(req, res) {
           processedData[key] = value !== undefined ? toDecimal(value) : undefined;
         } else if (key === "categoryId" && value === "") {
           processedData[key] = null;
+        } else if (key === "stock") {
+          processedData[key] = normalizeStock(value);
         } else if (key === "images") {
           processedData[key] = normalizeImages(value);
         } else {

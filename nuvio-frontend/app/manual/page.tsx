@@ -355,6 +355,13 @@ export default function ManualPage() {
               </div>
 
               <div className={`rounded-xl border ${card} p-5`}>
+                <h3 className={`text-sm font-semibold mb-3 ${text}`}>📦 {t("manual.s5_stock_title")} <span className="ml-1 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full align-middle">{t("manual.new_badge")}</span></h3>
+                <p className={`text-sm leading-relaxed ${muted}`}>
+                  {t("manual.s5_stock_body_1")} <strong className={text}>{t("manual.s5_stock_bold1")}</strong>. {t("manual.s5_stock_body_2")} <strong className={text}>{t("manual.s5_stock_bold2")}</strong> {t("manual.s5_stock_body_3")}
+                </p>
+              </div>
+
+              <div className={`rounded-xl border ${card} p-5`}>
                 <h3 className={`text-sm font-semibold mb-3 ${text}`}>⚖️ {t("manual.s5_unit_title")}</h3>
                 <p className={`text-sm mb-4 ${muted}`}>
                   {t("manual.s5_unit_body")}
@@ -919,6 +926,7 @@ export default function ManualPage() {
                 ["manual.faq22_q", "manual.faq22_a"],
                 ["manual.faq23_q", "manual.faq23_a"],
                 ["manual.faq24_q", "manual.faq24_a"],
+                ["manual.faq25_q", "manual.faq25_a"],
               ].map(([qKey, aKey]) => (
                 <div key={qKey} className={`rounded-xl border ${card} p-5`}>
                   <h4 className={`font-semibold text-sm mb-1.5 ${text}`}>{t(qKey)}</h4>

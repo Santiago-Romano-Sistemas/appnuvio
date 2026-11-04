@@ -484,7 +484,8 @@ export type Product = {
   name: string;
   price: number | string | null;
   cost?: number | string | null;
-  stock?: number | null;
+  // null = ilimitado; viene como string decimal ("12.50").
+  stock?: number | string | null;
   status: "ACTIVE" | "INACTIVE";
   categoryId: number | null;
   description?: string | null;
@@ -895,7 +896,8 @@ export async function updateProductsBulk(updates: Array<{
   categoryId?: number | null;
   description?: string | null;
   imageUrl?: string | null | undefined;
-  stock?: number | null;
+  // null = ilimitado; viene como string decimal ("12.50").
+  stock?: number | string | null;
   sortOrder?: number;
 }>): Promise<{ message: string; products: Product[] }> {
   const raw = await apiFetch<{ message: string; products: Product[] }>("/api/products/bulk", {
