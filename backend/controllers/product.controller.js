@@ -543,6 +543,8 @@ export async function updateProductsBulk(req, res) {
           processedData[key] = value !== undefined ? toDecimal(value) : undefined;
         } else if (key === "categoryId" && value === "") {
           processedData[key] = null;
+        } else if (key === "images") {
+          processedData[key] = normalizeImages(value);
         } else {
           processedData[key] = value;
         }

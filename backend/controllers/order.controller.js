@@ -93,24 +93,35 @@ export const createOrder = async (req, res) => {
     const discountValue = Math.round(Number(discount));
     const safeDiscount = Number.isFinite(discountValue) && discountValue > 0 ? Math.min(discountValue, Math.round(subtotal)) : null;
 
-    const order = await prisma.order.create({
-      data: {
-        businessId: business.id,
-        note: fullNote,
-        status: "NEW",
-        discount: safeDiscount,
-        discountLabel: safeDiscount ? String(discountLabel || "Descuento").slice(0, 200) : null,
-        items: {
-          create: lineItems.map((item) => ({
-            productId: validIds.has(Number(item.productId)) ? Number(item.productId) : null,
-            nameSnapshot: String(item.nameSnapshot || item.name || "Producto").slice(0, 500),
-            // priceSnapshot: precio unitario efectivo (entero, en moneda local)
-            priceSnapshot: item.priceSnapshot != null ? Math.round(Number(item.priceSnapshot)) : null,
-            qty: storedQty(item),
-          })),
+    // Número propio del negocio: un contador que se incrementa de forma atómica
+    // (dos pedidos simultáneos nunca reciben el mismo, y borrar el último no
+    // hace que se repita). Va en la misma transacción que el pedido.
+    const order = await prisma.$transaction(async (tx) => {
+      const { lastOrderNumber } = await tx.business.update({
+        where: { id: business.id },
+        data: { lastOrderNumber: { increment: 1 } },
+        select: { lastOrderNumber: true },
+      });
+      return tx.order.create({
+        data: {
+          number: lastOrderNumber,
+          businessId: business.id,
+          note: fullNote,
+          status: "NEW",
+          discount: safeDiscount,
+          discountLabel: safeDiscount ? String(discountLabel || "Descuento").slice(0, 200) : null,
+          items: {
+            create: lineItems.map((item) => ({
+              productId: validIds.has(Number(item.productId)) ? Number(item.productId) : null,
+              nameSnapshot: String(item.nameSnapshot || item.name || "Producto").slice(0, 500),
+              // priceSnapshot: precio unitario efectivo (entero, en moneda local)
+              priceSnapshot: item.priceSnapshot != null ? Math.round(Number(item.priceSnapshot)) : null,
+              qty: storedQty(item),
+            })),
+          },
         },
-      },
-      include: { items: true },
+        include: { items: true },
+      });
     });
 
     return res.status(201).json({ order });

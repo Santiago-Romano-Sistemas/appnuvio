@@ -138,6 +138,8 @@ model PasswordResetToken {
 
 model Business {
   id      Int    @id @default(autoincrement())
+  // Último número de pedido entregado (los pedidos se numeran por negocio).
+  lastOrderNumber Int @default(0)
   ownerId Int    @unique
   name    String
   slug    String @unique
@@ -373,6 +375,8 @@ enum OrderStatus {
 model Order {
   id         Int         @id @default(autoincrement())
   businessId Int
+  // Número de pedido propio de cada negocio (#1, #2…). El id es global.
+  number     Int?
   status     OrderStatus @default(NEW)
   note       String?
   // Descuento de promociones aplicado al total al momento del pedido.
@@ -382,6 +386,8 @@ model Order {
 
   business Business    @relation(fields: [businessId], references: [id])
   items    OrderItem[]
+
+  @@unique([businessId, number])
 }
 
 model OrderItem {

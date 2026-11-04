@@ -19,6 +19,7 @@ import {
 } from "@/lib/api";
 
 import { confirmAction } from "@/lib/confirm";
+import { MultiImagePicker } from "@/components/ui/MultiImagePicker";
 import { notify } from "@/lib/notify";
 
 import { resolveMediaUrl } from "@/lib/media";
@@ -77,7 +78,8 @@ export default function BulkEditorPage() {
     categoryId: "",
     status: "ACTIVE" as "ACTIVE" | "INACTIVE",
     description: "",
-    imageUrl: "",
+    // Fotos del producto: la primera es la portada (imageUrl).
+    images: [] as string[],
     sortOrder: "",
     isFeatured: false,
     isAvailable: true,
@@ -195,7 +197,9 @@ export default function BulkEditorPage() {
       categoryId: String(product.categoryId ?? ""),
       status: product.status,
       description: product.description || "",
-      imageUrl: product.imageUrl || "",
+      images: Array.from(
+        new Set([product.imageUrl, ...((product as any).images ?? [])].filter((u): u is string => !!u && !!String(u).trim()))
+      ),
       sortOrder: String(product.sortOrder ?? ""),
       isFeatured: (product as any).isFeatured ?? false,
       isAvailable: (product as any).isAvailable ?? true,
@@ -220,7 +224,8 @@ export default function BulkEditorPage() {
           categoryId: editForm.categoryId ? Number(editForm.categoryId) : null,
           status: editForm.status,
           description: editForm.description.trim() || null,
-          imageUrl: editForm.imageUrl.trim() || null,
+          imageUrl: editForm.images[0] ?? null,
+          images: editForm.images,
           sortOrder: editForm.sortOrder ? Number(editForm.sortOrder) : 0,
           isFeatured: editForm.isFeatured,
           isAvailable: editForm.isAvailable,
@@ -938,29 +943,11 @@ export default function BulkEditorPage() {
               <div className="p-5 space-y-4">
                 {/* Imagen */}
                 <div className="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4">
-                  <div className="flex items-center gap-3">
-                    {editForm.imageUrl ? (
-                      <img
-                        src={resolveMediaUrl(editForm.imageUrl) || ""}
-                        alt="preview"
-                        className="h-16 w-16 rounded-2xl object-cover border border-slate-800"
-                      />
-                    ) : (
-                      <div className="h-16 w-16 rounded-2xl border border-slate-800 bg-slate-900/40" />
-                    )}
-
-                    <div className="flex-1 min-w-0">
-                      <div className={label}>{t("bulk.image_url_label")}</div>
-                      <input
-                        type="text"
-                        value={editForm.imageUrl}
-                        onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
-                        className={inputBase}
-                        placeholder={t("bulk.image_url_placeholder")}
-                      />
-                      <p className="mt-1 text-xs text-slate-500">{t("common.image_hint")}</p>
-                    </div>
-                  </div>
+                  <MultiImagePicker
+                    label={t("products.images_label")}
+                    value={editForm.images}
+                    onChange={(images) => setEditForm((f) => ({ ...f, images }))}
+                  />
                 </div>
 
                 {/* Datos */}

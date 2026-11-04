@@ -495,6 +495,10 @@ export default function ManualPage() {
                 <h4 className={`font-semibold mb-2 ${text}`}>⚡ {t("manual.s8_card2_title")}</h4>
                 <p className={`text-sm ${muted}`}>{t("manual.s8_card2_body")}</p>
               </div>
+              <div className={`rounded-xl border-t-2 border-t-indigo-500 border ${card} p-5 sm:col-span-2`}>
+                <h4 className={`font-semibold mb-2 ${text}`}>📷 {t("manual.s8_card3_title")}</h4>
+                <p className={`text-sm ${muted}`}>{t("manual.s8_card3_body")}</p>
+              </div>
             </div>
             <Tip>{t("manual.s8_tip_1")} <strong className={text}>{t("manual.s8_tip_bold")}</strong>: {t("manual.s8_tip_2")}</Tip>
           </section>
@@ -684,6 +688,19 @@ export default function ManualPage() {
                 </div>
               </div>
             </div>
+            <div className={`mt-6 rounded-xl border ${card} overflow-hidden`}>
+              <div className={`flex items-center justify-between px-5 py-4 border-b ${divider}`}>
+                <h3 className={`text-sm font-semibold ${text}`}>{t("manual.s13_detail_title")}</h3>
+                <span className="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">{t("manual.new_badge")}</span>
+              </div>
+              <ul className={`px-5 py-4 space-y-2.5 text-sm ${muted}`}>
+                <li>🔢 <strong className={text}>{t("manual.s13_detail_item1_bold")}</strong> {t("manual.s13_detail_item1")}</li>
+                <li>🖼️ <strong className={text}>{t("manual.s13_detail_item2_bold")}</strong> {t("manual.s13_detail_item2")}</li>
+                <li>🏷️ <strong className={text}>{t("manual.s13_detail_item3_bold")}</strong> {t("manual.s13_detail_item3")}</li>
+                <li>🖨️ <strong className={text}>{t("manual.s13_detail_item4_bold")}</strong> {t("manual.s13_detail_item4")}</li>
+                <li>🗑️ <strong className={text}>{t("manual.s13_detail_item5_bold")}</strong> {t("manual.s13_detail_item5")}</li>
+              </ul>
+            </div>
             <Tip>{t("manual.s13_tip")}</Tip>
           </section>
 
@@ -839,6 +856,8 @@ export default function ManualPage() {
                   • 2x {t("manual.s18_example_item1")}<br />
                   • 1x {t("manual.s18_example_item2")}<br />
                   • 1x {t("manual.s18_example_item3")}<br /><br />
+                  {t("manual.s18_example_subtotal")}<br />
+                  {t("manual.s18_example_discount")}<br />
                   <strong>{t("manual.s18_example_total")}</strong><br /><br />
                   {t("manual.s18_example_menu_label")}: nuvio.app/m/tu-slug
                 </div>
@@ -897,6 +916,9 @@ export default function ManualPage() {
                 ["manual.faq19_q", "manual.faq19_a"],
                 ["manual.faq20_q", "manual.faq20_a"],
                 ["manual.faq21_q", "manual.faq21_a"],
+                ["manual.faq22_q", "manual.faq22_a"],
+                ["manual.faq23_q", "manual.faq23_a"],
+                ["manual.faq24_q", "manual.faq24_a"],
               ].map(([qKey, aKey]) => (
                 <div key={qKey} className={`rounded-xl border ${card} p-5`}>
                   <h4 className={`font-semibold text-sm mb-1.5 ${text}`}>{t(qKey)}</h4>

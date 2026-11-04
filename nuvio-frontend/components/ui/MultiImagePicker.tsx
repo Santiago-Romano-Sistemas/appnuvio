@@ -171,9 +171,11 @@ export function MultiImagePicker({
                     <button
                       type="button"
                       onClick={() => makeCover(i)}
-                      className="truncate rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-white/35"
+                      title={t("multi_image.make_cover")}
+                      aria-label={t("multi_image.make_cover")}
+                      className="flex h-6 w-6 items-center justify-center rounded-md bg-white/20 text-xs text-white hover:bg-indigo-600"
                     >
-                      {t("multi_image.make_cover")}
+                      ★
                     </button>
                   )}
                   <button

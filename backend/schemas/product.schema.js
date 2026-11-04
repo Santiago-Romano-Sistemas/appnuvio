@@ -98,6 +98,7 @@ export const productBulkUpdateSchema = z.object({
       categoryId: intField(1, 1_000_000_000).nullable().optional(),
       description: z.string().trim().max(1000).nullable().optional(),
       imageUrl: z.preprocess(v => (v === "" ? null : v), z.string().trim().url().nullable().optional()),
+      images: imagesField,
       stock: intField(0, 1_000_000).nullable().optional(),
       sortOrder: intField(0, 10000).optional(),
       isFeatured: z.boolean().optional(),

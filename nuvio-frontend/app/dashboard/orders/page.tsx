@@ -11,7 +11,7 @@ import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import ProductGallery from "@/components/ui/ProductGallery";
-import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, type ReceiptBusiness } from "@/lib/receipt";
+import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, orderNumber, type ReceiptBusiness } from "@/lib/receipt";
 
 type StoredUser = { name: string; email: string };
 
@@ -222,9 +222,10 @@ export default function OrdersPage() {
     try {
       const res = await updateOrderStatus(id, status);
       setOrders((prev) => prev.map((o) => o.id === id ? res.order : o));
-      if (status === "DONE") notify.success(t("orders.marked_ready_toast", { id }));
-      else if (status === "CANCELLED") notify.info(t("orders.cancelled_toast", { id }));
-      else notify.info(t("orders.reset_toast", { id }));
+      const no = orderNumber(res.order);
+      if (status === "DONE") notify.success(t("orders.marked_ready_toast", { id: no }));
+      else if (status === "CANCELLED") notify.info(t("orders.cancelled_toast", { id: no }));
+      else notify.info(t("orders.reset_toast", { id: no }));
     } catch (e: any) {
       notify.error(e?.message || t("orders.update_error"));
     } finally {
@@ -234,6 +235,8 @@ export default function OrdersPage() {
 
   async function handleDelete(id: number) {
     setActionId(id);
+    const deleted = orders.find((o) => o.id === id);
+    const no = deleted ? orderNumber(deleted) : id;
     try {
       await deleteOrder(id);
       // Primero se anima la salida de la tarjeta y después se saca de la lista.
@@ -242,7 +245,7 @@ export default function OrdersPage() {
         setOrders((prev) => prev.filter((o) => o.id !== id));
         setRemovingId(null);
       }, 260);
-      notify.success(t("orders.deleted_toast", { id }));
+      notify.success(t("orders.deleted_toast", { id: no }));
     } catch (e: any) {
       notify.error(e?.message || t("orders.delete_error"));
     } finally {
@@ -371,7 +374,7 @@ export default function OrdersPage() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="shrink-0 text-xs font-mono font-bold opacity-50">#{order.id}</span>
+                          <span className="shrink-0 text-xs font-mono font-bold opacity-50">#{orderNumber(order)}</span>
                           <span className="text-sm font-medium truncate">
                             {order.items.map((i) => i.nameSnapshot).join(", ")}
                           </span>
@@ -521,7 +524,9 @@ export default function OrdersPage() {
 
       <ConfirmDialog
         open={deleteConfirm !== null}
-        title={t("orders.delete_confirm_title", { id: deleteConfirm ?? "" })}
+        title={t("orders.delete_confirm_title", {
+          id: (() => { const o = orders.find((x) => x.id === deleteConfirm); return o ? orderNumber(o) : ""; })(),
+        })}
         message={t("orders.delete_confirm_msg")}
         confirmText={t("orders.delete")}
         danger

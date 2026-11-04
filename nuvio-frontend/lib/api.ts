@@ -643,6 +643,8 @@ export type OrderItem = {
 
 export type Order = {
   id: number;
+  /** Número propio del negocio (#1, #2…). Puede faltar en datos muy viejos. */
+  number?: number | null;
   status: "NEW" | "DONE" | "CANCELLED";
   note: string | null;
   discount?: number | null;

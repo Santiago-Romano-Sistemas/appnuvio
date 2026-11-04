@@ -165,6 +165,14 @@ export default function QRPage() {
       .then((b) => {
         const mc = (b as any).menuConfig || {};
         setMenuConfig(mc);
+        // El logo sale del negocio (como en la tarjeta QR del dashboard): el
+        // localStorage puede no tenerlo si se cargó en otra pantalla o equipo.
+        const serverLogo = b.logo?.trim() || "";
+        if (serverLogo) {
+          setClientLogo(serverLogo);
+          try { localStorage.setItem("nuvio_business_logo", serverLogo); } catch {}
+          if (mc.qrLogo !== "nuvio") setLogoChoice("client");
+        }
         // Solo pisamos el default si hay una preferencia guardada Y el negocio
         // sigue teniendo un logo propio cargado — si lo borró después, no
         // tiene sentido insistir en mostrar un logo que ya no existe.

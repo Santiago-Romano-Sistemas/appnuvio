@@ -28,6 +28,11 @@ function fmtQty(qty: number) {
   return v === Math.floor(v) ? String(v) : v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 }
 
+/** Número que ve el negocio: el propio (#1, #2…) o, si no hay, el id. */
+export function orderNumber(order: Pick<Order, "id" | "number">): number {
+  return order.number ?? order.id;
+}
+
 /** La nota del pedido viene como "Modalidad: X | nota del cliente". */
 export function splitOrderNote(note: string | null | undefined): { mode: string | null; note: string | null } {
   if (!note) return { mode: null, note: null };
@@ -68,7 +73,7 @@ export function buildReceiptHtml(order: Order, business: ReceiptBusiness): strin
     .join("");
 
   return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Pedido #${order.id}</title>
+<html lang="es"><head><meta charset="utf-8"><title>Pedido #${orderNumber(order)}</title>
 <style>
   @page { margin: 6mm; }
   * { box-sizing: border-box; }
@@ -97,7 +102,7 @@ export function buildReceiptHtml(order: Order, business: ReceiptBusiness): strin
     ${business.whatsapp ? `<div class="muted">WhatsApp: ${esc(business.whatsapp)}</div>` : ""}
   </div>
   <hr>
-  <div class="row"><strong>Pedido #${order.id}</strong><span>${esc(date)}</span></div>
+  <div class="row"><strong>Pedido #${orderNumber(order)}</strong><span>${esc(date)}</span></div>
   ${mode ? `<div>Modalidad: ${esc(mode)}</div>` : ""}
   <hr>
   <table>${rows}</table>
