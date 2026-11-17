@@ -280,6 +280,27 @@ export const updateMyBusiness = async (req, res) => {
           const esSpotify = /^(https:\/\/open\.spotify\.com\/|spotify:)/i.test(url);
           menuConfig.spotify = { enabled: menuConfig.spotify.enabled === true && esSpotify, url: esSpotify ? url.slice(0, 500) : "" };
         }
+        // Formulario de datos del pedido: campos fijos (nombre, celular…) más
+        // hasta 5 propios con el texto que escriba el negocio.
+        if (menuConfig.checkoutForm) {
+          const PRESETS = ["fullName", "phone", "province", "dni", "postalCode", "address"];
+          const raw = Array.isArray(menuConfig.checkoutForm.fields) ? menuConfig.checkoutForm.fields : [];
+          const seen = new Set();
+          let customs = 0;
+          const fields = [];
+          for (const f of raw) {
+            if (!f || typeof f !== "object") continue;
+            const id = String(f.id ?? "").slice(0, 40);
+            if (!id || seen.has(id)) continue;
+            const preset = PRESETS.includes(id);
+            if (!preset && !/^custom_[a-z0-9]+$/i.test(id)) continue;
+            const label = String(f.label ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+            if (!preset && (!label || ++customs > 5)) continue;
+            seen.add(id);
+            fields.push({ id, label: preset ? "" : label, enabled: f.enabled !== false, required: f.required === true });
+          }
+          menuConfig.checkoutForm = { enabled: menuConfig.checkoutForm.enabled === true, fields };
+        }
         updateData.menuConfig = menuConfig;
       }
     }

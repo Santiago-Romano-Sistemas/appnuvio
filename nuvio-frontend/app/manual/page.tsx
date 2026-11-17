@@ -708,6 +708,12 @@ export default function ManualPage() {
                 <li>🗑️ <strong className={text}>{t("manual.s13_detail_item5_bold")}</strong> {t("manual.s13_detail_item5")}</li>
               </ul>
             </div>
+            <div className={`mt-6 rounded-xl border ${card} p-5`}>
+              <h3 className={`text-sm font-semibold mb-3 ${text}`}>📝 {t("manual.s13_form_title")} <span className="ml-1 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full align-middle">{t("manual.new_badge")}</span></h3>
+              <p className={`text-sm leading-relaxed ${muted}`}>
+                {t("manual.s13_form_body_1")} <em>{t("manual.nav_configurar")} → {t("manual.s13_form_where")}</em> {t("manual.s13_form_body_2")} <strong className={text}>{t("manual.s13_form_bold")}</strong>, {t("manual.s13_form_body_3")}
+              </p>
+            </div>
             <Tip>{t("manual.s13_tip")}</Tip>
           </section>
 
@@ -927,6 +933,7 @@ export default function ManualPage() {
                 ["manual.faq23_q", "manual.faq23_a"],
                 ["manual.faq24_q", "manual.faq24_a"],
                 ["manual.faq25_q", "manual.faq25_a"],
+                ["manual.faq26_q", "manual.faq26_a"],
               ].map(([qKey, aKey]) => (
                 <div key={qKey} className={`rounded-xl border ${card} p-5`}>
                   <h4 className={`font-semibold text-sm mb-1.5 ${text}`}>{t(qKey)}</h4>

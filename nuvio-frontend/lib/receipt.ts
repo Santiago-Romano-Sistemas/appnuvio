@@ -41,6 +41,13 @@ export function splitOrderNote(note: string | null | undefined): { mode: string 
   return { mode: first.replace("Modalidad: ", "") || null, note: rest.join(" | ") || null };
 }
 
+/** Datos del cliente del formulario (vacío si el pedido no los tiene). */
+export function orderCustomer(order: Pick<Order, "customerData">): { label: string; value: string }[] {
+  return Array.isArray(order.customerData)
+    ? order.customerData.filter((f) => f && typeof f.label === "string" && typeof f.value === "string" && f.value)
+    : [];
+}
+
 export function orderSubtotal(order: Order): number {
   return order.items.reduce((s, i) => (i.priceSnapshot == null ? s : s + (i.qty / 100) * i.priceSnapshot), 0);
 }
@@ -55,6 +62,7 @@ export function buildReceiptHtml(order: Order, business: ReceiptBusiness): strin
   const subtotal = orderSubtotal(order);
   const discount = order.discount ?? 0;
   const total = Math.max(0, subtotal - discount);
+  const customer = orderCustomer(order);
   const date = new Date(order.createdAt).toLocaleString("es-AR", {
     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
@@ -104,6 +112,7 @@ export function buildReceiptHtml(order: Order, business: ReceiptBusiness): strin
   <hr>
   <div class="row"><strong>Pedido #${orderNumber(order)}</strong><span>${esc(date)}</span></div>
   ${mode ? `<div>Modalidad: ${esc(mode)}</div>` : ""}
+  ${customer.length ? `<hr><div><strong>Cliente</strong></div>${customer.map((f) => `<div class="note">${esc(f.label)}: ${esc(f.value)}</div>`).join("")}` : ""}
   <hr>
   <table>${rows}</table>
   <hr>

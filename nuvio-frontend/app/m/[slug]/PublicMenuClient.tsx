@@ -13,6 +13,7 @@ import { useTranslation } from "@/context/LanguageContext";
 import { findPromoForProduct, computeCartDiscount, promoBadgeLabel } from "./promos";
 import { parseStock, formatStock, isLowStock } from "@/lib/stock";
 import { notify } from "@/lib/notify";
+import { activeFields, normalizeCheckoutForm, fieldLabel, fieldInputProps, type CheckoutField } from "@/lib/checkoutForm";
 
 // ── Mesero Virtual ─────────────────────────────────────────────────────────────
 type WaiterMessage = { role: "user" | "assistant"; content: string };
@@ -308,6 +309,7 @@ function CartDrawer({
   businessSlug,
   productCategory,
   canAddMore,
+  checkoutFields = [],
 }: {
   cart: CartItem[];
   onAdd: (id: number) => void;
@@ -324,8 +326,19 @@ function CartDrawer({
   businessSlug: string;
   productCategory: Record<number, number | null>;
   canAddMore: (item: CartItem) => boolean;
+  checkoutFields?: CheckoutField[];
 }) {
   const { t } = useTranslation();
+
+  // Datos del cliente (formulario del negocio). Se recuerdan en este celular
+  // para no tener que escribirlos en cada pedido.
+  const customerKey = `nuvio_customer_${businessSlug}`;
+  const [customer, setCustomer] = useState<Record<string, string>>(() => {
+    if (typeof window === "undefined") return {};
+    try { return JSON.parse(localStorage.getItem(customerKey) || "{}") || {}; } catch { return {}; }
+  });
+  const [missing, setMissing] = useState<Set<string>>(new Set());
+  const formRef = useRef<HTMLDivElement>(null);
   const linePrice = (item: CartItem) => item.price ?? 0;
 
   const cartSubtotal = cart.reduce((s, i) => s + linePrice(i) * i.qty, 0);
@@ -386,8 +399,35 @@ function CartDrawer({
     return `${item.qty}x`;
   }
 
+  function setCustomerField(id: string, value: string) {
+    setCustomer((prev) => ({ ...prev, [id]: value.slice(0, 200) }));
+    if (missing.has(id) && value.trim()) {
+      setMissing((prev) => { const next = new Set(prev); next.delete(id); return next; });
+    }
+  }
+
   function handleCheckout() {
     if (typeof window === "undefined") return;
+
+    // Formulario del negocio: los obligatorios tienen que estar completos.
+    const faltan = checkoutFields.filter((f) => f.required && !(customer[f.id] ?? "").trim());
+    if (faltan.length > 0) {
+      setMissing(new Set(faltan.map((f) => f.id)));
+      notify.error(t("checkout.missing_fields", { fields: faltan.map((f) => fieldLabel(f, t)).join(", ") }));
+      const first = formRef.current?.querySelector<HTMLInputElement>(`[data-field="${faltan[0].id}"]`);
+      first?.scrollIntoView({ behavior: "smooth", block: "center" });
+      first?.focus({ preventScroll: true });
+      return;
+    }
+    const customerData = checkoutFields
+      .map((f) => ({ label: fieldLabel(f, t), value: (customer[f.id] ?? "").trim() }))
+      .filter((f) => f.value);
+    try {
+      const saved: Record<string, string> = {};
+      for (const f of checkoutFields) if ((customer[f.id] ?? "").trim()) saved[f.id] = customer[f.id].trim();
+      localStorage.setItem(customerKey, JSON.stringify(saved));
+    } catch {}
+
     const lines = cart.map((item) => {
       const qtyLabel = fmtQtyForLine(item);
       const flavorsLabel = item.flavors && item.flavors.length > 0 ? ` (${item.flavors.join(", ")})` : "";
@@ -407,8 +447,11 @@ function CartDrawer({
       ? `\nFecha: ${new Date(orderDate).toLocaleString("es-AR", { dateStyle: "long", timeStyle: "short" })}`
       : "";
     const noteLine  = note.trim() ? `\nNota: ${note.trim()}` : "";
+    const customerLines = customerData.length > 0
+      ? `\n\n*Mis datos*\n${customerData.map((f) => `${f.label}: ${f.value}`).join("\n")}`
+      : "";
     const menuUrl   = window.location.href;
-    const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:${modeLine}${dateLine}\n\n${lines.join("\n")}${totalLine}${noteLine}\n\nMenú: ${menuUrl}`;
+    const msg = `Hola! Quiero hacer el siguiente pedido en ${businessName}:${modeLine}${dateLine}\n\n${lines.join("\n")}${totalLine}${noteLine}${customerLines}\n\nMenú: ${menuUrl}`;
     const base = waBase ?? "https://wa.me/";
     window.open(buildWaLink(base, msg), "_blank", "noopener,noreferrer");
 
@@ -431,6 +474,7 @@ function CartDrawer({
         orderMode: modeLabel ?? null,
         discount: discount.total > 0 ? discount.total : null,
         discountLabel: discount.total > 0 ? discountLabel : null,
+        customer: customerData.length > 0 ? customerData : null,
       }),
     }).catch(() => {});
   }
@@ -581,6 +625,40 @@ function CartDrawer({
                   onChange={(e) => setOrderDate(e.target.value)}
                   className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 focus:ring-emerald-500/50 ${inputBg}`}
                 />
+              </div>
+            )}
+
+            {/* ── Datos del cliente (formulario del negocio) ── */}
+            {checkoutFields.length > 0 && (
+              <div ref={formRef}>
+                <p className={`text-xs font-bold uppercase tracking-wider mb-2.5 ${textSub}`}>{t("checkout.your_data")}</p>
+                <div className="space-y-2.5">
+                  {checkoutFields.map((f) => {
+                    const label = fieldLabel(f, t);
+                    const bad = missing.has(f.id);
+                    return (
+                      <label key={f.id} className="block">
+                        <span className={`block text-xs font-medium mb-1 ${textSub}`}>
+                          {label}
+                          {f.required
+                            ? <span className="text-red-500"> *</span>
+                            : <span className="font-normal opacity-60"> ({t("common.optional")})</span>}
+                        </span>
+                        <input
+                          {...fieldInputProps(f.id)}
+                          data-field={f.id}
+                          value={customer[f.id] ?? ""}
+                          onChange={(e) => setCustomerField(f.id, e.target.value)}
+                          aria-invalid={bad}
+                          className={`w-full text-sm px-3 py-2.5 rounded-xl border outline-none focus:ring-2 transition-colors ${inputBg} ${
+                            bad ? "border-red-500! focus:ring-red-500/40 animate-shake" : "focus:ring-emerald-500/50"
+                          }`}
+                        />
+                        {bad && <span className="block mt-1 text-xs text-red-500">{t("checkout.required_error")}</span>}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1896,6 +1974,7 @@ export default function PublicMenuClient({
           ? (info.menuConfig.cartOrderModes as string[])
           : ["takeaway", "delivery", "dinein", "custom"],
       cartEnabled: info.menuConfig?.cartEnabled !== false,
+      checkoutFields: activeFields(normalizeCheckoutForm(info.menuConfig?.checkoutForm)),
     };
   }, [business]);
 
@@ -2046,6 +2125,7 @@ export default function PublicMenuClient({
           promotions={promotions}
           businessSlug={slug}
           productCategory={productCategory}
+          checkoutFields={businessInfo.checkoutFields}
           canAddMore={(item) => {
             const unit = item.saleUnit ?? "UNIT";
             const step = unit === "KG" ? 0.25 : unit === "G100" ? 1 : unit === "DOCENA" ? 0.5 : 1;

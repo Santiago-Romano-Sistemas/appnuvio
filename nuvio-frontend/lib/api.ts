@@ -650,6 +650,8 @@ export type Order = {
   note: string | null;
   discount?: number | null;
   discountLabel?: string | null;
+  /** Datos del formulario del pedido, en el orden en que se pidieron. */
+  customerData?: { label: string; value: string }[] | null;
   createdAt: string;
   items: OrderItem[];
 };

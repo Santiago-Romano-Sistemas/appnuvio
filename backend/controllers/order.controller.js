@@ -47,6 +47,21 @@ async function attachProductsByName(orders, businessId) {
   return orders;
 }
 
+// Datos del formulario del pedido: llegan de un endpoint público, así que se
+// guardan como texto plano, recortado y acotado. Los vacíos se descartan.
+function cleanCustomerData(raw) {
+  if (!Array.isArray(raw)) return null;
+  const clean = raw
+    .filter((f) => f && typeof f === "object")
+    .map((f) => ({
+      label: String(f.label ?? "").replace(/\s+/g, " ").trim().slice(0, 80),
+      value: String(f.value ?? "").replace(/[\r\t]+/g, " ").trim().slice(0, 500),
+    }))
+    .filter((f) => f.label && f.value)
+    .slice(0, 20);
+  return clean.length ? clean : null;
+}
+
 async function getOwnBusiness(userId) {
   return prisma.business.findFirst({ where: { ownerId: userId } });
 }
@@ -54,7 +69,7 @@ async function getOwnBusiness(userId) {
 // POST /api/orders  (público, sin auth — lo llama el menú al confirmar pedido)
 export const createOrder = async (req, res) => {
   try {
-    const { businessSlug, items, note, orderMode, discount, discountLabel } = req.body || {};
+    const { businessSlug, items, note, orderMode, discount, discountLabel, customer } = req.body || {};
 
     if (!businessSlug) return res.status(400).json({ message: "businessSlug requerido" });
 
@@ -111,6 +126,7 @@ export const createOrder = async (req, res) => {
           status: "NEW",
           discount: safeDiscount,
           discountLabel: safeDiscount ? String(discountLabel || "Descuento").slice(0, 200) : null,
+          customerData: cleanCustomerData(customer) ?? undefined,
           items: {
             create: lineItems.map((item) => ({
               productId: validIds.has(Number(item.productId)) ? Number(item.productId) : null,

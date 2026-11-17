@@ -209,11 +209,18 @@ body {
 .anim-collapse-out { animation: nv-collapse 0.26s ease-in forwards; overflow: hidden; pointer-events: none; }
 .animate-fade-in   { animation: nv-fade-in 0.25s ease-out backwards; }
 .animate-pop       { animation: nv-pop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+/* Campo obligatorio vacío al enviar */
+@keyframes nv-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+.animate-shake { animation: nv-shake 0.35s ease-in-out; }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-overlay, .anim-overlay-out, .anim-sheet, .anim-sheet-out, .anim-list-item,
   .anim-modal, .anim-modal > *, .anim-slide-in-right,
-  .anim-collapse-out, .animate-fade-in, .animate-pop,
+  .anim-collapse-out, .animate-fade-in, .animate-pop, .animate-shake,
   .nv-swal-in, .nv-swal-out, .nv-swal-backdrop-in, .nv-swal-backdrop-out {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;

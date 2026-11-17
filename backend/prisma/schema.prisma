@@ -383,6 +383,9 @@ model Order {
   // Descuento de promociones aplicado al total al momento del pedido.
   discount      Int?
   discountLabel String?
+  // Datos que el cliente completó en el formulario del pedido (si el negocio
+  // lo activó): [{ label, value }], en el orden en que se pidieron.
+  customerData Json?
   createdAt  DateTime    @default(now())
 
   business Business    @relation(fields: [businessId], references: [id])

@@ -11,6 +11,8 @@ import { Card } from "@/components/ui/Card";
 import { ImagePicker } from "@/components/ui/ImagePicker";
 import CintaAnuncios, { type AnuncioCinta, type MomentoPopup } from "@/app/m/[slug]/CintaAnuncios";
 import { parseSpotify } from "@/lib/spotify";
+import { normalizeCheckoutForm, isPreset, type CheckoutFormConfig } from "@/lib/checkoutForm";
+import CheckoutFormCard from "./CheckoutFormCard";
 
 import { ensureBusinessCtx, getMyBusiness, updateMyBusiness, uploadAudio } from "@/lib/api";
 import { notify } from "@/lib/notify";
@@ -156,6 +158,8 @@ export default function MenuSettingsPage() {
   const [cartOrderModes, setCartOrderModes] = useState<CartOrderModeId[]>(DEFAULT_CART_MODES);
   const [orderDateEnabled, setOrderDateEnabled] = useState(false);
   const [cartEnabled, setCartEnabled] = useState(true);
+  // Formulario de datos del cliente al pedir (menuConfig.checkoutForm).
+  const [checkoutForm, setCheckoutForm] = useState<CheckoutFormConfig>(() => normalizeCheckoutForm(null));
   // Música de fondo del menú público. Vive en menuConfig.music.
   const [musicUrl, setMusicUrl] = useState("");
   const [musicName, setMusicName] = useState("");
@@ -253,6 +257,7 @@ export default function MenuSettingsPage() {
           }
           setOrderDateEnabled(mc.orderDateEnabled === true);
           setCartEnabled(mc.cartEnabled !== false);
+          setCheckoutForm(normalizeCheckoutForm(mc.checkoutForm));
           setMusicUrl(mc.music?.url ?? "");
           setMusicName(mc.music?.nombre ?? "");
           setMusicEnabled(mc.music?.enabled !== false);
@@ -274,7 +279,7 @@ export default function MenuSettingsPage() {
             primaryColor: _p, cardColor: _c, secondaryColor: _s, theme: _t,
             defaultCustom: _dc, productImageMode: _pim, categoryImageMode: _cim,
             cartOrderModes: _com, orderDateEnabled: _ode, cartEnabled: _ce,
-            music: _music, announcements: _anuncios, spotify: _spotify,
+            music: _music, announcements: _anuncios, spotify: _spotify, checkoutForm: _cf,
             ...rest
           } = mc;
           setMenuConfigRest(rest);
@@ -398,6 +403,13 @@ export default function MenuSettingsPage() {
           cartOrderModes,
           orderDateEnabled,
           cartEnabled,
+          // Los campos propios sin nombre se descartan.
+          checkoutForm: {
+            enabled: checkoutForm.enabled,
+            fields: checkoutForm.fields
+              .map((f) => ({ ...f, label: f.label.trim() }))
+              .filter((f) => isPreset(f.id) || f.label),
+          },
           music: musicUrl ? { url: musicUrl, nombre: musicName, enabled: musicEnabled } : null,
           spotify: { enabled: spotifyEnabled, url: spotifyUrl.trim() },
           announcements: {
@@ -1186,7 +1198,7 @@ export default function MenuSettingsPage() {
             </div>
 
             {/* Carrito */}
-            <div id="carrito" className="scroll-mt-16">
+            <div id="carrito" className="scroll-mt-16 space-y-6">
               <Card>
                 <h2 className="text-sm font-semibold text-slate-100 mb-1">{t("menu_settings.cart_title")}</h2>
                 <p className="text-xs text-slate-400 mb-4">{t("menu_settings.cart_hint")}</p>
@@ -1261,6 +1273,8 @@ export default function MenuSettingsPage() {
                   </label>
                 </div>
               </Card>
+
+              <CheckoutFormCard value={checkoutForm} onChange={setCheckoutForm} />
             </div>
 
             {/* Guardar */}

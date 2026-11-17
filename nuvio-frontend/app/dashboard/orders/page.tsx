@@ -11,7 +11,7 @@ import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import ProductGallery from "@/components/ui/ProductGallery";
-import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, orderNumber, type ReceiptBusiness } from "@/lib/receipt";
+import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, orderNumber, orderCustomer, type ReceiptBusiness } from "@/lib/receipt";
 
 type StoredUser = { name: string; email: string };
 
@@ -343,6 +343,7 @@ export default function OrdersPage() {
                 const expanded = expandedId === order.id;
                 const busy = actionId === order.id;
                 const { mode, note } = splitOrderNote(order.note);
+                const customer = orderCustomer(order);
 
                 const statusBadge =
                   order.status === "NEW"
@@ -380,7 +381,7 @@ export default function OrdersPage() {
                           </span>
                         </div>
                         <div className={`text-xs mt-0.5 truncate ${textSub}`}>
-                          {fmtDate(order.createdAt)}{mode ? ` · ${mode}` : ""}
+                          {customer[0] ? `${customer[0].value} · ` : ""}{fmtDate(order.createdAt)}{mode ? ` · ${mode}` : ""}
                         </div>
                       </div>
 
@@ -455,6 +456,21 @@ export default function OrdersPage() {
                               </div>
                             )}
                           </div>
+
+                          {/* Datos del cliente */}
+                          {customer.length > 0 && (
+                            <div className={`rounded-xl border px-3 py-2.5 ${isLight ? "bg-slate-50 border-slate-200" : "bg-slate-900/50 border-slate-700"}`}>
+                              <p className={`text-[11px] font-bold uppercase tracking-wider mb-1.5 ${textSub}`}>👤 {t("orders.customer_data")}</p>
+                              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                                {customer.map((f, i) => (
+                                  <div key={i} className="min-w-0">
+                                    <dt className={`text-xs ${textSub}`}>{f.label}</dt>
+                                    <dd className="font-medium wrap-break-word select-text">{f.value}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </div>
+                          )}
 
                           {/* Nota */}
                           {note && (
