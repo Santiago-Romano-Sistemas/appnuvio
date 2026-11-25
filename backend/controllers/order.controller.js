@@ -1,6 +1,8 @@
 // controllers/order.controller.js
 import prisma from "../prismaClient.js";
 import { takeStock, returnStock } from "../lib/stock.js";
+import { notifyNewOrder, sendPushToBusiness, pushEnabled } from "../lib/orderNotify.js";
+import { sendNewOrderEmail } from "../services/email.service.js";
 
 // Cada ítem trae la foto del producto para mostrarla en el panel.
 const orderInclude = {
@@ -146,7 +148,10 @@ export const createOrder = async (req, res) => {
       return created;
     });
 
-    return res.status(201).json({ order });
+    res.status(201).json({ order });
+    // Avisos al negocio (push + mail) después de responder: no demoran al cliente.
+    notifyNewOrder(order).catch((err) => console.error("notifyNewOrder error:", err));
+    return;
   } catch (e) {
     console.error("createOrder error:", e);
     return res.status(500).json({ message: "Error registrando pedido" });
@@ -238,5 +243,117 @@ export const deleteOrder = async (req, res) => {
   } catch (e) {
     console.error("deleteOrder error:", e);
     return res.status(500).json({ message: "Error eliminando pedido" });
+  }
+};
+
+// ── Avisos de pedido nuevo (push + mail) ─────────────────────────────────────
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// GET /api/orders/notifications  (auth)
+export const getOrderNotifications = async (req, res) => {
+  try {
+    const business = await getOwnBusiness(req.user.id);
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const devices = await prisma.pushSubscription.count({ where: { businessId: business.id } });
+    return res.json({
+      email: { enabled: business.notifyOrdersEmail, to: business.notifyOrdersEmailTo, ownerEmail: req.user.email },
+      push: { publicKey: pushEnabled ? process.env.VAPID_PUBLIC_KEY : null, devices },
+    });
+  } catch (e) {
+    console.error("getOrderNotifications error:", e);
+    return res.status(500).json({ message: "Error leyendo los avisos" });
+  }
+};
+
+// PATCH /api/orders/notifications  (auth) — { emailEnabled?, emailTo? }
+export const updateOrderNotifications = async (req, res) => {
+  try {
+    const business = await getOwnBusiness(req.user.id);
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const { emailEnabled, emailTo } = req.body || {};
+    const data = {};
+    if (typeof emailEnabled === "boolean") data.notifyOrdersEmail = emailEnabled;
+    if (emailTo !== undefined) {
+      const to = String(emailTo ?? "").trim().toLowerCase();
+      if (to && (!EMAIL_RE.test(to) || to.length > 255)) return res.status(400).json({ message: "Email inválido" });
+      data.notifyOrdersEmailTo = to || null;
+    }
+    const updated = await prisma.business.update({ where: { id: business.id }, data });
+    return res.json({ email: { enabled: updated.notifyOrdersEmail, to: updated.notifyOrdersEmailTo, ownerEmail: req.user.email } });
+  } catch (e) {
+    console.error("updateOrderNotifications error:", e);
+    return res.status(500).json({ message: "Error guardando los avisos" });
+  }
+};
+
+// POST /api/orders/notifications/push  (auth) — { subscription } del navegador
+export const subscribeOrderPush = async (req, res) => {
+  try {
+    const business = await getOwnBusiness(req.user.id);
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const sub = req.body?.subscription;
+    const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
+    const p256dh = sub?.keys?.p256dh, auth = sub?.keys?.auth;
+    if (!/^https:\/\//.test(endpoint) || endpoint.length > 2000 || typeof p256dh !== "string" || typeof auth !== "string") {
+      return res.status(400).json({ message: "Suscripción inválida" });
+    }
+    const userAgent = String(req.headers["user-agent"] || "").slice(0, 255) || null;
+    // El mismo navegador vuelve a suscribirse con el mismo endpoint: se actualiza
+    // (y pasa a este negocio si antes era de otra cuenta en ese navegador).
+    await prisma.pushSubscription.upsert({
+      where: { endpoint },
+      create: { businessId: business.id, endpoint, p256dh, auth, userAgent },
+      update: { businessId: business.id, p256dh, auth, userAgent },
+    });
+    const devices = await prisma.pushSubscription.count({ where: { businessId: business.id } });
+    return res.json({ ok: true, devices });
+  } catch (e) {
+    console.error("subscribeOrderPush error:", e);
+    return res.status(500).json({ message: "Error activando las notificaciones" });
+  }
+};
+
+// DELETE /api/orders/notifications/push  (auth) — { endpoint }
+export const unsubscribeOrderPush = async (req, res) => {
+  try {
+    const business = await getOwnBusiness(req.user.id);
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const endpoint = String(req.body?.endpoint || "");
+    await prisma.pushSubscription.deleteMany({ where: { endpoint, businessId: business.id } });
+    const devices = await prisma.pushSubscription.count({ where: { businessId: business.id } });
+    return res.json({ ok: true, devices });
+  } catch (e) {
+    console.error("unsubscribeOrderPush error:", e);
+    return res.status(500).json({ message: "Error desactivando las notificaciones" });
+  }
+};
+
+// POST /api/orders/notifications/test  (auth) — manda un aviso de prueba por
+// los canales activos.
+export const testOrderNotifications = async (req, res) => {
+  try {
+    const business = await getOwnBusiness(req.user.id);
+    if (!business) return res.status(404).json({ message: "Negocio no encontrado" });
+    const push = await sendPushToBusiness(business.id, {
+      title: "🛎️ Aviso de prueba",
+      body: "Así te van a llegar los pedidos nuevos.",
+      url: "/dashboard/orders",
+      tag: "order-test",
+    });
+    let email = false;
+    if (business.notifyOrdersEmail) {
+      await sendNewOrderEmail({
+        to: business.notifyOrdersEmailTo || req.user.email,
+        businessName: business.name, number: 0,
+        items: [{ nameSnapshot: "Producto de prueba", qty: 100, priceSnapshot: 1000 }],
+        total: 1000, note: "Este es un aviso de prueba.",
+      });
+      email = true;
+    }
+    return res.json({ push, email });
+  } catch (e) {
+    console.error("testOrderNotifications error:", e);
+    return res.status(500).json({ message: "Error mandando el aviso de prueba" });
   }
 };

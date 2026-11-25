@@ -690,6 +690,33 @@ export async function deleteOrder(id: number): Promise<{ ok: boolean }> {
   return apiFetch(`/api/orders/${id}`, { method: "DELETE" });
 }
 
+/* ── Avisos de pedido nuevo (push + mail) ── */
+export type OrderEmailNotify = { enabled: boolean; to: string | null; ownerEmail: string };
+export type OrderNotifySettings = {
+  email: OrderEmailNotify;
+  push: { publicKey: string | null; devices: number };
+};
+
+export async function getOrderNotifications(): Promise<OrderNotifySettings> {
+  return apiFetch(`/api/orders/notifications`);
+}
+
+export async function updateOrderNotifications(input: { emailEnabled?: boolean; emailTo?: string | null }): Promise<{ email: OrderEmailNotify }> {
+  return apiFetch(`/api/orders/notifications`, { method: "PATCH", body: JSON.stringify(input) });
+}
+
+export async function subscribeOrderPush(subscription: PushSubscriptionJSON): Promise<{ ok: boolean; devices: number }> {
+  return apiFetch(`/api/orders/notifications/push`, { method: "POST", body: JSON.stringify({ subscription }) });
+}
+
+export async function unsubscribeOrderPush(endpoint: string): Promise<{ ok: boolean; devices: number }> {
+  return apiFetch(`/api/orders/notifications/push`, { method: "DELETE", body: JSON.stringify({ endpoint }) });
+}
+
+export async function testOrderNotifications(): Promise<{ push: { sent: number; total?: number }; email: boolean }> {
+  return apiFetch(`/api/orders/notifications/test`, { method: "POST" });
+}
+
 /** Normalizadores (aguantan respuestas distintas) */
 function pickArray<T>(data: any, key: string): T[] {
   if (Array.isArray(data)) return data as T[];

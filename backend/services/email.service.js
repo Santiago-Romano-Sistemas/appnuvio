@@ -403,6 +403,68 @@ export async function sendCartelPinEmail({ to, codigo, pin, negocio }) {
 }
 
 
+// ── Pedido nuevo: aviso al negocio ──────────────────────────────────────────
+// El contenido del pedido lo escribe el cliente en el menú público: todo se
+// escapa antes de meterlo en el HTML.
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+export async function sendNewOrderEmail({ to, businessName, number, items, total, symbol = "$", mode, note, customer }) {
+  const money = (n) => `${esc(symbol)} ${new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 }).format(n)}`;
+  const qtyFmt = (q) => { const v = q / 100; return v === Math.floor(v) ? String(v) : v.toLocaleString("es-AR", { maximumFractionDigits: 2 }); };
+  const row = (left, right, strong = false) => `
+    <tr>
+      <td style="padding:6px 0;font-size:13px;color:#cbd5e1;">${left}</td>
+      <td style="padding:6px 0;font-size:13px;color:${strong ? "#818cf8" : "#e2e8f0"};font-weight:${strong ? 700 : 500};text-align:right;white-space:nowrap;">${right}</td>
+    </tr>`;
+
+  const itemsHtml = items
+    .map((i) => row(`${qtyFmt(i.qty)} × ${esc(i.nameSnapshot)}`, i.priceSnapshot == null ? "" : money((i.qty / 100) * i.priceSnapshot)))
+    .join("");
+  const customerHtml = (customer || [])
+    .map((f) => row(`<span style="color:#64748b;">${esc(f.label)}</span>`, esc(f.value)))
+    .join("");
+
+  const html = emailWrapper(`
+    <p style="margin:0 0 4px;font-size:13px;color:#4f46e5;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">${esc(businessName)}</p>
+    <h1 style="margin:0 0 20px;font-size:24px;font-weight:800;color:#f8fafc;letter-spacing:-0.03em;line-height:1.2;">
+      Nuevo pedido #${number} 🛎️
+    </h1>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;margin-bottom:20px;">
+      <tr><td style="padding:16px 20px;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          ${itemsHtml}
+          <tr><td colspan="2" style="border-top:1px solid #1e3a5f;padding-top:6px;"></td></tr>
+          ${row("<strong>Total</strong>", money(total), true)}
+        </table>
+      </td></tr>
+    </table>
+
+    ${mode || note || customerHtml ? `
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a1628;border-radius:12px;border:1px solid #1e3a5f;margin-bottom:24px;">
+      <tr><td style="padding:16px 20px;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          ${mode ? row('<span style="color:#64748b;">Modalidad</span>', esc(mode)) : ""}
+          ${customerHtml}
+        </table>
+        ${note ? `<p style="margin:10px 0 0;font-size:13px;color:#cbd5e1;line-height:1.5;"><span style="color:#64748b;">Nota:</span> ${esc(note)}</p>` : ""}
+      </td></tr>
+    </table>` : ""}
+
+    <table width="100%" cellpadding="0" cellspacing="0">
+      <tr><td align="center">
+        <a href="https://app.nuviostudio.com/dashboard/orders"
+           style="display:inline-block;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);color:#ffffff;font-weight:700;font-size:14px;padding:13px 30px;border-radius:12px;text-decoration:none;">
+          Ver pedidos →
+        </a>
+      </td></tr>
+    </table>
+  `);
+
+  await resend.emails.send({ from: FROM, to, subject: `🛎️ Nuevo pedido #${number} — ${String(businessName).slice(0, 80)}`, html });
+}
+
 // ── Cambio de email: código a la dirección NUEVA ─────────────────────────────
 export async function sendEmailChangeCode({ to, name, code }) {
   const html = emailWrapper(`

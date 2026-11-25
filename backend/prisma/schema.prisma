@@ -140,6 +140,13 @@ model Business {
   id      Int    @id @default(autoincrement())
   // Último número de pedido entregado (los pedidos se numeran por negocio).
   lastOrderNumber Int @default(0)
+
+  // Avisos de pedido nuevo. El mail arranca apagado para no sorprender a los
+  // negocios que ya usan la app; sin dirección propia va al email del dueño.
+  notifyOrdersEmail   Boolean            @default(false)
+  notifyOrdersEmailTo String?            @db.VarChar(255)
+  pushSubscriptions   PushSubscription[]
+
   ownerId Int    @unique
   name    String
   slug    String @unique
@@ -392,6 +399,22 @@ model Order {
   items    OrderItem[]
 
   @@unique([businessId, number])
+}
+
+// Dispositivos (navegador / PWA / APK) que reciben la notificación push de
+// pedido nuevo. Uno por navegador: el endpoint lo identifica.
+model PushSubscription {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?  @db.VarChar(255)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
 }
 
 model OrderItem {

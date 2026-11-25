@@ -11,6 +11,7 @@ import { useTranslation } from "@/context/LanguageContext";
 import { resolveMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import ProductGallery from "@/components/ui/ProductGallery";
+import { OrderNotificationsCard } from "./OrderNotificationsCard";
 import { printReceipt, splitOrderNote, orderSubtotal, orderTotal, orderNumber, orderCustomer, type ReceiptBusiness } from "@/lib/receipt";
 
 type StoredUser = { name: string; email: string };
@@ -217,6 +218,15 @@ export default function OrdersPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
+  // Cuando llega la notificación push de un pedido nuevo, la lista se actualiza sola.
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => { if (e.data?.type === "nuvio:new-order") load({ silent: true }); };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handleStatus(id: number, status: Order["status"]) {
     setActionId(id);
     try {
@@ -280,6 +290,8 @@ export default function OrdersPage() {
 
       <div className={`min-h-screen ${bg} pb-16`}>
         <div className="mx-auto max-w-4xl px-0 sm:px-4 py-4 sm:py-8 space-y-5">
+
+          <OrderNotificationsCard isLight={isLight} />
 
           {/* Filtros + actualizar */}
           <div className="flex items-center gap-2 flex-wrap">

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nuviostudio.app",
+      "sha256_cert_fingerprints": [
+        "7B:CD:D0:42:0C:75:48:9B:EE:75:4C:44:16:68:77:44:17:9F:D4:EE:5E:01:3A:5E:B7:EE:53:56:99:D3:DA:97"
+      ]
+    }
+  }
+]
